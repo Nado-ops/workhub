@@ -85,7 +85,7 @@ export default function ClientDashboard() {
       <section className="card p-5">
         <h2 className="font-semibold">Your tickets per month</h2>
         <p className="mb-3 text-xs text-muted">Raised by your team and solved by ours, last 6 months</p>
-        <ColumnChart labels={months.map((m) => m.label)} unit=" tickets"
+        <ColumnChart labels={months.map((m) => m.label)} unit=" tickets" empty="No tickets in the last 6 months."
           series={[{ name: 'Raised', values: months.map((m) => m.raised) }, { name: 'Solved', values: months.map((m) => m.solved) }]} />
       </section>
     </div>
