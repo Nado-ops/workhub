@@ -4,6 +4,9 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { CLIENT_STATUS_LABEL, ticketRef } from '../../lib/format'
 import type { Ticket } from '../../lib/types'
+import ColumnChart from '../../components/charts/ColumnChart'
+
+type Flow = Pick<Ticket, 'created_at' | 'updated_at' | 'status'> & { resolved_at: string | null }
 
 interface Project { id: string; name: string; phase: string; progress: number; due_date: string | null }
 
@@ -12,6 +15,7 @@ export default function ClientDashboard() {
   const { profile } = useAuth()
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [projects, setProjects] = useState<Project[]>([])
+  const [flow, setFlow] = useState<Flow[]>([])
 
   useEffect(() => {
     // No filter needed: the database only ever returns this client's own rows.
@@ -19,7 +23,22 @@ export default function ClientDashboard() {
       .then(({ data }) => setTickets((data as Ticket[] | null) ?? []))
     supabase.from('projects').select('id, name, phase, progress, due_date').eq('status', 'active').order('due_date')
       .then(({ data }) => setProjects((data as Project[] | null) ?? []))
+    // Last 6 months of tickets, for the chart.
+    const from = new Date(); from.setDate(1); from.setHours(0, 0, 0, 0); from.setMonth(from.getMonth() - 5)
+    supabase.from('tickets').select('created_at, updated_at, status, resolved_at').or(`created_at.gte.${from.toISOString()},resolved_at.gte.${from.toISOString()}`)
+      .then(({ data }) => setFlow((data as Flow[] | null) ?? []))
   }, [])
+
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i))
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const solvedAt = (t: Flow) => t.resolved_at ?? (['resolved', 'closed'].includes(t.status) ? t.updated_at : '')
+    return {
+      label: d.toLocaleDateString('en-ZA', { month: 'short' }),
+      raised: flow.filter((t) => t.created_at.startsWith(key)).length,
+      solved: flow.filter((t) => solvedAt(t).startsWith(key)).length,
+    }
+  })
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
@@ -62,6 +81,13 @@ export default function ClientDashboard() {
           ))}
         </section>
       </div>
+
+      <section className="card p-5">
+        <h2 className="font-semibold">Your tickets per month</h2>
+        <p className="mb-3 text-xs text-muted">Raised by your team and solved by ours, last 6 months</p>
+        <ColumnChart labels={months.map((m) => m.label)} unit=" tickets"
+          series={[{ name: 'Raised', values: months.map((m) => m.raised) }, { name: 'Solved', values: months.map((m) => m.solved) }]} />
+      </section>
     </div>
   )
 }

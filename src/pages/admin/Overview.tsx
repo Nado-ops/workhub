@@ -1,11 +1,29 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { useAuth } from '../../auth/AuthProvider'
-import { slaClock, ticketRef } from '../../lib/format'
-import type { Ticket } from '../../lib/types'
+import { canDo, useAuth } from '../../auth/AuthProvider'
+import { rand, slaClock, ticketRef } from '../../lib/format'
+import type { Doc, DocTotals, Ticket } from '../../lib/types'
+import ColumnChart from '../../components/charts/ColumnChart'
+import BarList from '../../components/charts/BarList'
 
 type Row = Ticket & { client: { name: string } | null }
+type Flow = Pick<Ticket, 'id' | 'created_at' | 'updated_at' | 'status'> & { resolved_at: string | null }
+interface DealRow { stage: string; amount: number }
+
+const STAGES = [
+  { key: 'lead', label: 'Lead' },
+  { key: 'contacted', label: 'Contacted' },
+  { key: 'proposal_sent', label: 'Proposal sent' },
+  { key: 'negotiation', label: 'Negotiation' },
+]
+
+/** Monday 00:00 of the week `back` weeks ago. */
+function weekStart(back: number) {
+  const d = new Date(); d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - back * 7)
+  return d
+}
 
 /** The admin & staff home page, built from live data. Staff see their own tickets. */
 export default function Overview() {
@@ -14,6 +32,11 @@ export default function Overview() {
   const [tickets, setTickets] = useState<Row[]>([])
   const [clientCount, setClientCount] = useState(0)
   const [projectCount, setProjectCount] = useState(0)
+  const [flow, setFlow] = useState<Flow[]>([])
+  const [deals, setDeals] = useState<DealRow[]>([])
+  const [invoices, setInvoices] = useState<Pick<Doc, 'id' | 'issue_date' | 'paid_at' | 'status'>[]>([])
+  const [totals, setTotals] = useState<Record<string, number>>({})
+  const seesMoney = canDo(profile, 'finance')
 
   useEffect(() => {
     let q = supabase.from('tickets').select('*, client:clients(name)').not('status', 'in', '(resolved,closed)').order('due_at')
@@ -21,13 +44,60 @@ export default function Overview() {
     q.then(({ data }) => setTickets((data as Row[] | null) ?? []))
     supabase.from('clients').select('id', { count: 'exact', head: true }).then(({ count }) => setClientCount(count ?? 0))
     supabase.from('projects').select('id', { count: 'exact', head: true }).eq('status', 'active').then(({ count }) => setProjectCount(count ?? 0))
+
+    // Chart data. Staff see their own tickets; admins see everyone's.
+    const since = weekStart(7).toISOString()
+    let f = supabase.from('tickets').select('id, created_at, updated_at, status, resolved_at').or(`created_at.gte.${since},resolved_at.gte.${since}`)
+    if (!isAdmin && profile) f = f.eq('assignee_id', profile.id)
+    f.then(({ data }) => setFlow((data as Flow[] | null) ?? []))
+    supabase.from('deals').select('stage, amount').in('stage', STAGES.map((x) => x.key))
+      .then(({ data }) => setDeals((data as DealRow[] | null) ?? []))
   }, [isAdmin, profile])
+
+  useEffect(() => {
+    if (!seesMoney) return
+    const from = new Date(); from.setDate(1); from.setMonth(from.getMonth() - 5)
+    const fromISO = from.toISOString().slice(0, 10)
+    supabase.from('documents').select('id, issue_date, paid_at, status').eq('kind', 'invoice').neq('status', 'draft').neq('status', 'cancelled')
+      .or(`issue_date.gte.${fromISO},paid_at.gte.${fromISO}`)
+      .then(({ data }) => setInvoices((data as Pick<Doc, 'id' | 'issue_date' | 'paid_at' | 'status'>[] | null) ?? []))
+    supabase.from('document_totals').select('*')
+      .then(({ data }) => setTotals(Object.fromEntries(((data as DocTotals[] | null) ?? []).map((t) => [t.document_id, Number(t.total)]))))
+  }, [seesMoney])
 
   const clocks = tickets.map((t) => ({ t, c: slaClock(t.due_at, t.status) }))
   const urgent = clocks.filter(({ c }) => c.risk === 'breach' || c.risk === 'soon')
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   const first = (profile?.full_name || '').split(' ')[0]
+
+  // Tickets opened vs solved, last 8 weeks (Monday to Sunday).
+  const weeks = Array.from({ length: 8 }, (_, i) => {
+    const start = weekStart(7 - i), end = weekStart(6 - i)
+    const inWeek = (iso: string | null) => !!iso && new Date(iso) >= start && new Date(iso) < end
+    const solvedAt = (t: Flow) => t.resolved_at ?? (['resolved', 'closed'].includes(t.status) ? t.updated_at : null)
+    return {
+      label: start.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }),
+      opened: flow.filter((t) => inWeek(t.created_at)).length,
+      solved: flow.filter((t) => inWeek(solvedAt(t))).length,
+    }
+  })
+
+  const stages = STAGES.map((st) => {
+    const list = deals.filter((d) => d.stage === st.key)
+    return { label: st.label, value: list.reduce((n, d) => n + Number(d.amount), 0), sub: `${list.length} ${list.length === 1 ? 'deal' : 'deals'}` }
+  })
+
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i))
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const sum = (list: typeof invoices) => list.reduce((n, x) => n + (totals[x.id] ?? 0), 0)
+    return {
+      label: d.toLocaleDateString('en-ZA', { month: 'short' }),
+      invoiced: sum(invoices.filter((x) => x.issue_date.startsWith(key))),
+      paid: sum(invoices.filter((x) => x.status === 'paid' && (x.paid_at ?? '').startsWith(key))),
+    }
+  })
 
   const kpis = [
     { label: isAdmin ? 'Open tickets' : 'My open tickets', value: tickets.length, to: '/app/tickets' },
@@ -67,6 +137,30 @@ export default function Overview() {
           </Link>
         ))}
       </section>
+
+      <div className="flex flex-wrap items-start gap-4">
+        <section className="card min-w-0 flex-[1.3_1_420px] p-5">
+          <h2 className="font-semibold">{isAdmin ? 'Tickets' : 'My tickets'}: opened vs solved</h2>
+          <p className="mb-3 text-xs text-muted">Last 8 weeks, by week starting Monday</p>
+          <ColumnChart labels={weeks.map((w) => w.label)} unit=" tickets"
+            series={[{ name: 'Opened', values: weeks.map((w) => w.opened) }, { name: 'Solved', values: weeks.map((w) => w.solved) }]} />
+        </section>
+        <section className="card min-w-0 flex-[1_1_320px] p-5">
+          <h2 className="font-semibold">Open pipeline by stage</h2>
+          <p className="mb-3 text-xs text-muted">{rand(stages.reduce((n, x) => n + x.value, 0))} across {deals.length} open {deals.length === 1 ? 'deal' : 'deals'}</p>
+          <BarList rows={stages} format={rand} />
+          <Link to="/app/pipeline" className="mt-3 inline-block text-sm text-accent-text">Open the pipeline →</Link>
+        </section>
+      </div>
+
+      {seesMoney && (
+        <section className="card p-5">
+          <h2 className="font-semibold">Invoiced vs paid</h2>
+          <p className="mb-3 text-xs text-muted">Last 6 months. Invoiced counts the issue date; paid counts the day the money came in.</p>
+          <ColumnChart labels={months.map((m) => m.label)} format={rand}
+            series={[{ name: 'Invoiced', values: months.map((m) => m.invoiced) }, { name: 'Paid', values: months.map((m) => m.paid) }]} />
+        </section>
+      )}
     </div>
   )
 }

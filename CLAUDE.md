@@ -89,4 +89,5 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=â€
   checks Origin against the key's domains (CORS only for those), honeypot field `website`, then calls `intake_lead()`
   with the service_role key (function granted to service_role only). Dedup by email within 1 hour; 30 per 10 min.
 - Not built yet: study reminder emails, direct WordPress publishing (WordPress sites use requests).
+- Charts: `src/components/charts/ColumnChart.tsx` (1â€“2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (navy) / `chart-2` (gold) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.

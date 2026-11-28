@@ -28,6 +28,9 @@
   --color-info-soft: #EAF1FB;
   --color-violet: #6D4FC2;
   --color-violet-soft: #F1EDFB;
+  /* Chart series: navy then gold. Checked for colour-blind readers (dataviz validator). */
+  --color-chart-1: #2F5D9E;
+  --color-chart-2: #C99A3E;
 }
 
 /* Dark look, kept for the login and reset-password pages. */

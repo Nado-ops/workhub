@@ -6,6 +6,7 @@ import { rand, todayISO } from '../../lib/format'
 import { docStatus } from '../../lib/finance'
 import type { Doc, DocTotals, Ticket } from '../../lib/types'
 import Tabs from '../../components/Tabs'
+import ColumnChart from '../../components/charts/ColumnChart'
 
 type Tab = 'tickets' | 'remote' | 'projects' | 'money'
 type T = Ticket & { client: { name: string } | null }
@@ -62,25 +63,10 @@ function Kpis({ items }: { items: { label: string; value: string | number; sub?:
   )
 }
 
-/** Paired bars (e.g. opened vs closed), drawn with plain divs. */
-function Bars({ data, a, b }: { data: { label: string; a: number; b: number }[]; a: string; b: string }) {
-  const max = Math.max(1, ...data.flatMap((d) => [d.a, d.b]))
-  return (
-    <div>
-      <div className="flex gap-4 text-xs text-soft"><span><span className="text-warn">■</span> {a}</span><span><span className="text-accent-text">■</span> {b}</span></div>
-      <div role="img" aria-label={data.map((d) => `${d.label}: ${a} ${d.a}, ${b} ${d.b}`).join('; ')} className="mt-3 flex h-44 items-end gap-3 border-b border-line-2">
-        {data.map((d) => (
-          <div key={d.label} className="flex h-full flex-1 flex-col items-center justify-end">
-            <div className="flex items-end gap-1">
-              <span className="w-3.5 rounded-t bg-warn" style={{ height: Math.max(2, (d.a / max) * 150) }} />
-              <span className="w-3.5 rounded-t bg-accent" style={{ height: Math.max(2, (d.b / max) * 150) }} />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-1.5 flex gap-3">{data.map((d) => <span key={d.label} className="flex-1 text-center text-[11px] text-muted">{d.label}</span>)}</div>
-    </div>
-  )
+/** Paired columns (e.g. opened vs closed), using the shared chart. */
+function Bars({ data, a, b, format }: { data: { label: string; a: number; b: number }[]; a: string; b: string; format?: (n: number) => string }) {
+  return <ColumnChart labels={data.map((d) => d.label)} format={format}
+    series={[{ name: a, values: data.map((d) => d.a) }, { name: b, values: data.map((d) => d.b) }]} />
 }
 
 function TicketsReport() {
@@ -245,8 +231,8 @@ function MoneyReport() {
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
     return {
       label: d.toLocaleDateString('en-ZA', { month: 'short' }),
-      a: Math.round(docs.filter((x) => x.issue_date.startsWith(key)).reduce((s, x) => s + t(x), 0) / 1000),
-      b: Math.round(docs.filter((x) => x.status === 'paid' && (x.paid_at ?? '').startsWith(key)).reduce((s, x) => s + t(x), 0) / 1000),
+      a: docs.filter((x) => x.issue_date.startsWith(key)).reduce((s, x) => s + t(x), 0),
+      b: docs.filter((x) => x.status === 'paid' && (x.paid_at ?? '').startsWith(key)).reduce((s, x) => s + t(x), 0),
     }
   })
   const owed = new Map<string, { owed: number; overdue: number }>()
@@ -267,7 +253,7 @@ function MoneyReport() {
         { label: 'Overdue', value: rand(overdue), warn: overdue > 0 },
       ]} />
       <div className="flex flex-wrap gap-5">
-        <div className="min-w-0 flex-[1.2_1_380px]"><h3 className="mb-2 font-semibold">Invoiced vs paid (R thousand)</h3><Bars data={months} a="Invoiced" b="Paid" /></div>
+        <div className="min-w-0 flex-[1.2_1_380px]"><h3 className="mb-2 font-semibold">Invoiced vs paid</h3><Bars data={months} a="Invoiced" b="Paid" format={rand} /></div>
         <div className="min-w-0 flex-[1_1_280px]">
           <h3 className="mb-2 font-semibold">Owed by client</h3>
           {owed.size === 0 && <p className="text-sm text-muted">All invoices are paid.</p>}
