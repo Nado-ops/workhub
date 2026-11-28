@@ -20,10 +20,11 @@ function column(x: number, y: number, w: number, h: number) {
 
 /** Clean tick values: 0, step, 2·step… up to just past max. */
 function ticks(max: number) {
-  if (max <= 0) return [0, 1]
+  // Whole numbers only (no half tickets), and at least 0–4 so one ticket doesn't fill the chart.
+  if (max <= 4) return [0, 1, 2, 3, 4]
   const raw = max / 4
   const mag = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw
+  const step = Math.max(1, [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw && Number.isInteger(s)) ?? raw)
   const out: number[] = []
   for (let v = 0; v <= max + step * 0.001; v += step) out.push(v)
   if (out[out.length - 1] < max) out.push(out[out.length - 1] + step)
@@ -32,12 +33,14 @@ function ticks(max: number) {
 
 const fmt = (n: number) => n >= 10000 ? `${Math.round(n / 1000)}K` : n.toLocaleString('en-ZA')
 
-export default function ColumnChart({ labels, series, unit = '', format = (n: number) => n.toLocaleString('en-ZA') }: {
+export default function ColumnChart({ labels, series, unit = '', format = (n: number) => n.toLocaleString('en-ZA'), empty = 'Nothing to show yet.' }: {
   labels: string[]
   series: Series[]
   /** Added after the number in the tooltip and table, e.g. " tickets". */
   unit?: string
   format?: (n: number) => string
+  /** Shown instead of an empty grid when every value is 0. */
+  empty?: string
 }) {
   const wrap = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(520)
@@ -64,17 +67,19 @@ export default function ColumnChart({ labels, series, unit = '', format = (n: nu
   return (
     <div ref={wrap} className="relative">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-soft">
-        {series.length > 1 && series.map((s, i) => (
+        {series.length > 1 && max > 0 && series.map((s, i) => (
           <span key={s.name} className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: SERIES[i] }} />{s.name}
           </span>
         ))}
-        <button type="button" className="ml-auto text-xs text-muted underline-offset-2 hover:underline" onClick={() => setTable(!table)}>
+        {max > 0 && <button type="button" className="ml-auto text-xs text-muted underline-offset-2 hover:underline" onClick={() => setTable(!table)}>
           {table ? 'Show chart' : 'Show table'}
-        </button>
+        </button>}
       </div>
 
-      {table ? (
+      {max === 0 ? (
+        <p className="mt-3 rounded-lg bg-raised px-4 py-6 text-center text-sm text-muted">{empty}</p>
+      ) : table ? (
         <table className="mt-3 w-full border-collapse text-sm">
           <thead><tr><th className="th px-0" />{series.map((s) => <th key={s.name} className="th text-right">{s.name}</th>)}</tr></thead>
           <tbody>{labels.map((l, i) => (
@@ -111,7 +116,7 @@ export default function ColumnChart({ labels, series, unit = '', format = (n: nu
         </svg>
       )}
 
-      {!table && hover !== null && (
+      {!table && max > 0 && hover !== null && (
         <div className="pointer-events-none absolute z-10 rounded-lg border border-line bg-panel px-3 py-2 text-xs shadow-md"
           style={{ left: Math.min(width - 150, Math.max(0, PAD.left + band * hover + band / 2 - 70)), top: 28 }}>
           <p className="font-medium text-text">{labels[hover]}</p>

@@ -142,13 +142,13 @@ export default function Overview() {
         <section className="card min-w-0 flex-[1.3_1_420px] p-5">
           <h2 className="font-semibold">{isAdmin ? 'Tickets' : 'My tickets'}: opened vs solved</h2>
           <p className="mb-3 text-xs text-muted">Last 8 weeks, by week starting Monday</p>
-          <ColumnChart labels={weeks.map((w) => w.label)} unit=" tickets"
+          <ColumnChart labels={weeks.map((w) => w.label)} unit=" tickets" empty="No tickets in the last 8 weeks."
             series={[{ name: 'Opened', values: weeks.map((w) => w.opened) }, { name: 'Solved', values: weeks.map((w) => w.solved) }]} />
         </section>
         <section className="card min-w-0 flex-[1_1_320px] p-5">
           <h2 className="font-semibold">Open pipeline by stage</h2>
-          <p className="mb-3 text-xs text-muted">{rand(stages.reduce((n, x) => n + x.value, 0))} across {deals.length} open {deals.length === 1 ? 'deal' : 'deals'}</p>
-          <BarList rows={stages} format={rand} />
+          <p className="mb-3 text-xs text-muted">{deals.length === 0 ? 'Deals that are not won or lost yet' : rand(stages.reduce((n, x) => n + x.value, 0))} {deals.length > 0 && 'across'} {deals.length > 0 && `${deals.length} open ${deals.length === 1 ? 'deal' : 'deals'}`}</p>
+          <BarList rows={stages} format={rand} empty="No open deals yet. Leads from your website forms will show here." />
           <Link to="/app/pipeline" className="mt-3 inline-block text-sm text-accent-text">Open the pipeline →</Link>
         </section>
       </div>
@@ -157,7 +157,7 @@ export default function Overview() {
         <section className="card p-5">
           <h2 className="font-semibold">Invoiced vs paid</h2>
           <p className="mb-3 text-xs text-muted">Last 6 months. Invoiced counts the issue date; paid counts the day the money came in.</p>
-          <ColumnChart labels={months.map((m) => m.label)} format={rand}
+          <ColumnChart labels={months.map((m) => m.label)} format={rand} empty="No invoices sent in the last 6 months."
             series={[{ name: 'Invoiced', values: months.map((m) => m.invoiced) }, { name: 'Paid', values: months.map((m) => m.paid) }]} />
         </section>
       )}

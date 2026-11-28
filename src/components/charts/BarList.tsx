@@ -4,14 +4,17 @@ import { useState } from 'react'
  * Horizontal bars for one series, one row per item (e.g. pipeline value by stage).
  * The value sits at the end of each bar, so no axis is needed. Hover a row to highlight it.
  */
-export default function BarList({ rows, format = (n: number) => n.toLocaleString('en-ZA'), note }: {
+export default function BarList({ rows, format = (n: number) => n.toLocaleString('en-ZA'), note, empty = 'Nothing to show yet.' }: {
   rows: { label: string; value: number; sub?: string }[]
   format?: (n: number) => string
   /** Short text under the bars, e.g. what's counted. */
   note?: string
+  /** Shown instead of empty bars when every value is 0. */
+  empty?: string
 }) {
   const [hover, setHover] = useState<number | null>(null)
   const max = Math.max(1, ...rows.map((r) => r.value))
+  if (rows.every((r) => r.value === 0)) return <p className="rounded-lg bg-raised px-4 py-6 text-center text-sm text-muted">{empty}</p>
   return (
     <div role="list">
       {rows.map((r, i) => (
