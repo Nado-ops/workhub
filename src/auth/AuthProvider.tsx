@@ -20,11 +20,15 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [starting, setStarting] = useState(true)
+  // Which user the current `profile` belongs to. Right after login the session
+  // arrives first and the profile a moment later; until they match we're still loading.
+  const [profileFor, setProfileFor] = useState<string | null>(null)
 
   async function loadProfile(userId: string | undefined) {
     if (!userId) {
       setProfile(null)
+      setProfileFor(null)
       return
     }
     const { data } = await supabase
@@ -33,24 +37,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq('id', userId)
       .single()
     setProfile((data as Profile | null) ?? null)
+    setProfileFor(userId)
   }
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session)
       await loadProfile(data.session?.user.id)
-      setLoading(false)
+      setStarting(false)
     })
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession)
       // Load the profile outside the callback (Supabase recommends not awaiting in here)
       setTimeout(() => {
-        loadProfile(newSession?.user.id).finally(() => setLoading(false))
+        loadProfile(newSession?.user.id).finally(() => setStarting(false))
       }, 0)
     })
     return () => sub.subscription.unsubscribe()
   }, [])
+
+  const loading = starting || (!!session && profileFor !== session.user.id)
 
   const value: AuthState = {
     session,
