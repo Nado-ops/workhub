@@ -48,7 +48,9 @@ export default function TicketDetail() {
 
   useEffect(() => {
     load()
-    supabase.from('profiles').select('id, full_name').in('role', ['admin', 'staff']).order('full_name')
+    supabase.from('profiles').select('id, full_name').in('role', ['admin', 'staff'])
+      .or(`access_blocked_until.is.null,access_blocked_until.lt.${new Date().toISOString()}`) // leave out removed people
+      .order('full_name')
       .then(({ data }) => setTeam(data ?? []))
   }, [load])
 

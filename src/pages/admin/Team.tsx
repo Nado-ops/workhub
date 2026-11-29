@@ -23,7 +23,7 @@ export default function Team() {
 
   async function load() {
     const [p, r] = await Promise.all([
-      supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, role_id').order('role').order('full_name'),
+      supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, role_id, access_blocked_until').order('role').order('full_name'),
       supabase.from('roles').select('*').order('name'),
     ])
     if (p.error) setError(p.error.message)
@@ -63,7 +63,14 @@ export default function Team() {
     if (!l.last_sign_in_at) return <span className="pill bg-warn-soft text-warn">Invite sent{l.invited_at ? ` ${timeAgo(l.invited_at)}` : ''}</span>
     return <span className="text-xs text-muted">Last login {timeAgo(l.last_sign_in_at)}</span>
   }
-  const blocked = (p: Profile) => { const l = logins?.[p.id]; return !!l?.banned_until && new Date(l.banned_until) > new Date() }
+  // Blocked = "Remove access" was used. The profile copy (migration 020) works even before the login list loads.
+  const blocked = (p: Profile) => {
+    const until = logins?.[p.id]?.banned_until ?? p.access_blocked_until
+    return !!until && new Date(until) > new Date()
+  }
+  const current = people.filter((p) => !blocked(p))
+  const gone = people.filter(blocked)
+  const companyName = (id: string | null) => clients.find((c) => c.id === id)?.name
 
   return (
     <div className="flex flex-col gap-4">
@@ -88,8 +95,8 @@ export default function Team() {
         <table className="w-full min-w-[920px] border-collapse">
           <thead><tr><th className="th">Person</th><th className="th">Name</th><th className="th">Role</th><th className="th">Company / custom role</th><th className="th"></th></tr></thead>
           <tbody>
-            {people.map((p) => (
-              <tr key={p.id} className={blocked(p) ? 'opacity-60' : ''}>
+            {current.map((p) => (
+              <tr key={p.id}>
                 <td className="td">
                   <p className="text-soft">{p.email}{p.id === me?.id && <span className="text-muted"> (you)</span>}</p>
                   <p className="mt-0.5">{status(p)}</p>
@@ -124,13 +131,9 @@ export default function Team() {
                     <div className="flex flex-wrap justify-end gap-2">
                       <button className="btn-ghost h-8 px-3 text-xs" title="Emails a link to set a password"
                         onClick={() => act(`Login link sent to ${p.email}.`, () => serverApi('users/link', { user_id: p.id }))}>Send login link</button>
-                      {blocked(p) ? (
-                        <button className="btn-ghost h-8 px-3 text-xs" onClick={() => act(`${p.full_name || p.email} can log in again.`, () => serverApi('users/access', { user_id: p.id, blocked: false }))}>Give access back</button>
-                      ) : (
-                        <button className="btn-ghost h-8 px-3 text-xs text-danger"
-                          onClick={() => window.confirm(`Remove ${p.full_name || p.email}'s access? They won't be able to log in. Their history stays.`) &&
-                            act(`${p.full_name || p.email} can't log in any more.`, () => serverApi('users/access', { user_id: p.id, blocked: true }))}>Remove access</button>
-                      )}
+                      <button className="btn-ghost h-8 px-3 text-xs text-danger"
+                        onClick={() => window.confirm(`Remove ${p.full_name || p.email}? They won't be able to log in, and they move to "Removed people". Their history stays, and you can give access back later.`) &&
+                          act(`${p.full_name || p.email} can't log in any more and moved to Removed people.`, () => serverApi('users/access', { user_id: p.id, blocked: true }))}>Remove access</button>
                     </div>
                   )}
                 </td>
@@ -140,6 +143,38 @@ export default function Team() {
         </table>
       </section>
       <p className="text-xs text-muted">You can't change your own role or remove your own access, so you can't lock yourself out by accident.</p>
+
+      {gone.length > 0 && (
+        <details className="card group">
+          <summary className="flex cursor-pointer list-none items-center justify-between p-4">
+            <span>
+              <span className="font-semibold">Removed people</span>
+              <span className="ml-2 pill bg-raised text-soft">{gone.length}</span>
+            </span>
+            <span className="text-sm text-muted group-open:hidden">Show</span>
+            <span className="hidden text-sm text-muted group-open:inline">Hide</span>
+          </summary>
+          <p className="px-4 text-sm text-muted">They can't log in and don't appear in "assign to" lists. Their tickets, leave and notes stay in Work Hub.</p>
+          <ul className="mt-2 divide-y divide-line border-t border-line">
+            {gone.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{p.full_name || p.email}</p>
+                  <p className="text-xs text-muted">
+                    {p.email} · {p.role === 'client' ? `Client${companyName(p.client_id) ? `, ${companyName(p.client_id)}` : ''}` : p.role === 'admin' ? 'Admin' : 'Staff'}
+                  </p>
+                </div>
+                {ready && (
+                  <button className="btn-ghost h-8 px-3 text-xs"
+                    onClick={() => act(`${p.full_name || p.email} can log in again and is back on the team list.`, () => serverApi('users/access', { user_id: p.id, blocked: false }))}>
+                    Give access back
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <RolesEditor roles={roles} onChange={load} />
       <BusinessSettings />
