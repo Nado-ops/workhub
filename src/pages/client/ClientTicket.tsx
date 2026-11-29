@@ -15,6 +15,8 @@ export default function ClientTicket() {
   const [ticket, setTicket] = useState<Ticket | null>(null)
   const [messages, setMessages] = useState<Msg[]>([])
   const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [replyError, setReplyError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -27,9 +29,12 @@ export default function ClientTicket() {
   useEffect(() => { load() }, [load])
 
   async function send() {
-    if (!draft.trim()) return
+    if (sending || !draft.trim()) return
+    setSending(true)
+    setReplyError(null)
     const { error } = await supabase.from('ticket_messages').insert({ ticket_id: ticketId, body: draft.trim(), is_internal: false })
-    if (error) setError(error.message)
+    setSending(false)
+    if (error) setReplyError(error.message)
     else { setDraft(''); load() }
   }
 
@@ -58,8 +63,9 @@ export default function ClientTicket() {
           </article>
         ))}
         <div className="bg-raised p-5">
-          <textarea aria-label="Your reply" rows={3} className="input h-auto py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a reply…" />
-          <div className="mt-2.5 flex justify-end"><button className="btn-primary" disabled={!draft.trim()} onClick={send}>Send reply</button></div>
+          {replyError && <p role="alert" className="mb-2 text-sm text-danger">{replyError}</p>}
+          <textarea disabled={sending} aria-label="Your reply" rows={3} className="input h-auto py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a reply…" />
+          <div className="mt-2.5 flex justify-end"><button className="btn-primary" disabled={sending || !draft.trim()} onClick={send}>{sending ? 'Sending…' : 'Send reply'}</button></div>
         </div>
       </section>
     </div>
