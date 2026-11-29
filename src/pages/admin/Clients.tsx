@@ -128,6 +128,7 @@ function ClientForm({ client, onSaved }: { client?: Client; onSaved: () => void 
       <button className="btn-primary" disabled={busy}>{client ? 'Save changes' : 'Add client'}</button>
       {msg && <span className="text-sm text-muted">{msg}</span>}
       {client && <Link to={`/app/report?client=${client.id}`} className="btn-ghost no-underline">Monthly report</Link>}
+      {client && <Link to={`/app/work-report?client=${client.id}`} className="btn-ghost no-underline">Work done</Link>}
       {client && (
         <p className="basis-full text-xs text-muted">
           To give someone from {client.name} a login: invite them in Supabase (Authentication → Users → Invite), then link them to this company on Team &amp; roles.

@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import type { Extra, Project } from '../../lib/types'
 import { PHASE_LABEL, rand, shortDate } from '../../lib/format'
 import PhaseSteps from '../../components/PhaseSteps'
+import ProjectWorkflow from '../../components/ProjectWorkflow'
 
 type Row = Project & { extras: Extra[] }
 
@@ -96,6 +97,11 @@ export default function ClientProjects() {
                 {waiting.length > 0 && <p className="mt-3 text-xs text-warn">{waiting.length} waiting for your answer.</p>}
               </div>
             )}
+
+            <div className="border-t border-line pt-4">
+              <h3 className="mb-2 font-semibold">How it works &amp; training</h3>
+              <ProjectWorkflow projectId={p.id} editable={false} />
+            </div>
           </section>
         )
       })}

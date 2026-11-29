@@ -10,6 +10,7 @@ const LINKS = [
   { to: '/portal/website', label: 'My website' },
   { to: '/portal/invoices', label: 'Quotes & invoices' },
   { to: '/portal/report', label: 'Monthly report' },
+  { to: '/portal/work-report', label: 'Work done' },
 ]
 
 /** The client portal shell: a header across the top. */
