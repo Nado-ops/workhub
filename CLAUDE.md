@@ -83,7 +83,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   `worker/pages.ts` and `src/lib/siteUpload.ts` — keep them identical.
 - People (Team & settings): invite / block / send login link go through the Worker (`worker/users.ts`, `/api/users/*`)
   using the Cloudflare secret `SUPABASE_SERVICE_ROLE_KEY` — only after checking the caller is an admin with their own
-  JWT. The browser never gets that key. "Remove access" = ban (history kept), not delete.
+  JWT. The browser never gets that key. "Remove access" = ban (history kept), not delete. Blocked people (`profiles.access_blocked_until`,
+  migration 020) show under "Removed people" on the Team page and are left out of "assign to" lists.
 - Website leads (migration 014): `lead_sources` (domains + public form_key, admin-managed in CRM pipeline → Website forms,
   `src/components/LeadForms.tsx`), `deals.lead_source_id`. Public endpoint `/api/leads?key=` (`worker/leads.ts`, no login):
   checks Origin against the key's domains (CORS only for those), honeypot field `website`, then calls `intake_lead()`

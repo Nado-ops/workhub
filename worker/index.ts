@@ -509,7 +509,8 @@ async function usersList(db: Db, env: Env) {
   adminOnly(db)
   const users = new UserAdmin(env)
   if (!users.ready) return { ready: false, users: [] }
-  return { ready: true, users: await users.list() }
+  const list = await users.list().catch((e) => { throw new HttpError(502, e instanceof Error ? e.message : 'Supabase refused') })
+  return { ready: true, users: list }
 }
 
 async function usersInvite(db: Db, env: Env, request: Request, body: Record<string, unknown>) {

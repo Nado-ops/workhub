@@ -7,6 +7,18 @@
 // "Remove access" blocks the login instead of deleting it, so the person's history (tickets, leave,
 // timesheets, claims) stays intact. It can be undone with "Give access back".
 
+/**
+ * Headers for calling Supabase with the server key.
+ * Older keys are JWTs ("eyJ…") and go in both headers. Newer secret keys ("sb_secret_…") are not JWTs:
+ * Supabase rejects them in the Authorization header, so they go in `apikey` only.
+ */
+export function serviceHeaders(rawKey: string): Record<string, string> {
+  const key = rawKey.trim()
+  return key.startsWith('sb_')
+    ? { apikey: key, 'Content-Type': 'application/json' }
+    : { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
+}
+
 export interface UsersEnv { SUPABASE_URL: string; SUPABASE_ANON_KEY: string; SUPABASE_SERVICE_ROLE_KEY?: string }
 
 export class UserAdmin {
@@ -19,7 +31,7 @@ export class UserAdmin {
     if (!key) throw new Error('Adding people isn’t set up yet: add the SUPABASE_SERVICE_ROLE_KEY secret in Cloudflare (README → Team).')
     const res = await fetch(`${this.env.SUPABASE_URL}/auth/v1${path}`, {
       ...init,
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      headers: serviceHeaders(key),
     })
     const out = (await res.json().catch(() => ({}))) as T & { msg?: string; message?: string; error_description?: string }
     if (!res.ok) {
