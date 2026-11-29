@@ -30,7 +30,11 @@ and logins. Hosted on **Cloudflare Workers** (static assets).
 | Email notifications: new ticket, replies, assignment, quote/invoice sent, quote answered | ✅ (after the Emails setup) |
 | Vendors: services you pay for, costs, renewals, daily reminder email (admin only) | ✅ |
 | Animated login page with rotating motivational lines | ✅ |
-| Client monthly reports, PDF downloads | 🔜 next |
+| Client monthly reports, work-done reports, PDF downloads | ✅ |
+| Project workflow steps, training records and client confirmation | ✅ |
+| CRM owners, follow-up dates, expected close, lost reasons and stage history | ✅ |
+| Retry-safe deal conversion and transactional quotes/invoices | ✅ |
+| Logins vault with time-limited staff access | ✅ |
 
 Designs for every screen: the "Work Hub" canvas in Claude.
 
@@ -54,6 +58,17 @@ In Supabase → **SQL Editor**, run each file in `supabase/migrations/` **in ord
 13. `013_custom_roles.sql` — custom roles for staff (Finance, Manager, Web team…) with real database permissions
 14. `014_website_leads.sql` — website contact forms send leads into the CRM pipeline
 15. `015_plainer_email_wording.sql` — plainer wording in ticket and quote/invoice emails
+16. `016_logins_workflow_reports.sql` — logins vault, project workflows, training and work-done reports
+17. `017_report_authorization.sql` — deny reports to accounts without an assigned company
+18. `018_crm_sales_workflow.sql` — sales dates, owners, stage history and retry-safe conversions
+19. `019_private_email_helpers.sql` — keep recipient lists private and restrict the team absence view
+20. `020_employee_access_visibility.sql` — show blocked access in HR and assignment lists
+21. `021_atomic_document_save.sql` — save document details and lines together, retaining the previous draft on failure
+
+For an existing database, apply only files whose schema changes are missing. The Work Hub production
+database already has 001–021; older files were run manually, so the migration-history list alone is
+not proof that a file needs to run again. Files 018 and 020 match the changes already applied as
+`crm_sales_workflow` and `employee_access_visibility`.
 
 Then make yourself admin:
 
@@ -135,6 +150,14 @@ Until step 3, a new login sees a "not set up yet" message and no data.
 - `main` = live. Cloudflare deploys it automatically.
 - `dev` = where new work happens (Claude, Codex, you). Cloudflare gives every push a preview link.
 - When a preview looks good, open a pull request from `dev` into `main` and merge.
+
+## Verification
+
+Run `npm ci`, `npm run build` and `npm run lint` for the browser and Worker code.
+`supabase/tests/workflow_regression.sql` checks CRM conversion retries, lost reasons and history,
+main-contact switching, failed document saves, invoice conversion retries, staff permissions and
+client report isolation. Run the whole file in one SQL Editor execution after 001–021; it rolls
+back its fixtures and queued email requests, and raises an error on any failed assertion.
 
 ## Security, in short
 - Every table has **Row Level Security**. The database itself decides what each login can see,

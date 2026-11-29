@@ -91,7 +91,7 @@ function PeopleTab() {
   const [saved, setSaved] = useState<string | null>(null)
 
   async function load() {
-    const { data } = await supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, started_on').in('role', ['admin', 'staff']).order('full_name')
+    const { data } = await supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, started_on, access_blocked_until').in('role', ['admin', 'staff']).order('full_name')
     setPeople((data as (Profile & { started_on: string | null })[] | null) ?? [])
     const yearStart = todayISO().slice(0, 4) + '-01-01'
     const { data: l } = await supabase.from('leave_requests').select('user_id, days').eq('type', 'annual').eq('status', 'approved').gte('start_date', yearStart)
@@ -110,6 +110,7 @@ function PeopleTab() {
     <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3.5">
       {people.map((p) => {
         const left = LEAVE_POLICY.annualDaysPerYear - (used[p.id] ?? 0)
+        const blocked = !!p.access_blocked_until && new Date(p.access_blocked_until).getTime() > Date.now()
         return (
           <article key={p.id} className="card flex flex-col gap-3 p-4">
             <div className="flex items-center gap-3">
@@ -119,6 +120,7 @@ function PeopleTab() {
               <div className="min-w-0">
                 <p className="font-semibold">{p.full_name || p.email}</p>
                 <p className="text-xs capitalize text-muted">{p.role}</p>
+                <span className={`pill mt-1 ${blocked ? 'text-danger' : 'text-success'}`}>{blocked ? 'Access blocked' : 'Active'}</span>
               </div>
             </div>
             <label className="label">Job title

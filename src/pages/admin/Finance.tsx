@@ -21,6 +21,7 @@ export default function Finance() {
   const [tab, setTab] = useState<Tab>('invoice')
   const [builder, setBuilder] = useState<BuilderStart | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [converting, setConverting] = useState<string | null>(null)
 
   async function load() {
     const [d, t, c] = await Promise.all([
@@ -56,17 +57,19 @@ export default function Finance() {
   }
 
   async function convertToInvoice(q: DocRow) {
+    if (converting) return
+    setConverting(q.id)
     setError(null)
-    const { data: inv, error } = await supabase.from('documents').insert({
-      kind: 'invoice', client_id: q.client_id, project_id: q.project_id, title: q.title, from_quote_id: q.id,
-      include_vat: q.include_vat, vat_rate: q.vat_rate, due_date: todayISO(7),
-    }).select('id').single()
-    if (error) { setError(error.message); return }
-    const { data: lines } = await supabase.from('document_lines').select('position, description, qty, unit_price').eq('document_id', q.id)
-    if (lines?.length) await supabase.from('document_lines').insert(lines.map((l) => ({ ...l, document_id: inv.id })))
-    await supabase.from('documents').update({ status: 'invoiced' }).eq('id', q.id)
-    setTab('invoice')
-    load()
+    try {
+      // One database transaction copies the lines and marks the quote invoiced.
+      // Retrying returns the existing invoice instead of creating another one.
+      const { error } = await supabase.rpc('convert_quote_to_invoice', { p_quote: q.id })
+      if (error) { setError(error.message); return }
+      setTab('invoice')
+      await load()
+    } finally {
+      setConverting(null)
+    }
   }
 
   async function editDraft(d: DocRow) {
@@ -148,7 +151,7 @@ export default function Finance() {
                               <button className="btn-ghost h-8 px-3 text-xs text-accent-text" onClick={() => act(() => supabase.from('documents').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', d.id))}>Mark paid</button>
                             )}
                             {d.kind === 'quote' && d.status === 'accepted' && (
-                              <button className="btn-primary h-8 px-3 text-xs" onClick={() => convertToInvoice(d)}>Turn into invoice</button>
+                              <button className="btn-primary h-8 px-3 text-xs" disabled={!!converting} onClick={() => convertToInvoice(d)}>{converting === d.id ? 'Converting…' : 'Turn into invoice'}</button>
                             )}
                           </div>
                         </td>
@@ -237,6 +240,7 @@ function DocBuilder({
   start, clients, onDone, onClose,
 }: { start: BuilderStart; clients: Pick<Client, 'id' | 'name'>[]; onDone: () => void; onClose: () => void }) {
   const editing = start.doc ?? null
+  const [documentId] = useState(() => editing?.id ?? crypto.randomUUID())
   const business = useBusiness()
   const [kind, setKind] = useState<DocKind>(editing?.kind ?? start.kind ?? 'invoice')
   const [clientId, setClientId] = useState(editing?.client_id ?? '')
@@ -259,32 +263,22 @@ function DocBuilder({
     setLines((cur) => cur.map((l) => (l.key === key ? { ...l, [field]: value } : l)))
 
   async function save(send: boolean) {
+    if (busy) return
     if (!clientId) { setError('Choose a client first.'); return }
     const clean = lines.filter((l) => l.description.trim())
     if (clean.length === 0) { setError('Add at least one item.'); return }
+    if (clean.some((l) => !Number.isFinite(Number(l.qty.replace(',', '.'))) || num(l.qty) <= 0
+      || !l.unit_price.trim() || !Number.isFinite(Number(l.unit_price.replace(',', '.'))) || num(l.unit_price) < 0)) {
+      setError('Each item needs a positive quantity and a price of zero or more.'); return
+    }
     setBusy(true)
     setError(null)
-    // Save the document and its lines first. Only then mark it "sent", because
-    // that is what emails the client, and the email needs the final total.
-    const docRow = { kind, client_id: clientId, title: title.trim() || clean[0].description.trim(), due_date: dueDate || null, include_vat: vat }
-    let id = editing?.id
-    if (editing) {
-      const { error } = await supabase.from('documents').update(docRow).eq('id', editing.id)
-      if (error) { setBusy(false); setError(error.message); return }
-      await supabase.from('document_lines').delete().eq('document_id', editing.id)
-    } else {
-      const { data, error } = await supabase.from('documents').insert(docRow).select('id').single()
-      if (error) { setBusy(false); setError(error.message); return }
-      id = data.id
-    }
-    const { error } = await supabase.from('document_lines').insert(
-      clean.map((l, i) => ({ document_id: id, position: i, description: l.description.trim(), qty: num(l.qty), unit_price: num(l.unit_price) })),
-    )
+    const { error } = await supabase.rpc('save_document', {
+      p_id: documentId, p_kind: kind, p_client: clientId, p_title: title.trim() || clean[0].description.trim(),
+      p_due_date: dueDate || null, p_include_vat: vat, p_send: send,
+      p_lines: clean.map((l) => ({ description: l.description.trim(), qty: num(l.qty), unit_price: num(l.unit_price) })),
+    })
     if (error) { setBusy(false); setError(error.message); return }
-    if (send) {
-      const { error: sendError } = await supabase.from('documents').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', id!)
-      if (sendError) { setBusy(false); setError(sendError.message); return }
-    }
     setBusy(false)
     onDone()
   }

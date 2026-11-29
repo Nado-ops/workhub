@@ -13,6 +13,7 @@ export interface Profile {
   role: Role
   client_id: string | null
   role_id?: string | null
+  access_blocked_until?: string | null
   custom_role?: { name: string; permissions: Permission[] } | null // a custom role on top of "staff" (migration 013)
 }
 

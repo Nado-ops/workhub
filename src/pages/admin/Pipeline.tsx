@@ -5,6 +5,7 @@ import { canDo, useAuth } from '../../auth/AuthProvider'
 import { rand, shortDate, timeAgo, todayISO } from '../../lib/format'
 import Tabs from '../../components/Tabs'
 import LeadForms from '../../components/LeadForms'
+import { useTeam } from '../../lib/team'
 
 type Stage = 'lead' | 'contacted' | 'proposal_sent' | 'negotiation' | 'won' | 'lost'
 type Source = 'referral' | 'website' | 'social_media' | 'cold_outreach' | 'event' | 'existing_client' | 'other'
@@ -28,6 +29,7 @@ interface Activity {
   user_id: string | null
   person: { full_name: string } | null
 }
+interface StageChange { id: string; from_stage: Stage | null; to_stage: Stage; changed_at: string; reason: string | null; person: { full_name: string } | null }
 interface Deal {
   id: string
   company: string
@@ -40,6 +42,9 @@ interface Deal {
   next_step: string | null
   next_step_on: string | null
   created_at: string
+  won_at: string | null
+  lost_reason: string | null
+  expected_close_on: string | null
   owner: { full_name: string } | null
   contacts: Contact[]
   lead_source: { name: string } | null // the website a lead came from (migration 014)
@@ -53,6 +58,7 @@ const STAGES: { key: Stage; label: string; colour: string }[] = [
   { key: 'won', label: 'Won', colour: 'text-accent-text' },
 ]
 const OPEN: Stage[] = ['lead', 'contacted', 'proposal_sent', 'negotiation']
+const stageLabel = (stage: Stage) => stage === 'lost' ? 'Lost' : STAGES.find((s) => s.key === stage)?.label ?? stage
 
 // Where a lead came from. The database only accepts these keys (migration 007).
 const SOURCES: { key: Source; label: string }[] = [
@@ -81,25 +87,40 @@ export default function Pipeline() {
   const [sourceFilter, setSourceFilter] = useState<Source | ''>('')
   const [error, setError] = useState<string | null>(null)
   const [forms, setForms] = useState(false)
+  const [ownerFilter, setOwnerFilter] = useState('')
+  const [search, setSearch] = useState('')
+  const [moving, setMoving] = useState<string | null>(null)
   const { profile } = useAuth()
+  const team = useTeam()
 
   async function load() {
     const { data, error } = await supabase
       .from('deals')
       .select('*, owner:profiles(full_name), contacts(*), lead_source:lead_sources(name)')
       .order('created_at', { ascending: false })
-    if (error) setError(error.message)
+    if (error) return setError(error.message)
+    setError(null)
     setDeals((data as Deal[] | null) ?? [])
   }
   useEffect(() => { load() }, [])
 
   async function move(d: Deal, stage: Stage) {
-    const { error } = await supabase.from('deals').update({ stage }).eq('id', d.id)
-    if (error) setError(error.message)
-    else load()
+    if (moving) return
+    const reason = stage === 'lost' ? window.prompt('Why was this deal lost?') : null
+    if (stage === 'lost' && !reason?.trim()) return
+    setMoving(d.id)
+    setError(null)
+    try {
+      const { error } = await supabase.from('deals').update({ stage, lost_reason: reason?.trim() || null }).eq('id', d.id)
+      if (error) setError(error.message)
+      else await load()
+    } finally { setMoving(null) }
   }
 
-  const shown = sourceFilter ? deals.filter((d) => d.source === sourceFilter) : deals
+  const query = search.trim().toLowerCase()
+  const shown = deals.filter((d) => (!sourceFilter || d.source === sourceFilter)
+    && (!ownerFilter || (ownerFilter === 'unassigned' ? !d.owner_id : d.owner_id === ownerFilter))
+    && (!query || [d.company, d.description, ...d.contacts.map((c) => c.full_name)].some((v) => v?.toLowerCase().includes(query))))
   const open = shown.filter((d) => OPEN.includes(d.stage))
   const monthStart = todayISO().slice(0, 8) + '01'
   const sum = (list: Deal[]) => list.reduce((s, d) => s + Number(d.amount), 0)
@@ -112,10 +133,16 @@ export default function Pipeline() {
         <div>
           <h1 className="text-2xl font-semibold">CRM pipeline</h1>
           <p className="mt-1 text-sm text-muted">
-            {open.length} open deals worth <b className="text-text">{rand(sum(open))}</b> · {shown.filter((d) => d.stage === 'won' && d.created_at >= monthStart).length} won this month
+            {open.length} open deals worth <b className="text-text">{rand(sum(open))}</b> · {shown.filter((d) => d.stage === 'won' && d.won_at && d.won_at.slice(0, 10) >= monthStart).length} won this month
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <input className="input h-10 w-auto" aria-label="Search deals" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search company or person" />
+          <select className="input h-10 w-auto" aria-label="Deal owner" value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)}>
+            <option value="">All owners</option>
+            <option value="unassigned">Unassigned</option>
+            {team.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+          </select>
           <select className="input h-10 w-auto" aria-label="Lead source" value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value as Source | '')}>
             <option value="">All sources</option>
             {SOURCES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -157,15 +184,16 @@ export default function Pipeline() {
                           {d.next_step}{d.next_step_on ? ` · ${shortDate(d.next_step_on)}` : ''}
                         </p>
                       )}
+                      {d.expected_close_on && <p className="text-xs text-muted">Expected close {shortDate(d.expected_close_on)}</p>}
                       {s.key === 'won' && (d.client_id
                         ? <Link to="/app/clients" className="text-xs text-accent-text">✓ Client</Link>
                         : <button className="text-left text-xs text-accent-text hover:underline" onClick={() => setOpenId(d.id)}>Make them a client →</button>)}
                       {si < STAGES.length - 1 && (
                         <div className="flex gap-1.5">
-                          <button className="btn h-8 flex-1 border border-accent/50 bg-transparent px-2 text-xs font-normal text-accent-text" onClick={() => move(d, STAGES[si + 1].key)}>
+                          <button className="btn h-8 flex-1 border border-accent/50 bg-transparent px-2 text-xs font-normal text-accent-text" disabled={!!moving} onClick={() => move(d, STAGES[si + 1].key)}>
                             Move to {STAGES[si + 1].label} →
                           </button>
-                          <button className="btn h-8 border border-line bg-transparent px-2 text-xs font-normal text-muted" onClick={() => move(d, 'lost')} title="Mark as lost">Lost</button>
+                          <button className="btn h-8 border border-line bg-transparent px-2 text-xs font-normal text-muted" disabled={!!moving} onClick={() => move(d, 'lost')} title="Mark as lost">Lost</button>
                         </div>
                       )}
                     </article>
@@ -184,8 +212,8 @@ export default function Pipeline() {
           </button>
           {showLost && lost.map((d) => (
             <div key={d.id} className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2 text-sm">
-              <span>{d.company} <span className="text-muted">· {rand(Number(d.amount))}</span></span>
-              <button className="btn-ghost h-8 px-3 text-xs" onClick={() => move(d, 'lead')}>Reopen</button>
+              <span><button className="text-left hover:underline" onClick={() => setOpenId(d.id)}>{d.company}</button> <span className="text-muted">· {rand(Number(d.amount))}</span>{d.lost_reason && <span className="block text-xs text-muted">{d.lost_reason}</span>}</span>
+              <button className="btn-ghost h-8 px-3 text-xs" disabled={!!moving} onClick={() => move(d, 'lead')}>Reopen</button>
             </div>
           ))}
         </section>
@@ -220,7 +248,7 @@ function DealPanel({ deal, onChange, onClose }: { deal: Deal; onChange: () => vo
         onChange={setTab}
       />
       <div className="p-5">
-        {tab === 'activity' && <ActivityTab dealId={deal.id} />}
+        {tab === 'activity' && <ActivityTab key={deal.stage} dealId={deal.id} />}
         {tab === 'people' && <PeopleTab deal={deal} onChange={onChange} />}
         {tab === 'details' && <DealForm deal={deal} onSaved={onChange} onDeleted={onClose} bare />}
       </div>
@@ -277,11 +305,15 @@ function ConvertBar({ deal, onDone }: { deal: Deal; onDone: () => void }) {
 function ActivityTab({ dealId }: { dealId: string }) {
   const { profile } = useAuth()
   const [items, setItems] = useState<Activity[]>([])
+  const [changes, setChanges] = useState<StageChange[]>([])
   const [kind, setKind] = useState<Kind>('call')
   const [summary, setSummary] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   async function load() {
+    const history = await supabase.from('deal_stage_history').select('*, person:profiles(full_name)').eq('deal_id', dealId).order('changed_at', { ascending: false })
+    if (history.error) setError(history.error.message)
+    else setChanges((history.data as StageChange[] | null) ?? [])
     const { data, error } = await supabase
       .from('deal_activities')
       .select('*, person:profiles(full_name)')
@@ -322,6 +354,13 @@ function ActivityTab({ dealId }: { dealId: string }) {
       </form>
       {error && <p className="text-sm text-danger">{error}</p>}
       {items.length === 0 && <p className="text-sm text-muted">Nothing logged yet. Log each call, email or meeting so the team knows where things stand.</p>}
+      {changes.length > 0 && <details className="rounded-xl border border-line p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Stage history ({changes.length})</summary>
+        <ol className="mt-2 text-sm text-soft">{changes.map((c) => <li key={c.id} className="border-t border-line py-2">
+          {c.from_stage ? `${stageLabel(c.from_stage)} → ` : 'Created as '}{stageLabel(c.to_stage)}
+          <span className="block text-xs text-muted">{c.person?.full_name || 'System'} · {timeAgo(c.changed_at)}{c.reason ? ` · ${c.reason}` : ''}</span>
+        </li>)}</ol>
+      </details>}
       <ol className="flex flex-col">
         {items.map((a) => (
           <li key={a.id} className="flex gap-3 border-t border-line py-3 first:border-t-0">
@@ -363,9 +402,8 @@ function PeopleTab({ deal, onChange }: { deal: Deal; onChange: () => void }) {
     onChange()
   }
   async function makeMain(c: Contact) {
-    // Only one main contact per deal: clear the others first.
-    await supabase.from('contacts').update({ is_primary: false }).eq('deal_id', deal.id)
-    const { error } = await supabase.from('contacts').update({ is_primary: true }).eq('id', c.id)
+    // The database switches both contacts together, so a failed request keeps the old main person.
+    const { error } = await supabase.rpc('set_primary_deal_contact', { p_contact: c.id })
     if (error) setError(error.message)
     onChange()
   }
@@ -411,6 +449,8 @@ function PeopleTab({ deal, onChange }: { deal: Deal; onChange: () => void }) {
 }
 
 function DealForm({ deal, onSaved, onDeleted, bare }: { deal: Deal | null; onSaved: (id: string) => void; onDeleted: () => void; bare?: boolean }) {
+  const { profile } = useAuth()
+  const team = useTeam()
   const [company, setCompany] = useState(deal?.company ?? '')
   const [description, setDescription] = useState(deal?.description ?? '')
   const [amount, setAmount] = useState(String(deal?.amount ?? ''))
@@ -418,15 +458,26 @@ function DealForm({ deal, onSaved, onDeleted, bare }: { deal: Deal | null; onSav
   const [source, setSource] = useState<Source | ''>(deal?.source ?? '')
   const [nextStep, setNextStep] = useState(deal?.next_step ?? '')
   const [nextOn, setNextOn] = useState(deal?.next_step_on ?? '')
+  const [ownerId, setOwnerId] = useState(deal ? deal.owner_id ?? '' : profile?.id ?? '')
+  const [closeOn, setCloseOn] = useState(deal?.expected_close_on ?? '')
+  const [lostReason, setLostReason] = useState(deal?.lost_reason ?? '')
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const row = { company: company.trim(), description: description.trim() || null, amount: Number(amount) || 0, stage, source: source || null, next_step: nextStep.trim() || null, next_step_on: nextOn || null }
+    if (saving) return
+    const value = Number(amount)
+    if (!company.trim()) return setError('Give the company a name.')
+    if (!Number.isFinite(value) || value < 0) return setError('Enter a value of zero or more.')
+    if (stage === 'lost' && !lostReason.trim()) return setError('Add a reason before marking the deal lost.')
+    setSaving(true); setSaved(false); setError(null)
+    const row = { company: company.trim(), description: description.trim() || null, amount: value, stage, source: source || null, next_step: nextStep.trim() || null, next_step_on: nextOn || null, owner_id: ownerId || null, expected_close_on: closeOn || null, lost_reason: stage === 'lost' ? lostReason.trim() : null }
     const res = deal
       ? await supabase.from('deals').update(row).eq('id', deal.id).select('id').single()
       : await supabase.from('deals').insert(row).select('id').single()
+    setSaving(false)
     if (res.error) return setError(res.error.message)
     setSaved(true)
     onSaved((res.data as { id: string }).id)
@@ -443,13 +494,22 @@ function DealForm({ deal, onSaved, onDeleted, bare }: { deal: Deal | null; onSav
       {!bare && <h2 className="basis-full text-lg font-semibold">New deal</h2>}
       <label className="label flex-[2_1_200px]">Company<input className="input" required value={company} onChange={(e) => { setCompany(e.target.value); setSaved(false) }} /></label>
       <label className="label flex-[2_1_220px]">What for<input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="New website + class booking" /></label>
-      <label className="label flex-[1_1_120px]">Value (R)<input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label className="label flex-[1_1_120px]">Value (R)<input className="input" type="number" min="0" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label className="label flex-[1_1_160px]">Owner
+        <select className="input" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+          <option value="">Unassigned</option>
+          {ownerId && !team.some((p) => p.id === ownerId) && <option value={ownerId}>{deal?.owner?.full_name || 'Current owner'} (inactive)</option>}
+          {team.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+        </select>
+      </label>
+      <label className="label flex-[1_1_150px]">Expected close<input className="input" type="date" value={closeOn} onChange={(e) => setCloseOn(e.target.value)} /></label>
       <label className="label flex-[1_1_150px]">Stage
         <select className="input" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>
           {STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           <option value="lost">Lost</option>
         </select>
       </label>
+      {stage === 'lost' && <label className="label flex-[2_1_220px]">Why we lost it<input className="input" required value={lostReason} onChange={(e) => setLostReason(e.target.value)} /></label>}
       <label className="label flex-[1_1_160px]">Lead source
         <select className="input" value={source} onChange={(e) => setSource(e.target.value as Source | '')}>
           <option value="">Not sure</option>
@@ -458,7 +518,7 @@ function DealForm({ deal, onSaved, onDeleted, bare }: { deal: Deal | null; onSav
       </label>
       <label className="label flex-[2_1_220px]">Next step<input className="input" value={nextStep} onChange={(e) => setNextStep(e.target.value)} placeholder="Follow up on the proposal" /></label>
       <label className="label flex-[1_1_150px]">By<input className="input" type="date" value={nextOn} onChange={(e) => setNextOn(e.target.value)} /></label>
-      <button className="btn-primary">{deal ? 'Save' : 'Add deal'}</button>
+      <button className="btn-primary" disabled={saving}>{saving ? 'Saving…' : deal ? 'Save' : 'Add deal'}</button>
       {deal && <button type="button" className="btn-ghost" onClick={remove}>Delete deal</button>}
       {saved && deal && <span className="text-sm text-accent-text">Saved</span>}
       {error && <p className="basis-full text-sm text-danger">{error}</p>}
