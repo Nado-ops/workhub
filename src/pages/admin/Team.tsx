@@ -32,7 +32,7 @@ export default function Team() {
     serverApi<{ ready: boolean; users: LoginStatus[] }>('users/list')
       .then((out) => { setReady(out.ready); setLogins(Object.fromEntries(out.users.map((u) => [u.id, u]))) })
       // The key is there but Supabase refused (wrong key, typo): show the real reason, not "not switched on".
-      .catch((e) => { setReady(null); setLogins(null); setError(`Couldn't load logins from Supabase: ${e instanceof Error ? e.message : 'unknown error'}. Check the SUPABASE_SERVICE_ROLE_KEY secret in Cloudflare.`) })
+      .catch((e) => { setReady(null); setLogins(null); setError(`Couldn't load logins: ${e instanceof Error ? e.message : 'unknown error'}`) })
   }
   useEffect(() => {
     load()

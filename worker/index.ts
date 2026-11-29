@@ -89,6 +89,9 @@ class Db {
   static async forRequest(request: Request, env: Env) {
     const token = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
     if (!token) throw new HttpError(401, 'Please log in again.')
+    // Plain-text variables can vanish on redeploy; name the missing one so it's easy to fix.
+    const missing = (['SUPABASE_URL', 'SUPABASE_ANON_KEY'] as const).filter((k) => !env[k])
+    if (missing.length) throw new HttpError(503, `Work Hub's server is missing ${missing.join(' and ')}. Add ${missing.length > 1 ? 'them' : 'it'} in Cloudflare → workhub → Settings → Variables and Secrets, as type Secret.`)
     const res = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` } })
     if (!res.ok) throw new HttpError(401, 'Your login has expired. Please log in again.')
     const user = (await res.json()) as { id: string }
