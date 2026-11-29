@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { canDo, useAuth } from '../auth/AuthProvider'
 import type { Permission, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
@@ -39,6 +40,12 @@ const WORKSPACE: Item[] = [
 /** The admin & staff shell: menu on the left, the page on the right. */
 export default function AdminLayout() {
   const { profile, signOut } = useAuth()
+  const { pathname } = useLocation()
+  const links = useRef<HTMLDivElement>(null)
+  // If the menu has to scroll, keep the page you're on in view.
+  useEffect(() => {
+    links.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
+  }, [pathname])
   const role = profile?.role ?? 'staff'
   const visible = (items: Item[]) => items.filter((i) => i.roles.includes(role) && (!i.perm || canDo(profile, i.perm)))
 
@@ -47,7 +54,9 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen flex-wrap items-start gap-4 p-4 md:p-5">
-      <nav aria-label="Main" className="theme-navy card flex w-full flex-col gap-0.5 p-3 md:sticky md:top-5 md:w-60">
+      {/* On wider screens the menu stays put while the page scrolls. It is never taller than the window:
+          the logo and your name stay pinned, and only the links scroll if they don't fit. */}
+      <nav aria-label="Main" className="theme-navy card flex w-full flex-col p-3 md:sticky md:top-5 md:max-h-[calc(100dvh-2.5rem)] md:w-60">
         <div className="mb-3 flex items-center justify-between gap-2 px-2 pt-1">
           <NavLink to="/app" end className="no-underline text-text">
             <img src="/logo-wordmark-light.png" alt="Work Hub" className="h-8 w-auto" />
@@ -55,6 +64,7 @@ export default function AdminLayout() {
           <NotificationBell />
         </div>
 
+        <div ref={links} className="nav-scroll -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
         <p className="px-2.5 pt-2 pb-1 text-[11px] tracking-widest text-muted">MAIN</p>
         {visible(MAIN).map((i) => (
           <NavLink key={i.to} to={i.to} end={i.to === '/app'} className={link}>
@@ -69,7 +79,9 @@ export default function AdminLayout() {
           </NavLink>
         ))}
 
-        <div className="mt-4 border-t border-line px-2.5 pt-3">
+        </div>
+
+        <div className="mt-3 shrink-0 border-t border-line px-2.5 pt-3">
           <p className="truncate text-sm font-medium">{profile?.full_name || profile?.email}</p>
           <p className="text-xs text-muted capitalize">{role}{role === 'staff' && profile?.custom_role ? ` · ${profile.custom_role.name}` : ''}</p>
           <button onClick={signOut} className="mt-2 text-xs text-muted hover:text-text cursor-pointer">Sign out</button>

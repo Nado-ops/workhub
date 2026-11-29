@@ -124,3 +124,6 @@ body {
   html, body { background: #fff !important; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Thin, quiet scrollbar for the side menu when it's taller than the window. */
+.nav-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.18) transparent; }
