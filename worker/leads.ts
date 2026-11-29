@@ -1,3 +1,4 @@
+import { serviceHeaders } from './users'
 // Public address for website contact forms: POST /api/leads?key=<form key>
 //
 // Your websites (e.g. nanotechnology6.co.za) send their contact form here, and each enquiry becomes a lead
@@ -22,7 +23,7 @@ async function rpc<T>(env: LeadsEnv, fn: string, args: unknown): Promise<{ ok: b
   const key = env.SUPABASE_SERVICE_ROLE_KEY ?? ''
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    headers: serviceHeaders(key),
     body: JSON.stringify(args),
   })
   const out = (await res.json().catch(() => ({}))) as T & { message?: string }
