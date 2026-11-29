@@ -88,6 +88,16 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   `src/components/LeadForms.tsx`), `deals.lead_source_id`. Public endpoint `/api/leads?key=` (`worker/leads.ts`, no login):
   checks Origin against the key's domains (CORS only for those), honeypot field `website`, then calls `intake_lead()`
   with the service_role key (function granted to service_role only). Dedup by email within 1 hour; 30 per 10 min.
+- Logins vault (migration 016, `/app/logins`): `credentials` holds only label/client/kind/url + `secret_id`; username,
+  password and notes are one JSON secret in Supabase Vault. Never select from `vault.*` in the app — use the RPCs
+  `credential_save`, `credential_reveal` (logs to `credential_views`), `credential_delete` (admin). Passwords are admin-only;
+  an admin unlocks a staff member until a set time with `vault_grant` (UI: until 23:59 today) and locks with `vault_revoke`.
+  `has_vault_access()` / `my_vault_until()` decide. Clients never see the vault.
+- Workflow & training (migration 016): `workflow_steps` + `training_sessions` per project, shown by
+  `src/components/ProjectWorkflow.tsx` (editable in the admin project editor, read-only on client My projects).
+  Clients confirm training with `confirm_training()`.
+- Work-done report (migration 016): `client_work_report(client, from, to)` → `src/pages/WorkReport.tsx` at
+  `/app/work-report` and `/portal/work-report` (remote sessions, tickets, training, projects; internal tasks team-only).
 - Not built yet: study reminder emails, direct WordPress publishing (WordPress sites use requests).
 - Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (navy) / `chart-2` (gold) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.

@@ -4,6 +4,7 @@ import type { Client, Extra, Project, ProjectPhase, ProjectStatus } from '../../
 import { PHASES, PHASE_LABEL, rand, shortDate, todayISO } from '../../lib/format'
 import Tabs from '../../components/Tabs'
 import PhaseSteps from '../../components/PhaseSteps'
+import ProjectWorkflow from '../../components/ProjectWorkflow'
 
 type Row = Project & { client: { name: string } | null; extras: Extra[] }
 
@@ -206,6 +207,13 @@ function ProjectEditor({
       </form>
 
       {project?.client_id && <ExtrasEditor project={project} onChange={onSaved} />}
+
+      {project && (
+        <div className="border-t border-line pt-4">
+          <h3 className="mb-2 font-semibold">Workflow &amp; training</h3>
+          <ProjectWorkflow projectId={project.id} editable />
+        </div>
+      )}
     </section>
   )
 }

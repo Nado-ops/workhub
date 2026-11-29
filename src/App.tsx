@@ -28,6 +28,8 @@ import MyWebsite from './pages/client/MyWebsite'
 import ActivityLog from './pages/admin/ActivityLog'
 import PrintDocument from './pages/PrintDocument'
 import MonthlyReport from './pages/MonthlyReport'
+import WorkReport from './pages/WorkReport'
+import Logins from './pages/admin/Logins'
 import ClientDashboard from './pages/client/ClientDashboard'
 import MyTickets from './pages/client/MyTickets'
 import ClientTicket from './pages/client/ClientTicket'
@@ -56,6 +58,8 @@ export default function App() {
           <Route path="/print/doc/:id" element={<RequireRole roles={['admin', 'client']}><PrintDocument /></RequireRole>} />
           <Route path="/app/report" element={<RequireRole roles={['admin', 'staff']}><MonthlyReport /></RequireRole>} />
           <Route path="/portal/report" element={<RequireRole roles={['client']}><MonthlyReport /></RequireRole>} />
+          <Route path="/app/work-report" element={<RequireRole roles={['admin', 'staff']}><WorkReport /></RequireRole>} />
+          <Route path="/portal/work-report" element={<RequireRole roles={['client']}><WorkReport /></RequireRole>} />
           <Route path="/app" element={<RequireRole roles={['admin', 'staff']}><AdminLayout /></RequireRole>}>
             <Route index element={<Overview />} />
             <Route path="my-work" element={<MyWork />} />
@@ -64,6 +68,7 @@ export default function App() {
             <Route path="announcements" element={<Announcements />} />
             <Route path="calendar" element={<Calendar />} />
             <Route path="websites" element={<Websites />} />
+            <Route path="logins" element={<Logins />} />
             <Route path="activity" element={<RequireRole roles={['admin']}><ActivityLog /></RequireRole>} />
             <Route path="tickets" element={<Tickets />} />
             <Route path="tickets/:id" element={<TicketDetail />} />

@@ -34,7 +34,10 @@ export default function Reports() {
           <h1 className="text-2xl font-semibold">Reports</h1>
           <p className="mt-1 text-sm text-muted">This month’s numbers, from your live data.</p>
         </div>
-        <Link to="/app/report" className="btn-ghost no-underline">Client monthly reports →</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/app/work-report" className="btn-ghost no-underline">Work-done report →</Link>
+          <Link to="/app/report" className="btn-ghost no-underline">Client monthly reports →</Link>
+        </div>
       </div>
       <section className="card overflow-hidden">
         <Tabs value={tab} onChange={setTab} tabs={tabs} />

@@ -20,6 +20,7 @@ const MAIN: Item[] = [
   { to: '/app/clients', label: 'Clients', roles: ['admin', 'staff'] },
   { to: '/app/projects', label: 'Projects', roles: ['admin', 'staff'] },
   { to: '/app/websites', label: 'Websites', roles: ['admin', 'staff'] },
+  { to: '/app/logins', label: 'Logins vault', roles: ['admin', 'staff'] },
   { to: '/app/pipeline', label: 'CRM pipeline', roles: ['admin', 'staff'] },
   { to: '/app/finance', label: 'Finance', roles: ['admin', 'staff'], perm: 'finance' },
   { to: '/app/vendors', label: 'Vendors', roles: ['admin', 'staff'], perm: 'finance' },
