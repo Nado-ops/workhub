@@ -4,14 +4,18 @@ import { supabase } from './supabase'
 // Nobody gets a permanent public link: we ask for a link that works for
 // one minute each time someone opens a file.
 
-export type Bucket = 'receipts' | 'hr-docs' | 'ticket-files'
+export type Bucket = 'receipts' | 'hr-docs' | 'ticket-files' | 'study-files'
 
 export const MAX_FILE_MB = 10
 export const ACCEPT = 'image/*,application/pdf'
 
+// The study library (migration 022) also takes Word, PowerPoint and text files, up to 25 MB
+export const STUDY_MAX_FILE_MB = 25
+export const STUDY_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,.doc,.docx,.ppt,.pptx,.txt'
+
 /** Upload a file into `folder` and return its path in the bucket. */
-export async function uploadFile(bucket: Bucket, folder: string, file: File): Promise<string> {
-  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`That file is bigger than ${MAX_FILE_MB} MB.`)
+export async function uploadFile(bucket: Bucket, folder: string, file: File, maxMb = MAX_FILE_MB): Promise<string> {
+  if (file.size > maxMb * 1024 * 1024) throw new Error(`That file is bigger than ${maxMb} MB.`)
   // Keep the name readable but safe: letters, numbers, dots and dashes only
   const safe = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-80)
   const path = `${folder}/${Date.now()}-${safe}`
@@ -42,3 +46,9 @@ export async function listFiles(bucket: Bucket, folder: string) {
 
 /** "1732530000000-screenshot.png" → "screenshot.png" */
 export const displayName = (path: string) => path.split('/').pop()!.replace(/^\d+-/, '')
+
+/** Delete one file. Returns an error message, or null if it worked. */
+export async function deleteFile(bucket: Bucket, path: string): Promise<string | null> {
+  const { error } = await supabase.storage.from(bucket).remove([path])
+  return error ? error.message : null
+}

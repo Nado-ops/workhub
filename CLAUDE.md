@@ -99,6 +99,10 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   Clients confirm training with `confirm_training()`.
 - Work-done report (migration 016): `client_work_report(client, from, to)` → `src/pages/WorkReport.tsx` at
   `/app/work-report` and `/portal/work-report` (remote sessions, tickets, training, projects; internal tasks team-only).
+- Study library (migration 022, `/app/study/library`, owner only like study reminders): `study_courses` → `study_units`
+  (`opens_on`) → `study_topics` (notes, done). Files in private bucket `study-files`, path `<user id>/<topic id>/<file>`,
+  component `src/components/StudyFiles.tsx`. `src/lib/studyTemplate.ts` = one-click IQ Academy certificate outline.
+  Study reminder goals are free text (datalist suggests used goals + library courses).
 - Not built yet: study reminder emails, direct WordPress publishing (WordPress sites use requests).
 - Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (navy) / `chart-2` (gold) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.

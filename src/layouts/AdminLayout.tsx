@@ -27,6 +27,7 @@ const MAIN: Item[] = [
   { to: '/app/vendors', label: 'Vendors', roles: ['admin', 'staff'], perm: 'finance' },
   { to: '/app/reports', label: 'Reports', roles: ['admin', 'staff'] },
   { to: '/app/study', label: 'Study reminders', roles: ['admin'] },
+  { to: '/app/study/library', label: 'Study library', roles: ['admin'] },
 ]
 
 const WORKSPACE: Item[] = [
@@ -67,7 +68,7 @@ export default function AdminLayout() {
         <div ref={links} className="nav-scroll -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
         <p className="px-2.5 pt-2 pb-1 text-[11px] tracking-widest text-muted">MAIN</p>
         {visible(MAIN).map((i) => (
-          <NavLink key={i.to} to={i.to} end={i.to === '/app'} className={link}>
+          <NavLink key={i.to} to={i.to} end={i.to === '/app' || i.to === '/app/study'} className={link}>
             {i.label}
           </NavLink>
         ))}
