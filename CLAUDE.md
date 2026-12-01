@@ -111,6 +111,9 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - Leave (migration 023): types per SA law (BCEA) — annual, sick (3-year cycle from `started_on`), family responsibility,
   maternity, parental, unpaid. Allowances in `LEAVE_POLICY` (`src/lib/business.ts`); day counting and balances in
   `src/lib/leave.ts` (skips SA public holidays). Balances show in `LeaveBalanceCard`.
+- Claims: everyone on the team (admins and HR managers too) submits their own on HR → My claims (filtered to `user_id`).
+  Finance → Claims approves/pays back; "Add to invoice" calls `bill_claim_to_invoice()` (migration 024), which adds the claim
+  to the client's newest draft invoice (or a new one) and sets `claims.billed_invoice_id` so it can't be billed twice.
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.

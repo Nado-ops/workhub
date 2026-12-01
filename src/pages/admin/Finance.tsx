@@ -9,7 +9,11 @@ import { STATUS_TEXT, STATUS_TONE, docStatus } from '../../lib/finance'
 import { openFile } from '../../lib/files'
 
 type DocRow = Doc & { client: { name: string } | null }
-type ClaimRow = Claim & { person: { full_name: string } | null; client: { name: string } | null }
+type ClaimRow = Claim & {
+  person: { full_name: string } | null
+  client: { name: string } | null
+  invoice: { number: string | null } | null // the invoice this claim was billed on, if any
+}
 type Tab = 'invoice' | 'quote' | 'claims'
 
 /** Finance (admins + the "finance" power, migration 013): quotes, invoices and staff claims. */
@@ -27,7 +31,7 @@ export default function Finance() {
     const [d, t, c] = await Promise.all([
       supabase.from('documents').select('*, client:clients(name)').order('created_at', { ascending: false }),
       supabase.from('document_totals').select('*'),
-      supabase.from('claims').select('*, person:profiles(full_name), client:clients(name)').order('created_at', { ascending: false }),
+      supabase.from('claims').select('*, person:profiles(full_name), client:clients(name), invoice:documents!claims_billed_invoice_id_fkey(number)').order('created_at', { ascending: false }),
     ])
     if (d.error) setError(d.error.message)
     setDocs((d.data as DocRow[] | null) ?? [])
@@ -186,6 +190,12 @@ function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChan
     if (error) onError(error.message)
     else onChange()
   }
+  // Put a client claim on that client's draft invoice (database function, migration 024)
+  async function billToClient(c: ClaimRow) {
+    const { error } = await supabase.rpc('bill_claim_to_invoice', { p_claim: c.id })
+    if (error) onError(error.message)
+    else onChange()
+  }
   const tone: Record<ClaimStatus, string> = { waiting: 'bg-warn-soft text-warn', approved: 'bg-info-soft text-info', paid_back: 'bg-success-soft text-success', declined: 'bg-raised text-muted' }
   const text: Record<ClaimStatus, string> = { waiting: 'Waiting', approved: 'Approved', paid_back: 'Paid back', declined: 'Declined' }
   const waiting = claims.filter((c) => c.status === 'waiting').reduce((s, c) => s + Number(c.amount), 0)
@@ -208,7 +218,8 @@ function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChan
                   <td className="td">{c.person?.full_name || '—'}</td>
                   <td className="td">{c.description}<p className="text-xs text-muted">{c.category} · {shortDate(c.created_at)}
                     {c.receipt_path ? <> · <button className="cursor-pointer text-accent-text" onClick={() => openFile('receipts', c.receipt_path!)}>receipt</button></> : <span className="text-warn"> · no receipt</span>}</p></td>
-                  <td className="td text-soft">{c.client?.name ?? 'Internal'}</td>
+                  <td className="td text-soft">{c.client?.name ?? 'Internal'}
+                    {c.billed_invoice_id && <p className="text-xs text-success">On {c.invoice?.number ?? 'invoice'}</p>}</td>
                   <td className="td font-semibold">{rand(Number(c.amount))}</td>
                   <td className="td"><span className={`pill ${tone[c.status]}`}>● {text[c.status]}</span></td>
                   <td className="td">
@@ -218,6 +229,9 @@ function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChan
                           <button className="btn-ghost h-8 px-3 text-xs" onClick={() => setStatus(c, 'declined')}>Decline</button>
                           <button className="btn-primary h-8 px-3 text-xs" onClick={() => setStatus(c, 'approved')}>Approve</button>
                         </>
+                      )}
+                      {c.client_id && !c.billed_invoice_id && (c.status === 'approved' || c.status === 'paid_back') && (
+                        <button className="btn-ghost h-8 px-3 text-xs" onClick={() => billToClient(c)} title="Adds this cost to the client's draft invoice">Add to invoice</button>
                       )}
                       {c.status === 'approved' && <button className="btn-ghost h-8 px-3 text-xs text-accent-text" onClick={() => setStatus(c, 'paid_back')}>Mark paid back</button>}
                     </div>
