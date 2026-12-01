@@ -3,11 +3,12 @@ import { supabase } from '../../lib/supabase'
 import { canDo, useAuth } from '../../auth/AuthProvider'
 import type { Claim, Client, Decision, Profile } from '../../lib/types'
 import { rand, shortDate, todayISO } from '../../lib/format'
+import { LEAVE_LABEL, LEAVE_TYPES, leaveBalances, leaveDays, type LeaveRow, type LeaveType } from '../../lib/leave'
 import { LEAVE_POLICY } from '../../lib/business'
+import LeaveBalanceCard from '../../components/LeaveBalanceCard'
 import Tabs from '../../components/Tabs'
 import { ACCEPT, openFile, uploadFile } from '../../lib/files'
 
-type LeaveType = 'annual' | 'sick' | 'family_responsibility' | 'unpaid'
 interface Leave {
   id: string; user_id: string; type: LeaveType; start_date: string; end_date: string; days: number | null
   reason: string | null; status: Decision; created_at: string; person?: { full_name: string } | null
@@ -19,18 +20,9 @@ interface TimeEntry {
 interface HrDoc { id: string; user_id: string | null; name: string; status: string; expires_on: string | null; file_path: string | null; person?: { full_name: string } | null }
 interface Absence { user_id: string; full_name: string; start_date: string; end_date: string }
 
-const LEAVE_LABEL: Record<LeaveType, string> = { annual: 'Annual leave', sick: 'Sick leave', family_responsibility: 'Family responsibility', unpaid: 'Unpaid leave' }
 const DECISION_TONE: Record<Decision, string> = { waiting: 'bg-warn-soft text-warn', approved: 'bg-success-soft text-success', declined: 'bg-raised text-muted' }
 const DECISION_TEXT: Record<Decision, string> = { waiting: 'Waiting', approved: 'Approved', declined: 'Declined' }
 
-/** Monday–Friday days between two dates, both included. */
-function workingDays(from: string, to: string) {
-  let n = 0
-  for (const d = new Date(from + 'T12:00'); d <= new Date(to + 'T12:00'); d.setDate(d.getDate() + 1)) {
-    if (d.getDay() !== 0 && d.getDay() !== 6) n++
-  }
-  return n
-}
 /** Monday of the week that `iso` falls in. */
 function mondayOf(iso: string) {
   const d = new Date(iso + 'T12:00')
@@ -44,7 +36,7 @@ function addDays(iso: string, n: number) {
 }
 const hours = (mins: number) => `${Math.round((mins / 60) * 10) / 10} h`
 
-type AdminTab = 'people' | 'leave' | 'time' | 'docs'
+type AdminTab = 'people' | 'leave' | 'time' | 'claims' | 'docs'
 type StaffTab = 'leave' | 'time' | 'claims' | 'docs'
 
 /** HR & people. Admins manage everyone; staff see and manage only their own things. */
@@ -65,7 +57,7 @@ export default function HR() {
       <section className="card overflow-hidden">
         {isAdmin ? (
           <Tabs value={adminTab} onChange={setAdminTab} tabs={[
-            { key: 'people', label: 'People' }, { key: 'leave', label: 'Leave' }, { key: 'time', label: 'Timesheets' }, { key: 'docs', label: 'Documents' },
+            { key: 'people', label: 'People' }, { key: 'leave', label: 'Leave' }, { key: 'time', label: 'Timesheets' }, { key: 'claims', label: 'My claims' }, { key: 'docs', label: 'Documents' },
           ]} />
         ) : (
           <Tabs value={staffTab} onChange={setStaffTab} tabs={[
@@ -76,7 +68,8 @@ export default function HR() {
           {isAdmin && adminTab === 'people' && <PeopleTab />}
           {(isAdmin ? adminTab === 'leave' : staffTab === 'leave') && <LeaveTab admin={isAdmin} myId={profile?.id} />}
           {(isAdmin ? adminTab === 'time' : staffTab === 'time') && <TimeTab admin={isAdmin} myId={profile?.id} />}
-          {!isAdmin && staffTab === 'claims' && <MyClaims />}
+          {/* Everyone can claim back money they spent, including admins and HR managers */}
+          {(isAdmin ? adminTab === 'claims' : staffTab === 'claims') && <MyClaims />}
           {(isAdmin ? adminTab === 'docs' : staffTab === 'docs') && <DocsTab admin={isAdmin} />}
         </div>
       </section>
@@ -87,17 +80,18 @@ export default function HR() {
 /* ---------- People (admin) ---------- */
 function PeopleTab() {
   const [people, setPeople] = useState<(Profile & { started_on: string | null })[]>([])
-  const [used, setUsed] = useState<Record<string, number>>({})
+  const [leave, setLeave] = useState<Record<string, LeaveRow[]>>({}) // each person's leave requests
   const [saved, setSaved] = useState<string | null>(null)
 
   async function load() {
     const { data } = await supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, started_on, access_blocked_until').in('role', ['admin', 'staff']).order('full_name')
     setPeople((data as (Profile & { started_on: string | null })[] | null) ?? [])
-    const yearStart = todayISO().slice(0, 4) + '-01-01'
-    const { data: l } = await supabase.from('leave_requests').select('user_id, days').eq('type', 'annual').eq('status', 'approved').gte('start_date', yearStart)
-    const map: Record<string, number> = {}
-    ;(l ?? []).forEach((r) => { map[r.user_id] = (map[r.user_id] ?? 0) + Number(r.days ?? 0) })
-    setUsed(map)
+    // Go back 4 years so sick leave (3-year cycle) is covered; leaveBalances picks the right cycle per type.
+    const since = `${Number(todayISO().slice(0, 4)) - 4}-01-01`
+    const { data: l } = await supabase.from('leave_requests').select('user_id, type, status, start_date, days').in('status', ['approved', 'waiting']).gte('start_date', since)
+    const map: Record<string, LeaveRow[]> = {}
+    ;((l ?? []) as (LeaveRow & { user_id: string })[]).forEach((r) => { (map[r.user_id] ??= []).push(r) })
+    setLeave(map)
   }
   useEffect(() => { load() }, [])
 
@@ -109,7 +103,6 @@ function PeopleTab() {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3.5">
       {people.map((p) => {
-        const left = LEAVE_POLICY.annualDaysPerYear - (used[p.id] ?? 0)
         const blocked = !!p.access_blocked_until && new Date(p.access_blocked_until).getTime() > Date.now()
         return (
           <article key={p.id} className="card flex flex-col gap-3 p-4">
@@ -129,10 +122,7 @@ function PeopleTab() {
             <label className="label">Started on
               <input className="input h-9" type="date" defaultValue={p.started_on ?? ''} onBlur={(e) => e.target.value !== (p.started_on ?? '') && save(p.id, { started_on: e.target.value || null })} />
             </label>
-            <div className="rounded-xl bg-well p-3 text-xs">
-              <p className="text-muted">Annual leave left this year</p>
-              <p className={`mt-1 text-base font-semibold ${left < 3 ? 'text-warn' : ''}`}>{left} of {LEAVE_POLICY.annualDaysPerYear} days</p>
-            </div>
+            <LeaveBalanceCard compact balances={leaveBalances(leave[p.id] ?? [], p.started_on)} />
           </article>
         )
       })}
@@ -150,7 +140,18 @@ function LeaveTab({ admin, myId }: { admin: boolean; myId?: string }) {
   const [from, setFrom] = useState(todayISO(7))
   const [to, setTo] = useState(todayISO(7))
   const [reason, setReason] = useState('')
+  const [forId, setForId] = useState('') // HR can record leave for someone else; empty = me
+  const [people, setPeople] = useState<{ id: string; full_name: string }[]>([])
+  const [myStart, setMyStart] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!myId) return
+    supabase.from('profiles').select('started_on').eq('id', myId).maybeSingle().then(({ data }) => setMyStart(data?.started_on ?? null))
+    if (admin) supabase.from('profiles').select('id, full_name').in('role', ['admin', 'staff'])
+      .or(`access_blocked_until.is.null,access_blocked_until.lt.${new Date().toISOString()}`) // leave out removed people
+      .order('full_name').then(({ data }) => setPeople(data ?? []))
+  }, [admin, myId])
 
   async function load() {
     const { data } = await supabase.from('leave_requests').select('*, person:profiles!leave_requests_user_id_fkey(full_name)').order('start_date', { ascending: false })
@@ -163,9 +164,12 @@ function LeaveTab({ admin, myId }: { admin: boolean; myId?: string }) {
   async function request(e: FormEvent) {
     e.preventDefault()
     if (to < from) { setError('The end date is before the start date.'); return }
-    const { error } = await supabase.from('leave_requests').insert({ type, start_date: from, end_date: to, days: workingDays(from, to), reason: reason.trim() || null })
+    const days = leaveDays(type, from, to)
+    if (days === 0) { setError('Those dates are all weekends or public holidays.'); return }
+    const row = { type, start_date: from, end_date: to, days, reason: reason.trim() || null, ...(forId ? { user_id: forId } : {}) }
+    const { error } = await supabase.from('leave_requests').insert(row)
     if (error) { setError(error.message); return }
-    setReason(''); setError(null); load()
+    setReason(''); setForId(''); setError(null); load()
   }
   async function decide(l: Leave, status: Decision) {
     const { error } = await supabase.from('leave_requests').update({ status, decided_by: myId }).eq('id', l.id)
@@ -173,35 +177,42 @@ function LeaveTab({ admin, myId }: { admin: boolean; myId?: string }) {
     else load()
   }
 
-  const yearStart = todayISO().slice(0, 4) + '-01-01'
   const mine = rows.filter((r) => r.user_id === myId)
-  const usedAnnual = mine.filter((r) => r.type === 'annual' && r.status === 'approved' && r.start_date >= yearStart).reduce((s, r) => s + Number(r.days ?? 0), 0)
   const list = admin ? rows : mine
+  const requestDays = leaveDays(type, from, to)
+  const dayWord = LEAVE_POLICY[type].counts === 'calendar' ? 'calendar' : 'working' // maternity/parental count every day
 
   return (
     <div className="flex flex-wrap items-start gap-4">
       <div className="flex min-w-0 flex-[1.3_1_420px] flex-col gap-4">
-        {!admin && (
-          <>
+        {/* Everyone (admins too) sees their own balances and can request leave */}
+        <>
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-well p-4"><p className="text-xs text-muted">Annual leave left</p><p className="mt-1 text-2xl font-semibold">{LEAVE_POLICY.annualDaysPerYear - usedAnnual} days</p><p className="text-xs text-muted">of {LEAVE_POLICY.annualDaysPerYear} this year</p></div>
+              <LeaveBalanceCard balances={leaveBalances(mine, myStart)} />
               <div className="rounded-xl bg-well p-4"><p className="text-xs text-muted">Waiting for approval</p><p className="mt-1 text-2xl font-semibold">{mine.filter((r) => r.status === 'waiting').length}</p></div>
             </div>
             <form onSubmit={request} className="flex flex-wrap items-end gap-3 rounded-xl border border-line p-4">
-              <h3 className="basis-full font-semibold">Request leave</h3>
-              <label className="label flex-[1_1_170px]">Type
+              <h3 className="basis-full font-semibold">{admin ? 'Request or record leave' : 'Request leave'}</h3>
+              {admin && (
+                <label className="label flex-[1_1_170px]">For
+                  <select className="input" value={forId} onChange={(e) => setForId(e.target.value)}>
+                    <option value="">Me</option>
+                    {people.filter((p) => p.id !== myId).map((p) => <option key={p.id} value={p.id}>{p.full_name || 'No name yet'}</option>)}
+                  </select>
+                </label>
+              )}
+              <label className="label flex-[1_1_170px]">Type of leave
                 <select className="input" value={type} onChange={(e) => setType(e.target.value as LeaveType)}>
-                  {Object.entries(LEAVE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  {LEAVE_TYPES.map((k) => <option key={k} value={k}>{LEAVE_LABEL[k]}</option>)}
                 </select>
               </label>
               <label className="label flex-[1_1_140px]">From<input className="input" type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value) }} /></label>
               <label className="label flex-[1_1_140px]">To<input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
               <label className="label basis-full">Reason (optional, only the admin sees it)<input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-              <span className="text-sm text-soft">{workingDays(from, to)} working {workingDays(from, to) === 1 ? 'day' : 'days'}</span>
+              <span className="text-sm text-soft">{requestDays} {dayWord} {requestDays === 1 ? 'day' : 'days'}</span>
               <button className="btn-primary ml-auto">Send request</button>
             </form>
-          </>
-        )}
+        </>
         {error && <p className="text-sm text-danger">{error}</p>}
         <div>
           <h3 className="font-semibold">{admin ? 'Leave requests' : 'My requests'}</h3>
@@ -209,7 +220,7 @@ function LeaveTab({ admin, myId }: { admin: boolean; myId?: string }) {
           {list.map((l) => (
             <div key={l.id} className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
               <div className="min-w-0 flex-[1_1_240px]">
-                <p className="text-sm font-medium">{admin ? `${l.person?.full_name ?? 'Someone'} · ` : ''}{LEAVE_LABEL[l.type]}</p>
+                <p className="text-sm font-medium">{admin ? `${l.person?.full_name ?? 'Someone'} · ` : ''}{LEAVE_LABEL[l.type] ?? l.type}</p>
                 <p className="text-xs text-muted">{shortDate(l.start_date)} – {shortDate(l.end_date)} · {l.days ?? '?'} days{admin && l.reason ? ` · ${l.reason}` : ''}</p>
               </div>
               {admin && l.status === 'waiting' ? (
@@ -359,11 +370,16 @@ function MyClaims() {
   const [error, setError] = useState<string | null>(null)
 
   async function load() {
-    const { data } = await supabase.from('claims').select('*, client:clients(name)').order('created_at', { ascending: false })
+    if (!profile) return
+    // Only MY claims here. Admins and Finance people can read everyone's claims,
+    // so without this filter they would see the whole team's list on this tab.
+    const { data } = await supabase.from('claims').select('*, client:clients(name)').eq('user_id', profile.id).order('created_at', { ascending: false })
     setRows((data as (Claim & { client: { name: string } | null })[] | null) ?? [])
   }
   useEffect(() => {
     load()
+  }, [profile?.id])
+  useEffect(() => {
     supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
   }, [])
 

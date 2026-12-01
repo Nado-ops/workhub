@@ -6,10 +6,14 @@ import { rand, slaClock, ticketRef } from '../../lib/format'
 import type { Doc, DocTotals, Ticket } from '../../lib/types'
 import ColumnChart from '../../components/charts/ColumnChart'
 import BarList from '../../components/charts/BarList'
+import Rotator from '../../components/Rotator'
 
 type Row = Ticket & { client: { name: string } | null }
 type Flow = Pick<Ticket, 'id' | 'created_at' | 'updated_at' | 'status'> & { resolved_at: string | null }
-interface DealRow { stage: string; amount: number }
+interface DealRow {
+  id: string; company: string; stage: string; amount: number; next_step: string | null
+  owner: { full_name: string } | null // the team member working on it
+}
 
 const STAGES = [
   { key: 'lead', label: 'Lead' },
@@ -50,7 +54,7 @@ export default function Overview() {
     let f = supabase.from('tickets').select('id, created_at, updated_at, status, resolved_at').or(`created_at.gte.${since},resolved_at.gte.${since}`)
     if (!isAdmin && profile) f = f.eq('assignee_id', profile.id)
     f.then(({ data }) => setFlow((data as Flow[] | null) ?? []))
-    supabase.from('deals').select('stage, amount').in('stage', STAGES.map((x) => x.key))
+    supabase.from('deals').select('id, company, stage, amount, next_step, owner:profiles!deals_owner_id_fkey(full_name)').in('stage', STAGES.map((x) => x.key))
       .then(({ data }) => setDeals((data as DealRow[] | null) ?? []))
   }, [isAdmin, profile])
 
@@ -85,8 +89,13 @@ export default function Overview() {
 
   const stages = STAGES.map((st) => {
     const list = deals.filter((d) => d.stage === st.key)
-    return { label: st.label, value: list.reduce((n, d) => n + Number(d.amount), 0), sub: `${list.length} ${list.length === 1 ? 'deal' : 'deals'}` }
+    return {
+      label: st.label, value: list.reduce((n, d) => n + Number(d.amount), 0), sub: `${list.length} ${list.length === 1 ? 'deal' : 'deals'}`,
+      deals: [...list].sort((a, b) => Number(b.amount) - Number(a.amount)), // biggest first
+    }
   })
+  // Pipeline card slides: the overview first, then one per stage that has deals.
+  const slides = [{ label: 'All stages' }, ...stages.filter((st) => st.deals.length > 0)]
 
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i))
@@ -148,7 +157,36 @@ export default function Overview() {
         <section className="card min-w-0 flex-[1_1_320px] p-5">
           <h2 className="font-semibold">Open pipeline by stage</h2>
           <p className="mb-3 text-xs text-muted">{deals.length === 0 ? 'Deals that are not won or lost yet' : rand(stages.reduce((n, x) => n + x.value, 0))} {deals.length > 0 && 'across'} {deals.length > 0 && `${deals.length} open ${deals.length === 1 ? 'deal' : 'deals'}`}</p>
-          <BarList rows={stages} format={rand} empty="No open deals yet. Leads from your website forms will show here." />
+          {deals.length === 0 ? (
+            <BarList rows={stages} format={rand} empty="No open deals yet. Leads from your website forms will show here." />
+          ) : (
+            <Rotator
+              bare
+              count={slides.length}
+              labels={slides.map((x) => x.label)}
+              header={(i) => <p className="truncate text-sm font-medium">{slides[i].label}{i > 0 && 'value' in slides[i] ? <span className="font-normal text-muted"> · {rand(slides[i].value)}</span> : ''}</p>}
+            >
+              {(i) => {
+                const slide = slides[i]
+                if (!('deals' in slide)) return <div className="mt-2"><BarList rows={stages} format={rand} /></div>
+                const shown = slide.deals.slice(0, 5)
+                return (
+                  <div className="mt-2">
+                    {shown.map((d) => (
+                      <div key={d.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">{d.company}</p>
+                          <p className="truncate text-xs text-muted">{d.owner?.full_name || 'Not assigned'}{d.next_step ? ` · ${d.next_step}` : ''}</p>
+                        </div>
+                        <span className="whitespace-nowrap text-sm font-medium">{rand(Number(d.amount))}</span>
+                      </div>
+                    ))}
+                    {slide.deals.length > shown.length && <p className="pt-1 text-xs text-muted">+ {slide.deals.length - shown.length} more in this stage</p>}
+                  </div>
+                )
+              }}
+            </Rotator>
+          )}
           <Link to="/app/pipeline" className="mt-3 inline-block text-sm text-accent-text">Open the pipeline →</Link>
         </section>
       </div>

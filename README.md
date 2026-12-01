@@ -101,7 +101,7 @@ so refreshing any page works. Don't add a `public/_redirects` file — Cloudflar
 
 ### 4. Your business details
 Edit `src/lib/business.ts` with your business name, contact details and bank details
-(they print on every quote and invoice) and your annual leave allowance.
+(they print on every quote and invoice) and your leave allowances per type (South African BCEA minimums by default).
 
 ## Emails
 

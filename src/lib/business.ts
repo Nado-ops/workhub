@@ -28,8 +28,18 @@ export function useBusiness() {
 /** "email · phone" on one line, skipping empty parts. */
 export const contactLine = (b: Business) => [b.email, b.phone].filter(Boolean).join(' · ')
 
-// Leave allowance per year, used for the balances on HR & people.
-// Set these to match your own leave policy.
+// Leave allowances, used for the balances on HR & people (see src/lib/leave.ts).
+// These are the South African legal minimums (BCEA) for someone who works a
+// 5-day week. You may give more than this, never less.
+//   allowance: days you get per cycle (null = no limit, e.g. unpaid leave)
+//   counts:    'working' = Mon–Fri minus public holidays, 'calendar' = every day
+//   cycle:     'year' = calendar year, 'three_years' = 36 months from the start date,
+//              'per_birth' = per child (we show what was used this calendar year)
 export const LEAVE_POLICY = {
-  annualDaysPerYear: 15,
-}
+  annual:                { allowance: 15,   counts: 'working',  cycle: 'year' },        // 21 consecutive days = 15 working days
+  sick:                  { allowance: 30,   counts: 'working',  cycle: 'three_years' }, // 30 days per 3-year cycle
+  family_responsibility: { allowance: 3,    counts: 'working',  cycle: 'year' },
+  maternity:             { allowance: 120,  counts: 'calendar', cycle: 'per_birth' },   // 4 consecutive months
+  parental:              { allowance: 10,   counts: 'calendar', cycle: 'per_birth' },   // 10 consecutive days
+  unpaid:                { allowance: null, counts: 'working',  cycle: 'year' },
+} as const
