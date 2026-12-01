@@ -14,6 +14,7 @@ import { applyEdits, autoMark, scanFields, KEY_PATTERN, type Edit, type FieldTyp
 import { Pages, cfHash, contentType, isServerCode, SPECIAL_FILES, toBase64 } from './pages'
 import { UserAdmin } from './users'
 import { handleLeads } from './leads'
+import { FdError, freshdeskConnected, freshdeskReply, freshdeskSync, freshdeskUpdate, handleFreshdeskWebhook } from './freshdesk'
 
 export interface Env {
   ASSETS: Fetcher
@@ -24,6 +25,9 @@ export interface Env {
   SUPABASE_SERVICE_ROLE_KEY?: string // only for adding people / blocking logins (worker/users.ts)
   GITHUB_API?: string     // only for testing
   CLOUDFLARE_API?: string // only for testing
+  FRESHDESK_DOMAIN?: string         // Freshdesk sync (worker/freshdesk.ts)
+  FRESHDESK_API_KEY?: string
+  FRESHDESK_WEBHOOK_SECRET?: string
 }
 
 interface Site {
@@ -45,13 +49,15 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     // Website contact forms: public (no login), protected by form key + website check (worker/leads.ts).
     if (url.pathname === '/api/leads') return handleLeads(request, env).catch(() => new Response('Something went wrong', { status: 500 }))
+    // Freshdesk tells us a ticket changed: no login, protected by a secret (worker/freshdesk.ts).
+    if (url.pathname === '/api/freshdesk/webhook') return handleFreshdeskWebhook(request, env)
     try {
       if (request.method !== 'POST' && url.pathname !== '/api/cms/status') throw new HttpError(405, 'Use POST')
       const db = await Db.forRequest(request, env)
       const body = request.method === 'POST' ? ((await request.json().catch(() => ({}))) as Record<string, unknown>) : {}
       const siteId = String(body.site_id ?? '')
       switch (url.pathname) {
-        case '/api/cms/status': return json({ github_connected: Boolean(env.GITHUB_TOKEN), cloudflare_connected: Boolean(env.CLOUDFLARE_API_TOKEN), users_ready: Boolean(env.SUPABASE_SERVICE_ROLE_KEY), role: db.me.role })
+        case '/api/cms/status': return json({ github_connected: Boolean(env.GITHUB_TOKEN), cloudflare_connected: Boolean(env.CLOUDFLARE_API_TOKEN), users_ready: Boolean(env.SUPABASE_SERVICE_ROLE_KEY), freshdesk_connected: freshdeskConnected(env), role: db.me.role })
         case '/api/cms/scan': return json(await scan(db, env, siteId))
         case '/api/cms/automark': return json(await automark(db, env, siteId, String(body.page ?? '')))
         case '/api/cms/publish': return json(await publish(db, env, (body.change_ids as string[] | undefined) ?? []))
@@ -65,11 +71,16 @@ export default {
         case '/api/users/invite': return json(await usersInvite(db, env, request, body))
         case '/api/users/access': return json(await usersAccess(db, env, String(body.user_id ?? ''), Boolean(body.blocked)))
         case '/api/users/link': return json(await usersLink(db, env, request, String(body.user_id ?? '')))
+        // Freshdesk two-way sync (worker/freshdesk.ts)
+        case '/api/freshdesk/sync': return json(await freshdeskSync(db, env, body))
+        case '/api/freshdesk/reply': return json(await freshdeskReply(db, env, body))
+        case '/api/freshdesk/update': return json(await freshdeskUpdate(db, env, body))
         default: throw new HttpError(404, 'Not found')
       }
     } catch (e) {
-      const status = e instanceof HttpError ? e.status : 500
-      return json({ error: e instanceof Error ? e.message : 'Something went wrong' }, status)
+      const status = e instanceof HttpError || e instanceof FdError ? e.status : 500
+      const retry_after = e instanceof FdError ? e.retryAfter : undefined
+      return json({ error: e instanceof Error ? e.message : 'Something went wrong', retry_after }, status)
     }
   },
 } satisfies ExportedHandler<Env>

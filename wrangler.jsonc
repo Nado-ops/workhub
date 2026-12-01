@@ -7,6 +7,9 @@
 // Secrets (set in Cloudflare → Workers → workhub → Settings → Variables and secrets, type "Secret"):
 //   SUPABASE_URL, SUPABASE_ANON_KEY  — same values as the VITE_ ones
 //   GITHUB_TOKEN                     — GitHub token with Contents: Read and write on client website repos
+//   FRESHDESK_DOMAIN                 — e.g. yourcompany.freshdesk.com (Freshdesk sync, worker/freshdesk.ts)
+//   FRESHDESK_API_KEY                — Freshdesk → profile picture → Profile settings → View API key
+//   FRESHDESK_WEBHOOK_SECRET         — any long random text; also put it in the Freshdesk automation's webhook URL
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "workhub",
