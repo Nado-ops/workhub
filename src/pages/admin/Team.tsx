@@ -32,7 +32,7 @@ export default function Team() {
     serverApi<{ ready: boolean; users: LoginStatus[] }>('users/list')
       .then((out) => { setReady(out.ready); setLogins(Object.fromEntries(out.users.map((u) => [u.id, u]))) })
       // The key is there but Supabase refused (wrong key, typo): show the real reason, not "not switched on".
-      .catch((e) => { setReady(null); setLogins(null); setError(`Couldn't load logins from Supabase: ${e instanceof Error ? e.message : 'unknown error'}. Check the SUPABASE_SERVICE_ROLE_KEY secret in Cloudflare.`) })
+      .catch((e) => { setReady(null); setLogins(null); setError(`Couldn't load logins: ${e instanceof Error ? e.message : 'unknown error'}`) })
   }
   useEffect(() => {
     load()
@@ -294,7 +294,7 @@ function RolesEditor({ roles, onChange }: { roles: CustomRole[]; onChange: () =>
                 </td>
                 {PERMISSIONS.map((p) => (
                   <td key={p.key} className="td">
-                    <input type="checkbox" className="h-4 w-4 accent-[#B8893A]" aria-label={`${r.name}: ${p.label}`}
+                    <input type="checkbox" className="h-4 w-4 accent-accent" aria-label={`${r.name}: ${p.label}`}
                       checked={r.permissions.includes(p.key)} onChange={() => toggle(r, p.key)} />
                   </td>
                 ))}

@@ -1,63 +1,83 @@
 @import "tailwindcss";
 
-/* Work Hub colours — light and calm inside the app, navy and gold from the logo.
-   Navy = trust and focus, gold = actions and highlights, green = done, red = real problems only. */
+/* Dark mode is switched by a "dark" class on <html> (see src/lib/theme.ts and the small script in index.html),
+   so `dark:` classes follow the person's choice (Light / Dark / Auto), not only their computer setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Work Hub colours — a clean, Apple-style look: soft greys, white cards, one blue accent.
+   Blue = actions and highlights, green = done, orange = needs attention, red = real problems only.
+   Every colour is a token, so dark mode (below) only has to swap these values. */
 @theme {
-  --font-sans: "Inter", system-ui, sans-serif;
-  --color-ink: #F4F6FA;          /* page background (soft off-white) */
+  /* Apple's own font on Macs/iPhones, Segoe UI on Windows, Inter as the fallback. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Inter", system-ui, sans-serif;
+  --color-ink: #F5F5F7;          /* page background (Apple light grey) */
   --color-panel: #FFFFFF;        /* cards */
   --color-well: #FFFFFF;         /* inputs */
-  --color-raised: #F1F4F8;       /* quiet grey boxes inside cards */
-  --color-hover: #EEF2F7;        /* hovered / selected rows */
-  --color-line: #E3E8EF;         /* borders */
-  --color-line-2: #CBD3DE;       /* input borders */
-  --color-text: #0B1733;         /* logo navy */
-  --color-soft: #334155;
-  --color-muted: #5B6577;
-  --color-accent: #D4AF6A;       /* logo gold: buttons, bars, focus */
-  --color-accent-ink: #0B1733;   /* text on gold */
-  --color-accent-text: #8A6420;  /* gold dark enough to read as text */
-  --color-accent-soft: #FBF3E2;
-  --color-success: #1F7A4D;
-  --color-success-soft: #E8F5EE;
-  --color-danger: #C0362C;
-  --color-danger-soft: #FDECEA;
-  --color-warn: #B45309;
-  --color-warn-soft: #FEF3E2;
-  --color-info: #2557A7;
-  --color-info-soft: #EAF1FB;
-  --color-violet: #6D4FC2;
-  --color-violet-soft: #F1EDFB;
-  /* Chart series: navy then gold. Checked for colour-blind readers (dataviz validator). */
-  --color-chart-1: #2F5D9E;
-  --color-chart-2: #C99A3E;
+  --color-raised: #F5F5F7;       /* quiet grey boxes inside cards */
+  --color-hover: #EDEDF0;        /* hovered / selected rows */
+  --color-line: #E5E5EA;         /* borders */
+  --color-line-2: #D2D2D7;       /* input borders */
+  --color-text: #1D1D1F;
+  --color-soft: #424245;
+  --color-muted: #6E6E73;
+  --color-accent: #0071E3;       /* Apple blue: buttons, bars, focus */
+  --color-accent-ink: #FFFFFF;   /* text on blue */
+  --color-accent-text: #0066CC;  /* blue for links and highlighted text */
+  --color-accent-soft: #E8F1FD;
+  --color-success: #1E7A35;
+  --color-success-soft: #E6F6EA;
+  --color-danger: #C9302C;
+  --color-danger-soft: #FDECEC;
+  --color-warn: #A04800;
+  --color-warn-soft: #FFF1E0;
+  --color-info: #0058B0;
+  --color-info-soft: #E8F1FD;
+  --color-violet: #7A3FC2;
+  --color-violet-soft: #F3ECFB;
+  /* Side menu (admin) */
+  --color-sidebar: #ECECEF;
+  --color-sidebar-active: #FFFFFF;
+  /* Chart series: blue then orange (easy to tell apart, also for colour-blind readers). */
+  --color-chart-1: #0071E3;
+  --color-chart-2: #C76A00;
 }
 
-/* Dark look, kept for the login and reset-password pages. */
+/* Dark mode: the same tokens with Apple's dark greys. */
+html.dark {
+  color-scheme: dark;
+  --color-ink: #000000; --color-panel: #1C1C1E; --color-well: #2C2C2E; --color-raised: #2C2C2E; --color-hover: #3A3A3C;
+  --color-line: #38383A; --color-line-2: #48484A;
+  --color-text: #F5F5F7; --color-soft: #D1D1D6; --color-muted: #98989D;
+  --color-accent: #0071E3; --color-accent-ink: #FFFFFF; --color-accent-text: #4DA3FF; --color-accent-soft: #0B2A4A;
+  --color-success: #4CD964; --color-success-soft: #12301B;
+  --color-danger: #FF6B63; --color-danger-soft: #3A1716;
+  --color-warn: #FFA733; --color-warn-soft: #3A2508;
+  --color-info: #64A8FF; --color-info-soft: #0F2540;
+  --color-violet: #C59BFF; --color-violet-soft: #2A1C3D;
+  --color-sidebar: #161618; --color-sidebar-active: #3A3A3C;
+  --color-chart-1: #4DA3FF; --color-chart-2: #F0A23B;
+}
+
+/* Dark look for the login and reset-password pages (always dark, whatever the setting). */
 .theme-dark {
-  --color-ink: #0A1315; --color-panel: #0F1B1E; --color-well: #0A1416; --color-raised: #132225; --color-hover: #13282A;
-  --color-line: #1C2C2F; --color-line-2: #24383B;
-  --color-text: #E6EEEE; --color-soft: #C9D6D7; --color-muted: #8FA3A5;
-  --color-accent-text: #D4AF6A; --color-accent-ink: #1C1405; --color-accent-soft: #1A1810;
-  --color-danger: #FF9A9A; --color-danger-soft: #3A1618; --color-warn: #F5A05B; --color-info: #9DBBFF;
+  --color-ink: #000000; --color-panel: #1C1C1E; --color-well: #2C2C2E; --color-raised: #2C2C2E; --color-hover: #3A3A3C;
+  --color-line: #38383A; --color-line-2: #48484A;
+  --color-text: #F5F5F7; --color-soft: #D1D1D6; --color-muted: #98989D;
+  --color-accent: #4DA3FF; --color-accent-text: #4DA3FF; --color-accent-ink: #00142B; --color-accent-soft: #0B2A4A;
+  --color-danger: #FF6B63; --color-danger-soft: #3A1716; --color-warn: #FFA733; --color-info: #64A8FF;
   color: var(--color-text);
-  background: radial-gradient(1200px 500px at 50% -10%, #12302F 0%, #0A1315 60%) fixed, #0A1315;
+  background: radial-gradient(1200px 500px at 50% -10%, #1C1C1E 0%, #000000 60%) fixed, #000000;
 }
 
-/* Navy, for the admin side menu. */
-.theme-navy {
-  --color-panel: #0B1733; --color-raised: #132249; --color-hover: #16264F;
-  --color-line: #1E2B4D; --color-line-2: #2A3A63;
-  --color-text: #F1F4F8; --color-soft: #C9D2E3; --color-muted: #8E9AB5;
-  --color-accent-text: #D4AF6A;
-  color: var(--color-text);
-}
-
-/* Back to the light look, for pop-ups that open inside the navy menu (e.g. the notification bell). */
-.theme-light {
-  --color-panel: #FFFFFF; --color-raised: #F1F4F8; --color-hover: #EEF2F7;
-  --color-line: #E3E8EF; --color-line-2: #CBD3DE;
-  --color-text: #0B1733; --color-soft: #334155; --color-muted: #5B6577; --color-accent-text: #8A6420;
+/* Paper pages (quotes, invoices, reports) are always light, even in dark mode, so they print correctly. */
+.print-page {
+  --color-panel: #FFFFFF; --color-raised: #F5F5F7; --color-hover: #EDEDF0;
+  --color-line: #E5E5EA; --color-line-2: #D2D2D7;
+  --color-text: #1D1D1F; --color-soft: #424245; --color-muted: #6E6E73;
+  --color-accent: #0071E3; --color-accent-text: #0066CC; --color-accent-soft: #E8F1FD;
+  --color-success: #1E7A35; --color-success-soft: #E6F6EA; --color-danger: #C9302C; --color-danger-soft: #FDECEC;
+  --color-warn: #A04800; --color-warn-soft: #FFF1E0; --color-info: #0058B0; --color-info-soft: #E8F1FD;
+  --color-chart-1: #0071E3; --color-chart-2: #C76A00;
   color: var(--color-text);
 }
 
@@ -67,15 +87,16 @@ body {
   background: var(--color-ink);
   color: var(--color-text);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Small shared building blocks, so pages stay short.
    Each one can still be overridden by a normal class (e.g. "input h-9"). */
 @utility card {
-  @apply bg-panel border border-line rounded-2xl shadow-[0_1px_2px_rgba(11,23,51,0.04)];
+  @apply bg-panel border border-line rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04)];
 }
 @utility input {
-  @apply h-11 w-full rounded-xl border border-line-2 bg-well px-3 text-sm text-text outline-none focus:border-accent;
+  @apply h-11 w-full rounded-xl border border-line-2 bg-well px-3 text-sm text-text outline-none focus:border-accent focus:ring-4 focus:ring-accent/15;
 }
 @utility label {
   @apply flex flex-col gap-1.5 text-xs text-muted;
@@ -84,7 +105,7 @@ body {
   @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
 }
 @utility btn-primary {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-accent text-accent-ink;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-accent text-accent-ink hover:brightness-110;
 }
 @utility btn-ghost {
   @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-line bg-transparent font-normal text-soft hover:text-text;
@@ -93,7 +114,7 @@ body {
   @apply inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold;
 }
 @utility th {
-  @apply px-5 py-3 text-left text-[11px] font-normal tracking-widest text-muted uppercase;
+  @apply px-5 py-3 text-left text-xs font-medium text-muted;
 }
 @utility td {
   @apply px-5 py-3 border-t border-line text-sm;
@@ -124,3 +145,6 @@ body {
   html, body { background: #fff !important; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Thin, quiet scrollbar for the side menu when it's taller than the window. */
+.nav-scroll { scrollbar-width: thin; scrollbar-color: var(--color-line-2) transparent; }

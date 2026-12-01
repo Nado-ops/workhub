@@ -17,6 +17,7 @@ import Pipeline from './pages/admin/Pipeline'
 import Reports from './pages/admin/Reports'
 import HR from './pages/admin/HR'
 import Study from './pages/admin/Study'
+import StudyLibrary from './pages/admin/StudyLibrary'
 import Vendors from './pages/admin/Vendors'
 import MyWork from './pages/admin/MyWork'
 import Tasks from './pages/admin/Tasks'
@@ -79,6 +80,7 @@ export default function App() {
             <Route path="hr" element={<HR />} />
             <Route path="finance" element={<RequireRole roles={['admin', 'staff']} perm="finance"><Finance /></RequireRole>} />
             <Route path="study" element={<RequireRole roles={['admin']}><Study /></RequireRole>} />
+            <Route path="study/library" element={<RequireRole roles={['admin']}><StudyLibrary /></RequireRole>} />
             <Route path="vendors" element={<RequireRole roles={['admin', 'staff']} perm="finance"><Vendors /></RequireRole>} />
             <Route path="team" element={<RequireRole roles={['admin']}><Team /></RequireRole>} />
           </Route>

@@ -143,7 +143,7 @@ function ArticleForm({ article, categories, canDelete, onDone }: { article: Arti
       <label className="label basis-full">Steps / content
         <textarea className="input h-80 py-3 leading-6" value={body} onChange={(e) => setBody(e.target.value)} placeholder={'1. Log in to …\n2. Click …\n3. …'} />
       </label>
-      <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Pin to the top</label>
+      <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-accent" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Pin to the top</label>
       <p className="basis-full text-xs text-muted">Never put passwords here. Write where to find them instead.</p>
       <button className="btn-primary">{article ? 'Save' : 'Publish'}</button>
       <button type="button" className="btn-ghost" onClick={() => onDone(article?.id ?? null)}>Cancel</button>

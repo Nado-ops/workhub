@@ -17,9 +17,13 @@ keep code readable, and add short comments where something isn't obvious.
 - Never put the service_role key or any secret in the repo.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
-- Look: light inside the app (navy text, gold buttons, navy side menu `theme-navy`); login and reset password stay dark
-  (`theme-dark`). Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
-  `th`, `td`) and the colour tokens there (`accent-text` for gold text, `success`/`danger`/`warn`/`info` + `-soft`).
+- Look: Apple-style — soft grey page, white cards, one blue accent, system font (SF Pro on Apple, Segoe UI on Windows).
+  Admin menu = grey sidebar flush left (`bg-sidebar`); client portal = frosted sticky header. Light / Dark / Auto via
+  `ThemeToggle` (`src/lib/theme.ts`, `html.dark`, `dark:` variant); index.html applies it before first paint.
+  Login and reset password stay dark (`theme-dark`); paper pages (quotes, invoices, reports) use `print-page` so they
+  stay light. Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
+  `th`, `td`) and the colour tokens there (`accent-text` for blue link text, `success`/`danger`/`warn`/`info` + `-soft`).
+  Every colour must be a token so dark mode works.
   Don't hard-code hex colours in pages.
 - Run `npm run build` before committing; it must pass.
 
@@ -99,6 +103,10 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   Clients confirm training with `confirm_training()`.
 - Work-done report (migration 016): `client_work_report(client, from, to)` → `src/pages/WorkReport.tsx` at
   `/app/work-report` and `/portal/work-report` (remote sessions, tickets, training, projects; internal tasks team-only).
+- Study library (migration 022, `/app/study/library`, owner only like study reminders): `study_courses` → `study_units`
+  (`opens_on`) → `study_topics` (notes, done). Files in private bucket `study-files`, path `<user id>/<topic id>/<file>`,
+  component `src/components/StudyFiles.tsx`. `src/lib/studyTemplate.ts` = one-click IQ Academy certificate outline.
+  Study reminder goals are free text (datalist suggests used goals + library courses).
 - Not built yet: study reminder emails, direct WordPress publishing (WordPress sites use requests).
-- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (navy) / `chart-2` (gold) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
+- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (blue) / `chart-2` (orange) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.

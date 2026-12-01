@@ -60,7 +60,7 @@ export default function Announcements() {
         <form onSubmit={post} className="card flex flex-wrap items-end gap-3 p-5">
           <label className="label basis-full">Headline<input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Office closed on Friday for the public holiday" /></label>
           <label className="label basis-full">More detail (optional)<textarea className="input h-24 py-2" value={body} onChange={(e) => setBody(e.target.value)} /></label>
-          <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Pin to the top</label>
+          <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-accent" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Pin to the top</label>
           <button className="btn-primary ml-auto">Post to the team</button>
         </form>
       )}

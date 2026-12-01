@@ -212,7 +212,7 @@ function ClearLogs({ onCleared, onClose }: { onCleared: () => void; onClose: () 
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         {OPTIONS.map((o) => (
           <label key={o.key} className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#B8893A]" checked={logs.has(o.key)} onChange={() => toggle(o.key)} />
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-accent" checked={logs.has(o.key)} onChange={() => toggle(o.key)} />
             <span>{o.label}<span className="block text-xs text-muted">{o.hint}</span></span>
           </label>
         ))}

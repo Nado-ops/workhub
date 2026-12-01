@@ -84,8 +84,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        // theme-light: a light panel, even though the menu is navy, so it reads like the rest of the app.
-        <div className="absolute top-11 right-0 z-50 w-[min(340px,calc(100vw-40px))] overflow-hidden theme-light rounded-2xl border border-line bg-panel shadow-xl md:right-auto md:left-0">
+        <div className="absolute top-11 right-0 z-50 w-[min(340px,calc(100vw-40px))] overflow-hidden rounded-2xl border border-line bg-panel shadow-xl md:right-auto md:left-0">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="text-sm font-semibold">Notifications</p>
             <span className="flex gap-3">
@@ -111,7 +110,7 @@ export default function NotificationBell() {
           </ul>
           {byEmail !== null && (
             <label className="flex items-center gap-2 border-t border-line px-4 py-3 text-xs text-soft">
-              <input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={byEmail} onChange={(e) => setEmail(e.target.checked)} />
+              <input type="checkbox" className="h-4 w-4 accent-accent" checked={byEmail} onChange={(e) => setEmail(e.target.checked)} />
               Also email me about tasks, events, announcements, leave and claims
             </label>
           )}

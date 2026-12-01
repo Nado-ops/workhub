@@ -199,7 +199,7 @@ function Inbox({ site, labels, changes, busy, canPublish, onPublish, onChange }:
             <article key={c.id} className="rounded-xl border border-line p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <label className="flex items-center gap-2 text-sm font-medium">
-                  <input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={picked.has(c.id)}
+                  <input type="checkbox" className="h-4 w-4 accent-accent" checked={picked.has(c.id)}
                     onChange={() => setPicked((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n })} />
                   {pageName(c.page ?? '')} · {labels[`${c.page}|${c.field_key}`] ?? c.field_key}
                 </label>
@@ -404,7 +404,7 @@ function SiteForm({ site, onDone }: { site: Site | null; onDone: (id: string) =>
         <p className="basis-full text-xs text-muted">The account ID is in the Cloudflare dashboard address (dash.cloudflare.com/<b>your-account-id</b>/…) or on Workers &amp; Pages → right-hand side. The project must already exist in Cloudflare Pages.</p>
       </>}
       <label className="flex basis-full items-center gap-2 text-sm text-soft">
-        <input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={f.requires_approval} onChange={(e) => set('requires_approval', e.target.checked)} />
+        <input type="checkbox" className="h-4 w-4 accent-accent" checked={f.requires_approval} onChange={(e) => set('requires_approval', e.target.checked)} />
         I review client edits before they go live (recommended)
       </label>
       <button className="btn-primary">{site ? 'Save settings' : 'Connect website'}</button>

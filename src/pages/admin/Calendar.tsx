@@ -127,7 +127,7 @@ export default function Calendar() {
               <h2 className="ml-2 text-lg font-semibold">{cursor.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' })}</h2>
             </div>
             <div className="flex items-center gap-3">
-              <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Only mine</label>
+              <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-accent" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Only mine</label>
               <button className="btn-ghost h-9 px-3 text-sm" onClick={() => { const d = new Date(); setCursor(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(dateKey(d)) }}>Today</button>
             </div>
           </div>
@@ -186,7 +186,7 @@ export default function Calendar() {
             <div className="flex flex-col gap-1.5">
               {(Object.keys(KINDS) as Kind[]).filter((k) => isAdmin || !KINDS[k].adminOnly).map((k) => (
                 <label key={k} className="flex items-center gap-2 text-sm text-soft">
-                  <input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={!hidden.has(k)} onChange={() => toggle(k)} />
+                  <input type="checkbox" className="h-4 w-4 accent-accent" checked={!hidden.has(k)} onChange={() => toggle(k)} />
                   <span className={`h-2 w-2 rounded-full ${KINDS[k].dot}`} /> {KINDS[k].label}
                 </label>
               ))}
@@ -243,8 +243,8 @@ function EventForm({ event, day, onDone }: { event: CalEvent | null; day: string
         </>}
         <label className="label flex-[2_1_220px]">Where (optional)<input className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Office, address or a Teams link" /></label>
         <label className="label basis-full">Notes (optional)<textarea className="input h-20 py-2" value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
-        <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> All day</label>
-        <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-[#B8893A]" checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} /> Private (only I see it)</label>
+        <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-accent" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> All day</label>
+        <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="h-4 w-4 accent-accent" checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} /> Private (only I see it)</label>
       </fieldset>
       <div className="ml-auto flex gap-2">
         {event && canEdit && <button type="button" className="btn-ghost text-danger" onClick={remove}>Delete</button>}

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { Link } from 'react-router-dom'
 import { todayISO } from '../../lib/format'
 
 interface Reminder {
@@ -12,7 +13,8 @@ interface Reminder {
   created_at: string
 }
 
-const GOALS = ['JavaScript', 'TypeScript', 'Claude certification', 'Moodle', 'English writing']
+// Suggestions only: you can type any goal you like in the Goal box.
+const SUGGESTED_GOALS = ['JavaScript', 'TypeScript', 'Claude certification', 'Moodle', 'English writing']
 
 const localDay = (iso: string) => {
   const d = new Date(iso)
@@ -24,7 +26,8 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-ZA', { hour
 export default function Study() {
   const [items, setItems] = useState<Reminder[]>([])
   const [title, setTitle] = useState('')
-  const [goal, setGoal] = useState(GOALS[0])
+  const [goal, setGoal] = useState('')
+  const [courses, setCourses] = useState<string[]>([])
   const [day, setDay] = useState(todayISO(1))
   const [time, setTime] = useState('19:30')
   const [minutes, setMinutes] = useState('45')
@@ -34,13 +37,16 @@ export default function Study() {
     const { data, error } = await supabase.from('study_reminders').select('*').order('remind_at')
     if (error) setError(error.message)
     setItems((data as Reminder[] | null) ?? [])
+    // Courses from your Study library also show up as goal suggestions
+    const { data: c } = await supabase.from('study_courses').select('name').order('sort')
+    setCourses(((c as { name: string }[] | null) ?? []).map((x) => x.name))
   }
   useEffect(() => { load() }, [])
 
   async function add(e: FormEvent) {
     e.preventDefault()
     const { error } = await supabase.from('study_reminders').insert({
-      title: title.trim(), goal, minutes: Number(minutes) || null, remind_at: new Date(`${day}T${time}`).toISOString(),
+      title: title.trim(), goal: goal.trim() || null, minutes: Number(minutes) || null, remind_at: new Date(`${day}T${time}`).toISOString(),
     })
     if (error) { setError(error.message); return }
     setTitle('')
@@ -64,7 +70,11 @@ export default function Study() {
   const weekDays = Array.from({ length: 7 }, (_, i) => todayISO(i - 6))
   const studied = new Set(items.filter((r) => r.done && r.remind_at).map((r) => localDay(r.remind_at!)))
 
-  const perGoal = GOALS.map((g) => {
+  // Every goal you have used, then courses and suggestions for the Goal box (no repeats)
+  const usedGoals = [...new Set(items.map((r) => r.goal?.trim()).filter((g): g is string => !!g))]
+  const goalOptions = [...new Set([...usedGoals, ...courses, ...SUGGESTED_GOALS])]
+
+  const perGoal = usedGoals.map((g) => {
     const all = items.filter((r) => r.goal === g)
     const done = all.filter((r) => r.done)
     return { g, done: done.length, total: all.length, mins: done.reduce((s, r) => s + (r.minutes ?? 0), 0) }
@@ -72,7 +82,7 @@ export default function Study() {
 
   const Item = ({ r }: { r: Reminder }) => (
     <div className="flex items-center gap-3 border-t border-line py-3">
-      <input type="checkbox" checked={r.done} onChange={() => toggle(r)} aria-label={`Done: ${r.title}`} className="h-5 w-5 shrink-0 accent-[#B8893A]" />
+      <input type="checkbox" checked={r.done} onChange={() => toggle(r)} aria-label={`Done: ${r.title}`} className="h-5 w-5 shrink-0 accent-accent" />
       <div className="min-w-0 flex-1">
         <p className={`text-sm font-medium ${r.done ? 'text-muted line-through' : ''}`}>{r.title}</p>
         <p className="text-xs text-muted">{r.goal}{r.minutes ? ` · ${r.minutes} min` : ''}</p>
@@ -87,7 +97,7 @@ export default function Study() {
       <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <div>
           <h1 className="text-2xl font-semibold">Study reminders</h1>
-          <p className="mt-1 text-sm text-muted">Only you can see this page.</p>
+          <p className="mt-1 text-sm text-muted">Only you can see this page. Keep your notes and files in the <Link to="/app/study/library" className="font-medium text-accent-text">Study library</Link>.</p>
         </div>
         <div className="card flex items-center gap-3 px-4 py-2.5" aria-label={`Studied ${studied.size} of the last 7 days`}>
           <span className="text-sm text-soft">Last 7 days</span>
@@ -123,7 +133,9 @@ export default function Study() {
             <form onSubmit={add} className="mt-3 flex flex-wrap items-end gap-2.5 border-t border-line pt-4">
               <label className="label flex-[2_1_220px]">New session<input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Arrays and loops" /></label>
               <label className="label flex-[1_1_160px]">Goal
-                <select className="input" value={goal} onChange={(e) => setGoal(e.target.value)}>{GOALS.map((g) => <option key={g}>{g}</option>)}</select>
+                {/* Type your own goal, or pick one you have used before */}
+                <input className="input" list="study-goals" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Type or pick a goal" />
+                <datalist id="study-goals">{goalOptions.map((g) => <option key={g} value={g} />)}</datalist>
               </label>
               <label className="label flex-[1_1_140px]">Day<input className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label>
               <label className="label flex-[1_1_100px]">Time<input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
@@ -135,6 +147,7 @@ export default function Study() {
 
         <section className="card flex min-w-0 flex-[1_1_300px] flex-col gap-4 p-5">
           <h2 className="font-semibold">Learning goals</h2>
+          {perGoal.length === 0 && <p className="text-sm text-muted">Add a session with a goal and it shows up here.</p>}
           {perGoal.map((g) => (
             <div key={g.g}>
               <div className="flex justify-between text-sm"><span className="font-medium">{g.g}</span><span className="text-xs text-muted">{g.done} of {g.total} sessions</span></div>
