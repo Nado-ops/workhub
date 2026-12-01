@@ -108,5 +108,11 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   component `src/components/StudyFiles.tsx`. `src/lib/studyTemplate.ts` = one-click IQ Academy certificate outline.
   Study reminder goals are free text (datalist suggests used goals + library courses).
 - Not built yet: study reminder emails, direct WordPress publishing (WordPress sites use requests).
+- Leave (migration 023): types per SA law (BCEA) — annual, sick (3-year cycle from `started_on`), family responsibility,
+  maternity, parental, unpaid. Allowances in `LEAVE_POLICY` (`src/lib/business.ts`); day counting and balances in
+  `src/lib/leave.ts` (skips SA public holidays). Balances show in `LeaveBalanceCard`.
+- `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
+  move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
+  (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.
 - Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (blue) / `chart-2` (orange) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.
