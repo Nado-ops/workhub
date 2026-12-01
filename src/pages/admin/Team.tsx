@@ -294,7 +294,7 @@ function RolesEditor({ roles, onChange }: { roles: CustomRole[]; onChange: () =>
                 </td>
                 {PERMISSIONS.map((p) => (
                   <td key={p.key} className="td">
-                    <input type="checkbox" className="h-4 w-4 accent-[#B8893A]" aria-label={`${r.name}: ${p.label}`}
+                    <input type="checkbox" className="h-4 w-4 accent-accent" aria-label={`${r.name}: ${p.label}`}
                       checked={r.permissions.includes(p.key)} onChange={() => toggle(r, p.key)} />
                   </td>
                 ))}

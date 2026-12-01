@@ -90,12 +90,12 @@ export default function Login() {
           </div>
           <div className="mt-6 flex gap-1.5" aria-hidden="true">
             {LINES.map((_, i) => (
-              <span key={i} className={`h-1 rounded-full transition-all duration-500 ${i === line ? 'w-8 bg-accent' : 'w-3 bg-[#2A4A47]'}`} />
+              <span key={i} className={`h-1 rounded-full transition-all duration-500 ${i === line ? 'w-8 bg-accent' : 'w-3 bg-white/25'}`} />
             ))}
           </div>
         </div>
 
-        <p className="relative hidden text-xs text-[#C9D6D7] md:block">Tickets, projects, clients, finance and HR in one place.</p>
+        <p className="relative hidden text-xs text-soft md:block">Tickets, projects, clients, finance and HR in one place.</p>
       </section>
 
       {/* Right: sign-in form */}
@@ -107,7 +107,7 @@ export default function Login() {
           </div>
 
           {!supabaseConfigured && (
-            <p className="rounded-xl bg-[#3A2A10] p-3 text-xs text-warn">
+            <p className="rounded-xl bg-warn-soft p-3 text-xs text-warn">
               The app isn’t connected to Supabase yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).
             </p>
           )}
@@ -119,7 +119,7 @@ export default function Login() {
           <label className="label">
             <span className="flex items-center justify-between">
               Password
-              <button type="button" onClick={handleForgot} className="cursor-pointer text-xs text-accent hover:text-[#7FE6D3]">Forgot password?</button>
+              <button type="button" onClick={handleForgot} className="cursor-pointer text-xs text-accent hover:underline">Forgot password?</button>
             </span>
             <input className="input h-12" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>

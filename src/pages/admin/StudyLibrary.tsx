@@ -269,7 +269,7 @@ function TopicRow({ topic, open, userId, onToggleOpen, onToggleDone, onRename, o
   return (
     <div className="border-t border-line py-3">
       <div className="flex items-center gap-3">
-        <input type="checkbox" checked={topic.done} onChange={onToggleDone} aria-label={`Done: ${topic.title}`} className="h-5 w-5 shrink-0 accent-[#B8893A]" />
+        <input type="checkbox" checked={topic.done} onChange={onToggleDone} aria-label={`Done: ${topic.title}`} className="h-5 w-5 shrink-0 accent-accent" />
         <button onClick={onToggleOpen} aria-expanded={open} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
           <span className={`truncate text-sm font-medium ${topic.done ? 'text-muted line-through' : ''}`}>{topic.title}</span>
           {topic.notes?.trim() && <span className="pill shrink-0 text-[11px]">Notes</span>}

@@ -80,7 +80,7 @@ export default function WorkReport() {
       {clientId && !report && !error && <p className="p-10 text-center text-muted">Loading…</p>}
 
       {report && (
-        <main className="mx-auto my-6 w-full max-w-[210mm] bg-white px-[14mm] py-[14mm] text-[13px] text-text shadow-sm print:my-0 print:shadow-none">
+        <main className="print-page mx-auto my-6 w-full max-w-[210mm] bg-white px-[14mm] py-[14mm] text-[13px] text-text shadow-sm print:my-0 print:shadow-none">
           <header className="flex items-start justify-between gap-6 border-b border-line pb-6">
             <div>
               <img src="/logo-wordmark.png" alt="Work Hub" className="h-9 w-auto" />

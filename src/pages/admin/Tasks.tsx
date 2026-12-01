@@ -103,7 +103,7 @@ export function TaskCard({ task: t, showAssignee, onOpen, onChange }: { task: Ta
   return (
     <article className="flex gap-2.5 rounded-xl border border-line bg-panel p-3">
       <input
-        type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#B8893A]" checked={t.status === 'done'}
+        type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-accent" checked={t.status === 'done'}
         onChange={() => setStatus(t.status === 'done' ? 'todo' : 'done')} aria-label={`Done: ${t.title}`}
       />
       <div className="min-w-0 flex-1">
