@@ -168,7 +168,7 @@ export default function Finance() {
           )
         )}
 
-        {tab === 'claims' && <ClaimsTable claims={claims} onChange={load} onError={setError} />}
+        {tab === 'claims' && <ClaimsTable claims={claims} editorOpen={!!builder} onChange={load} onError={setError} />}
       </section>
     </div>
   )
@@ -184,7 +184,9 @@ function Kpi({ label, value, sub, danger }: { label: string; value: string; sub:
   )
 }
 
-function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChange: () => void; onError: (m: string) => void }) {
+// editorOpen: the quote/invoice editor above is open. Its "Save" replaces ALL lines of that draft
+// with what's on screen, so a claim added now would be wiped out. We block billing until it's closed.
+function ClaimsTable({ claims, editorOpen, onChange, onError }: { claims: ClaimRow[]; editorOpen: boolean; onChange: () => void; onError: (m: string) => void }) {
   async function setStatus(c: ClaimRow, status: ClaimStatus) {
     const { error } = await supabase.from('claims').update({ status }).eq('id', c.id)
     if (error) onError(error.message)
@@ -207,6 +209,7 @@ function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChan
         <span>To approve: <b className="text-warn">{rand(waiting)}</b></span>
         <span>To pay back: <b className="text-text">{rand(owed)}</b></span>
         <span className="text-muted">Staff submit claims from My HR → My claims.</span>
+        {editorOpen && <span className="text-warn">Save or close the invoice editor before adding claims to an invoice.</span>}
       </p>
       {claims.length === 0 ? <p className="p-5 text-sm text-muted">No claims yet.</p> : (
         <div className="overflow-x-auto">
@@ -231,7 +234,8 @@ function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChan
                         </>
                       )}
                       {c.client_id && !c.billed_invoice_id && (c.status === 'approved' || c.status === 'paid_back') && (
-                        <button className="btn-ghost h-8 px-3 text-xs" onClick={() => billToClient(c)} title="Adds this cost to the client's draft invoice">Add to invoice</button>
+                        <button className="btn-ghost h-8 px-3 text-xs" disabled={editorOpen} onClick={() => billToClient(c)}
+                          title={editorOpen ? 'Save or close the invoice editor first' : "Adds this cost to the client's draft invoice"}>Add to invoice</button>
                       )}
                       {c.status === 'approved' && <button className="btn-ghost h-8 px-3 text-xs text-accent-text" onClick={() => setStatus(c, 'paid_back')}>Mark paid back</button>}
                     </div>
