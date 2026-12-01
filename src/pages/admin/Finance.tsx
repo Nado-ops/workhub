@@ -9,7 +9,11 @@ import { STATUS_TEXT, STATUS_TONE, docStatus } from '../../lib/finance'
 import { openFile } from '../../lib/files'
 
 type DocRow = Doc & { client: { name: string } | null }
-type ClaimRow = Claim & { person: { full_name: string } | null; client: { name: string } | null }
+type ClaimRow = Claim & {
+  person: { full_name: string } | null
+  client: { name: string } | null
+  invoice: { number: string | null } | null // the invoice this claim was billed on, if any
+}
 type Tab = 'invoice' | 'quote' | 'claims'
 
 /** Finance (admins + the "finance" power, migration 013): quotes, invoices and staff claims. */
@@ -27,7 +31,7 @@ export default function Finance() {
     const [d, t, c] = await Promise.all([
       supabase.from('documents').select('*, client:clients(name)').order('created_at', { ascending: false }),
       supabase.from('document_totals').select('*'),
-      supabase.from('claims').select('*, person:profiles(full_name), client:clients(name)').order('created_at', { ascending: false }),
+      supabase.from('claims').select('*, person:profiles(full_name), client:clients(name), invoice:documents!claims_billed_invoice_id_fkey(number)').order('created_at', { ascending: false }),
     ])
     if (d.error) setError(d.error.message)
     setDocs((d.data as DocRow[] | null) ?? [])
@@ -164,7 +168,7 @@ export default function Finance() {
           )
         )}
 
-        {tab === 'claims' && <ClaimsTable claims={claims} onChange={load} onError={setError} />}
+        {tab === 'claims' && <ClaimsTable claims={claims} editorOpen={!!builder} onChange={load} onError={setError} />}
       </section>
     </div>
   )
@@ -180,9 +184,17 @@ function Kpi({ label, value, sub, danger }: { label: string; value: string; sub:
   )
 }
 
-function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChange: () => void; onError: (m: string) => void }) {
+// editorOpen: the quote/invoice editor above is open. Its "Save" replaces ALL lines of that draft
+// with what's on screen, so a claim added now would be wiped out. We block billing until it's closed.
+function ClaimsTable({ claims, editorOpen, onChange, onError }: { claims: ClaimRow[]; editorOpen: boolean; onChange: () => void; onError: (m: string) => void }) {
   async function setStatus(c: ClaimRow, status: ClaimStatus) {
     const { error } = await supabase.from('claims').update({ status }).eq('id', c.id)
+    if (error) onError(error.message)
+    else onChange()
+  }
+  // Put a client claim on that client's draft invoice (database function, migration 024)
+  async function billToClient(c: ClaimRow) {
+    const { error } = await supabase.rpc('bill_claim_to_invoice', { p_claim: c.id })
     if (error) onError(error.message)
     else onChange()
   }
@@ -197,6 +209,7 @@ function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChan
         <span>To approve: <b className="text-warn">{rand(waiting)}</b></span>
         <span>To pay back: <b className="text-text">{rand(owed)}</b></span>
         <span className="text-muted">Staff submit claims from My HR → My claims.</span>
+        {editorOpen && <span className="text-warn">Save or close the invoice editor before adding claims to an invoice.</span>}
       </p>
       {claims.length === 0 ? <p className="p-5 text-sm text-muted">No claims yet.</p> : (
         <div className="overflow-x-auto">
@@ -208,7 +221,8 @@ function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChan
                   <td className="td">{c.person?.full_name || '—'}</td>
                   <td className="td">{c.description}<p className="text-xs text-muted">{c.category} · {shortDate(c.created_at)}
                     {c.receipt_path ? <> · <button className="cursor-pointer text-accent-text" onClick={() => openFile('receipts', c.receipt_path!)}>receipt</button></> : <span className="text-warn"> · no receipt</span>}</p></td>
-                  <td className="td text-soft">{c.client?.name ?? 'Internal'}</td>
+                  <td className="td text-soft">{c.client?.name ?? 'Internal'}
+                    {c.billed_invoice_id && <p className="text-xs text-success">On {c.invoice?.number ?? 'invoice'}</p>}</td>
                   <td className="td font-semibold">{rand(Number(c.amount))}</td>
                   <td className="td"><span className={`pill ${tone[c.status]}`}>● {text[c.status]}</span></td>
                   <td className="td">
@@ -218,6 +232,10 @@ function ClaimsTable({ claims, onChange, onError }: { claims: ClaimRow[]; onChan
                           <button className="btn-ghost h-8 px-3 text-xs" onClick={() => setStatus(c, 'declined')}>Decline</button>
                           <button className="btn-primary h-8 px-3 text-xs" onClick={() => setStatus(c, 'approved')}>Approve</button>
                         </>
+                      )}
+                      {c.client_id && !c.billed_invoice_id && (c.status === 'approved' || c.status === 'paid_back') && (
+                        <button className="btn-ghost h-8 px-3 text-xs" disabled={editorOpen} onClick={() => billToClient(c)}
+                          title={editorOpen ? 'Save or close the invoice editor first' : "Adds this cost to the client's draft invoice"}>Add to invoice</button>
                       )}
                       {c.status === 'approved' && <button className="btn-ghost h-8 px-3 text-xs text-accent-text" onClick={() => setStatus(c, 'paid_back')}>Mark paid back</button>}
                     </div>

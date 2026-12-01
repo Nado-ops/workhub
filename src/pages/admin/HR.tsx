@@ -36,7 +36,7 @@ function addDays(iso: string, n: number) {
 }
 const hours = (mins: number) => `${Math.round((mins / 60) * 10) / 10} h`
 
-type AdminTab = 'people' | 'leave' | 'time' | 'docs'
+type AdminTab = 'people' | 'leave' | 'time' | 'claims' | 'docs'
 type StaffTab = 'leave' | 'time' | 'claims' | 'docs'
 
 /** HR & people. Admins manage everyone; staff see and manage only their own things. */
@@ -57,7 +57,7 @@ export default function HR() {
       <section className="card overflow-hidden">
         {isAdmin ? (
           <Tabs value={adminTab} onChange={setAdminTab} tabs={[
-            { key: 'people', label: 'People' }, { key: 'leave', label: 'Leave' }, { key: 'time', label: 'Timesheets' }, { key: 'docs', label: 'Documents' },
+            { key: 'people', label: 'People' }, { key: 'leave', label: 'Leave' }, { key: 'time', label: 'Timesheets' }, { key: 'claims', label: 'My claims' }, { key: 'docs', label: 'Documents' },
           ]} />
         ) : (
           <Tabs value={staffTab} onChange={setStaffTab} tabs={[
@@ -68,7 +68,8 @@ export default function HR() {
           {isAdmin && adminTab === 'people' && <PeopleTab />}
           {(isAdmin ? adminTab === 'leave' : staffTab === 'leave') && <LeaveTab admin={isAdmin} myId={profile?.id} />}
           {(isAdmin ? adminTab === 'time' : staffTab === 'time') && <TimeTab admin={isAdmin} myId={profile?.id} />}
-          {!isAdmin && staffTab === 'claims' && <MyClaims />}
+          {/* Everyone can claim back money they spent, including admins and HR managers */}
+          {(isAdmin ? adminTab === 'claims' : staffTab === 'claims') && <MyClaims />}
           {(isAdmin ? adminTab === 'docs' : staffTab === 'docs') && <DocsTab admin={isAdmin} />}
         </div>
       </section>
@@ -369,11 +370,16 @@ function MyClaims() {
   const [error, setError] = useState<string | null>(null)
 
   async function load() {
-    const { data } = await supabase.from('claims').select('*, client:clients(name)').order('created_at', { ascending: false })
+    if (!profile) return
+    // Only MY claims here. Admins and Finance people can read everyone's claims,
+    // so without this filter they would see the whole team's list on this tab.
+    const { data } = await supabase.from('claims').select('*, client:clients(name)').eq('user_id', profile.id).order('created_at', { ascending: false })
     setRows((data as (Claim & { client: { name: string } | null })[] | null) ?? [])
   }
   useEffect(() => {
     load()
+  }, [profile?.id])
+  useEffect(() => {
     supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
   }, [])
 
