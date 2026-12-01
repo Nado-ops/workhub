@@ -42,20 +42,22 @@
   --color-chart-2: #C76A00;
 }
 
-/* Dark mode: the same tokens with Apple's dark greys. */
+/* Dark mode: soft charcoal (not pure black), so cards stand out and it's easier on the eyes.
+   The login and reset-password pages keep their own dark look below. */
 html.dark {
   color-scheme: dark;
-  --color-ink: #000000; --color-panel: #1C1C1E; --color-well: #2C2C2E; --color-raised: #2C2C2E; --color-hover: #3A3A3C;
-  --color-line: #38383A; --color-line-2: #48484A;
-  --color-text: #F5F5F7; --color-soft: #D1D1D6; --color-muted: #98989D;
-  --color-accent: #0071E3; --color-accent-ink: #FFFFFF; --color-accent-text: #4DA3FF; --color-accent-soft: #0B2A4A;
-  --color-success: #4CD964; --color-success-soft: #12301B;
-  --color-danger: #FF6B63; --color-danger-soft: #3A1716;
-  --color-warn: #FFA733; --color-warn-soft: #3A2508;
-  --color-info: #64A8FF; --color-info-soft: #0F2540;
-  --color-violet: #C59BFF; --color-violet-soft: #2A1C3D;
-  --color-sidebar: #161618; --color-sidebar-active: #3A3A3C;
-  --color-chart-1: #4DA3FF; --color-chart-2: #F0A23B;
+  --color-ink: #16181C; --color-panel: #21252B; --color-well: #1B1E23; --color-raised: #2A2F37; --color-hover: #2F353E;
+  --color-line: #30353D; --color-line-2: #3E444E;
+  --color-text: #ECEEF1; --color-soft: #C9CED6; --color-muted: #9AA1AB;
+  /* a calmer blue: still white text on buttons that's easy to read */
+  --color-accent: #2E73C8; --color-accent-ink: #FFFFFF; --color-accent-text: #7FB2F0; --color-accent-soft: #1F2A38;
+  --color-success: #5CC97A; --color-success-soft: #17291E;
+  --color-danger: #F27C75; --color-danger-soft: #35201F;
+  --color-warn: #F0A64A; --color-warn-soft: #33281A;
+  --color-info: #7FB2F0; --color-info-soft: #1C2735;
+  --color-violet: #C3A2F5; --color-violet-soft: #2A2238;
+  --color-sidebar: #1C1F24; --color-sidebar-active: #2F353E;
+  --color-chart-1: #7FB2F0; --color-chart-2: #F0A23B;
 }
 
 /* Dark look for the login and reset-password pages (always dark, whatever the setting). */

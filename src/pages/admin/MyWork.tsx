@@ -66,7 +66,7 @@ export default function MyWork() {
       </div>
 
       {news && (
-        <Link to="/app/announcements" className="card flex items-start gap-3 border-accent/50 bg-accent-soft p-4 no-underline text-text">
+        <Link to="/app/announcements" className="card flex items-start gap-3 border-accent/50 bg-accent-soft p-4 no-underline text-text dark:border-line-2">
           <span aria-hidden className="text-lg">📣</span>
           <span className="min-w-0">
             <span className="block text-sm font-semibold">{news.title}</span>
