@@ -17,6 +17,7 @@ const MAIN: Item[] = [
   { to: '/app', label: 'Overview', roles: ['admin', 'staff'] },
   { to: '/app/my-work', label: 'My work', roles: ['admin', 'staff'] },
   { to: '/app/tasks', label: 'Tasks', roles: ['admin', 'staff'] },
+  { to: '/app/requests', label: 'Requests', roles: ['admin', 'staff'] },
   { to: '/app/calendar', label: 'Calendar', roles: ['admin', 'staff'] },
   { to: '/app/tickets', label: 'Support tickets', roles: ['admin', 'staff'] },
   { to: '/app/clients', label: 'Clients', roles: ['admin', 'staff'] },

@@ -19,7 +19,7 @@ export default function MyWork() {
   const [tickets, setTickets] = useState<TicketRow[]>([])
   const [steps, setSteps] = useState<DealStep[]>([])
   const [news, setNews] = useState<Announcement | null>(null)
-  const [approvals, setApprovals] = useState({ leave: 0, claims: 0 })
+  const [approvals, setApprovals] = useState({ leave: 0, claims: 0, requisitions: 0 })
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Task | null>(null)
 
@@ -38,11 +38,12 @@ export default function MyWork() {
     supabase.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(1)
       .then(({ data }) => setNews(((data as Announcement[] | null) ?? [])[0] ?? null))
     if (isAdmin) {
-      const [l, c] = await Promise.all([
+      const [l, c, r] = await Promise.all([
         can('hr') ? supabase.from('leave_requests').select('id', { count: 'exact', head: true }).eq('status', 'waiting') : Promise.resolve({ count: 0 }),
         can('finance') ? supabase.from('claims').select('id', { count: 'exact', head: true }).eq('status', 'waiting') : Promise.resolve({ count: 0 }),
+        can('finance') ? supabase.from('requisitions').select('id', { count: 'exact', head: true }).eq('status', 'waiting') : Promise.resolve({ count: 0 }),
       ])
-      setApprovals({ leave: l.count ?? 0, claims: c.count ?? 0 })
+      setApprovals({ leave: l.count ?? 0, claims: c.count ?? 0, requisitions: r.count ?? 0 })
     }
   }
   useEffect(() => { load() }, [profile])
@@ -50,7 +51,7 @@ export default function MyWork() {
   const today = todayISO()
   const dueNow = tasks.filter((t) => t.due_on && t.due_on <= today).length
   const first = (profile?.full_name || '').split(' ')[0]
-  const total = tasks.length + tickets.length + steps.length + approvals.leave + approvals.claims
+  const total = tasks.length + tickets.length + steps.length + approvals.leave + approvals.claims + approvals.requisitions
 
   return (
     <div className="flex flex-col gap-4">
@@ -117,12 +118,13 @@ export default function MyWork() {
             ))}
           </section>
 
-          {isAdmin && (approvals.leave > 0 || approvals.claims > 0) && (
+          {isAdmin && (approvals.leave > 0 || approvals.claims > 0 || approvals.requisitions > 0) && (
             <section className="card p-5">
               <h2 className="font-semibold">Waiting for your approval</h2>
               <div className="mt-2 flex flex-wrap gap-2">
                 {approvals.leave > 0 && <Link to="/app/hr" className="pill bg-warn-soft text-warn no-underline">{approvals.leave} leave {approvals.leave === 1 ? 'request' : 'requests'}</Link>}
                 {approvals.claims > 0 && <Link to="/app/finance" className="pill bg-warn-soft text-warn no-underline">{approvals.claims} {approvals.claims === 1 ? 'claim' : 'claims'}</Link>}
+                {approvals.requisitions > 0 && <Link to="/app/requests" className="pill bg-warn-soft text-warn no-underline">{approvals.requisitions} {approvals.requisitions === 1 ? 'requisition' : 'requisitions'}</Link>}
               </div>
             </section>
           )}
