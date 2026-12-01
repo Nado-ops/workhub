@@ -114,6 +114,15 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - Claims: everyone on the team (admins and HR managers too) submits their own on HR → My claims (filtered to `user_id`).
   Finance → Claims approves/pays back; "Add to invoice" calls `bill_claim_to_invoice()` (migration 024), which adds the claim
   to the client's newest draft invoice (or a new one) and sets `claims.billed_invoice_id` so it can't be billed twice.
+- Freshdesk two-way sync (migration 025, `worker/freshdesk.ts`): `tickets.external_source='freshdesk'` + `external_id/url/status`,
+  `ticket_messages.external_id` ('fd:<conversation id>', unique) + `external_author`, `clients.freshdesk_company_id`.
+  In: Freshdesk automation → `POST /api/freshdesk/webhook?secret=` with `{"ticket_id":"{{ticket.id}}"}`; the Worker refetches the
+  ticket and calls `freshdesk_save_tickets()` (service_role only). Admin "Sync from Freshdesk" on Tickets = `/api/freshdesk/sync`
+  in batches of 25. Out: team replies/notes → `/api/freshdesk/reply`, status/priority/assignee → `/api/freshdesk/update`
+  (Freshdesk first, then Work Hub; people must be Freshdesk agents with the same email). Freshdesk is the master copy;
+  status only follows Freshdesk when Freshdesk's own status code changed. No Work Hub emails, deadlines or bell notifications
+  for Freshdesk tickets (trigger WHEN clauses); clients can't reply to them in the portal (they reply to the email).
+  Secrets: FRESHDESK_DOMAIN, FRESHDESK_API_KEY, FRESHDESK_WEBHOOK_SECRET.
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.

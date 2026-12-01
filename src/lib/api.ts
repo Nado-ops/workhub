@@ -9,6 +9,10 @@ export async function serverApi<T = unknown>(path: string, body: unknown = {}): 
     body: JSON.stringify(body),
   })
   const out = await res.json().catch(() => ({ error: `The server didn’t answer (${res.status}).` }))
-  if (!res.ok) throw new Error((out as { error?: string }).error ?? 'Something went wrong')
+  if (!res.ok) {
+    const { error, retry_after } = out as { error?: string; retry_after?: number }
+    // retryAfter: seconds to wait when another service (e.g. Freshdesk) asked us to slow down
+    throw Object.assign(new Error(error ?? 'Something went wrong'), { retryAfter: retry_after })
+  }
   return out as T
 }
