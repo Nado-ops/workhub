@@ -18,12 +18,11 @@ keep code readable, and add short comments where something isn't obvious.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
 - Look: Apple-style — soft grey page, white cards, one blue accent, system font (SF Pro on Apple, Segoe UI on Windows).
-  Admin menu = grey sidebar flush left (`bg-sidebar`); client portal = frosted sticky header. Light / Dark / Auto via
-  `ThemeToggle` (`src/lib/theme.ts`, `html.dark`, `dark:` variant); index.html applies it before first paint.
-  Login and reset password stay dark (`theme-dark`); paper pages (quotes, invoices, reports) use `print-page` so they
-  stay light. Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
+  Admin menu = grey sidebar flush left (`bg-sidebar`); client portal = frosted sticky header. The app is LIGHT ONLY
+  (Nadeem's choice, Dec 2026: no dark mode, no theme switch — don't add one back). Login and reset password stay dark
+  (`theme-dark`); paper pages (quotes, invoices, reports) use `print-page`. Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
   `th`, `td`) and the colour tokens there (`accent-text` for blue link text, `success`/`danger`/`warn`/`info` + `-soft`).
-  Every colour must be a token so dark mode works.
+  Every colour must be a token.
   Don't hard-code hex colours in pages.
 - Run `npm run build` before committing; it must pass.
 
