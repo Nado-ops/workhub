@@ -3,7 +3,6 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { canDo, useAuth } from '../auth/AuthProvider'
 import type { Permission, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
-import ThemeToggle from '../components/ThemeToggle'
 
 interface Item {
   to: string
@@ -64,8 +63,7 @@ export default function AdminLayout() {
         <div className="mb-3 flex items-center justify-between gap-2 px-2 pt-1">
           <NavLink to="/app" end className="no-underline text-text">
             {/* Dark-text logo on the light menu, light logo in dark mode */}
-            <img src="/logo-wordmark.png" alt="Work Hub" className="h-8 w-auto dark:hidden" />
-            <img src="/logo-wordmark-light.png" alt="Work Hub" className="hidden h-8 w-auto dark:block" />
+            <img src="/logo-wordmark.png" alt="Work Hub" className="h-8 w-auto" />
           </NavLink>
           <NotificationBell />
         </div>
@@ -88,7 +86,6 @@ export default function AdminLayout() {
         </div>
 
         <div className="mt-3 shrink-0 border-t border-line px-2.5 pt-3">
-          <ThemeToggle className="mb-3" />
           <p className="truncate text-sm font-medium">{profile?.full_name || profile?.email}</p>
           <p className="text-xs text-muted capitalize">{role}{role === 'staff' && profile?.custom_role ? ` · ${profile.custom_role.name}` : ''}</p>
           <button onClick={signOut} className="mt-2 text-xs text-muted hover:text-text cursor-pointer">Sign out</button>
