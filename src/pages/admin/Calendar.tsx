@@ -5,7 +5,7 @@ import { useAuth, useCan } from '../../auth/AuthProvider'
 import { dateKey, saHolidays } from '../../lib/holidays'
 
 // Everything that can show on the calendar, and its colour (calm, soft tones).
-type Kind = 'event' | 'leave' | 'task' | 'followup' | 'project' | 'invoice' | 'renewal' | 'study' | 'holiday'
+type Kind = 'event' | 'leave' | 'task' | 'followup' | 'project' | 'invoice' | 'renewal' | 'study' | 'holiday' | 'compliance'
 const KINDS: Record<Kind, { label: string; chip: string; dot: string; adminOnly?: boolean }> = {
   event:    { label: 'Meetings & events', chip: 'bg-info-soft text-info',       dot: 'bg-info' },
   leave:    { label: 'Leave',             chip: 'bg-violet-soft text-violet',   dot: 'bg-violet' },
@@ -13,6 +13,7 @@ const KINDS: Record<Kind, { label: string; chip: string; dot: string; adminOnly?
   followup: { label: 'CRM follow-ups',    chip: 'bg-success-soft text-success', dot: 'bg-success' },
   project:  { label: 'Project deadlines', chip: 'bg-warn-soft text-warn',       dot: 'bg-warn' },
   invoice:  { label: 'Invoices due',      chip: 'bg-danger-soft text-danger',   dot: 'bg-danger', adminOnly: true },
+  compliance: { label: 'Compliance deadlines', chip: 'bg-warn-soft text-warn', dot: 'bg-warn' },
   renewal:  { label: 'Vendor renewals',   chip: 'bg-raised text-soft',          dot: 'bg-muted', adminOnly: true },
   study:    { label: 'My study',          chip: 'bg-raised text-soft',          dot: 'bg-line-2' },
   holiday:  { label: 'Public holidays',   chip: 'bg-raised text-muted',         dot: 'bg-line-2' },
@@ -59,7 +60,8 @@ export default function Calendar() {
       isAdmin ? supabase.from('documents').select('id, number, due_date, client:clients(name)').eq('kind', 'invoice').eq('status', 'sent').gte('due_date', from).lte('due_date', to) : Promise.resolve({ data: [] }),
       isAdmin ? supabase.from('vendors').select('id, name, renewal_date').eq('status', 'active').gte('renewal_date', from).lte('renewal_date', to) : Promise.resolve({ data: [] }),
       supabase.from('study_reminders').select('id, title, remind_at').eq('user_id', me).eq('done', false).gte('remind_at', `${from}T00:00:00`).lte('remind_at', `${to}T23:59:59`),
-    ]).then(([ev, leave, tasks, deals, projects, invoices, vendors, study]) => {
+      supabase.from('regulatory_requirements').select('id,title,due_on,review_on,status,owner_id').not('status','in','(archived,not_applicable)').or(`and(due_on.gte.${from},due_on.lte.${to}),and(review_on.gte.${from},review_on.lte.${to})`),
+    ]).then(([ev, leave, tasks, deals, projects, invoices, vendors, study, compliance]) => {
       const out: Item[] = []
       for (const e of (ev.data ?? []) as CalEvent[])
         out.push({ key: `e${e.id}`, kind: 'event', day: dateKey(new Date(e.starts_at)), title: e.title, time: e.all_day ? undefined : time(e.starts_at), event: e })
@@ -77,6 +79,11 @@ export default function Calendar() {
         out.push({ key: `v${v.id}`, kind: 'renewal', day: v.renewal_date, title: `${v.name} renews`, link: '/app/vendors' })
       for (const s of (study.data ?? []) as { id: string; title: string; remind_at: string }[])
         out.push({ key: `s${s.id}`, kind: 'study', day: dateKey(new Date(s.remind_at)), title: s.title, time: time(s.remind_at), link: isAdmin ? '/app/study' : undefined })
+      for (const r of (compliance.data ?? []) as {id:string;title:string;due_on:string|null;review_on:string|null;status:string;owner_id:string|null}[]) {
+        if (onlyMine && r.owner_id !== me) continue
+        if (r.status !== 'verified' && r.due_on && r.due_on >= from && r.due_on <= to) out.push({key:`cd${r.id}`,kind:'compliance',day:r.due_on,title:`${r.title} due`,link:'/app/compliance'})
+        if (r.review_on && r.review_on >= from && r.review_on <= to) out.push({key:`cr${r.id}`,kind:'compliance',day:r.review_on,title:`${r.title} review`,link:'/app/compliance'})
+      }
       const years = new Set(days.map((d) => d.getFullYear()))
       for (const y of years) for (const [day, name] of Object.entries(saHolidays(y)))
         if (day >= from && day <= to) out.push({ key: `h${day}`, kind: 'holiday', day, title: name })
@@ -94,7 +101,7 @@ export default function Calendar() {
         for (const d of days) { const k = dateKey(d); if (k >= it.day && k <= it.endDay) add(k, it) }
       } else add(it.day, it)
     }
-    const order: Kind[] = ['holiday', 'leave', 'event', 'task', 'followup', 'project', 'invoice', 'renewal', 'study']
+    const order: Kind[] = ['holiday', 'leave', 'event', 'task', 'followup', 'project', 'invoice', 'renewal', 'study', 'compliance']
     for (const k in map) map[k].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (a.time ?? '').localeCompare(b.time ?? ''))
     return map
   }, [items, hidden, days])

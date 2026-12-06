@@ -22,6 +22,7 @@ import Vendors from './pages/admin/Vendors'
 import MyWork from './pages/admin/MyWork'
 import Tasks from './pages/admin/Tasks'
 import Knowledge from './pages/admin/Knowledge'
+import Compliance from './pages/admin/Compliance'
 import Announcements from './pages/admin/Announcements'
 import Calendar from './pages/admin/Calendar'
 import Websites from './pages/admin/Websites'
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="my-work" element={<MyWork />} />
             <Route path="tasks" element={<Tasks />} />
             <Route path="knowledge" element={<Knowledge />} />
+            <Route path="compliance" element={<Compliance />} />
             <Route path="announcements" element={<Announcements />} />
             <Route path="calendar" element={<Calendar />} />
             <Route path="websites" element={<Websites />} />

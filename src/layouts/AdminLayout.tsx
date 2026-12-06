@@ -34,6 +34,7 @@ const MAIN: Item[] = [
 const WORKSPACE: Item[] = [
   { to: '/app/announcements', label: 'Announcements', roles: ['admin', 'staff'] },
   { to: '/app/knowledge', label: 'Knowledge base', roles: ['admin', 'staff'] },
+  { to: '/app/compliance', label: 'Compliance', roles: ['admin', 'staff'] },
   { to: '/app/hr', label: 'HR & people', staffLabel: 'My HR', roles: ['admin', 'staff'] },
   { to: '/app/team', label: 'Team & settings', roles: ['admin'] },
   { to: '/app/activity', label: 'Activity log', roles: ['admin'] },
