@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
+import './Login.css'
 
 // Short, original lines that rotate on the left. Add your own here.
 const LINES = [
@@ -21,12 +22,14 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [line, setLine] = useState(0)
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   // Change the motivational line every 6 seconds
   useEffect(() => {
+    if (paused) return
     const t = setInterval(() => setLine((n) => (n + 1) % LINES.length), 6000)
     return () => clearInterval(t)
-  }, [])
+  }, [paused])
 
   if (!loading && session) return <Navigate to="/" replace />
 
@@ -57,54 +60,88 @@ export default function Login() {
   const current = LINES[line]
 
   return (
-    <div className="theme-dark flex min-h-screen flex-col md:flex-row">
-      {/* Left: animated panel */}
-      <section
-        aria-label="Welcome"
-        className="relative flex min-h-[300px] flex-col justify-between overflow-hidden p-8 md:min-h-screen md:w-[55%] md:p-14"
-        style={{ background: '#0B1530' }}
-      >
-        {/* Background photo (public/login-bg.webp) with a very slow zoom */}
-        <img
-          src="/login-bg.webp"
-          alt=""
-          aria-hidden="true"
-          className="slow-zoom pointer-events-none absolute inset-0 h-full w-full object-cover object-right"
-        />
-        {/* Darker on the left and bottom so the words stay easy to read */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ background: 'linear-gradient(90deg, rgba(8,14,30,0.78) 0%, rgba(8,14,30,0.45) 45%, rgba(8,14,30,0) 75%), linear-gradient(0deg, rgba(8,14,30,0.65) 0%, rgba(8,14,30,0) 40%)' }}
-        />
-
-        <div className="relative">
-          <img src="/logo-light.png" alt="Work Hub: Small steps. Real progress." className="h-14 w-auto md:h-16" />
-        </div>
-
-        <div className="relative max-w-[440px] py-8 md:py-0">
-          <p className="text-sm text-accent">{greeting}</p>
-          <div key={line} className="quote-in" aria-live="polite">
-            <p className="mt-4 text-[11px] font-semibold tracking-[0.2em] text-accent uppercase">{current.tag}</p>
-            <p className="mt-2 text-2xl leading-snug font-semibold md:text-4xl md:leading-tight">{current.text}</p>
+    <div className="theme-dark wh-login" data-paused={paused}>
+      <div className="wh-login-ambient" aria-hidden="true" />
+      <header className="wh-login-header">
+        <img src="/logo-light.png" alt="Work Hub — Small steps. Real progress." />
+        <span className="wh-login-edition">YOUR CONNECTED WORKSPACE</span>
+      </header>
+      <div className="wh-login-layout">
+        <section className="wh-login-story" aria-label="Welcome">
+          <div className="wh-login-intro">
+            <p className="wh-login-eyebrow"><span /> {greeting}</p>
+            <h2>Great work starts<br />with <em>one step.</em></h2>
+            <p>Bring every part of your working day together.</p>
           </div>
-          <div className="mt-6 flex gap-1.5" aria-hidden="true">
-            {LINES.map((_, i) => (
-              <span key={i} className={`h-1 rounded-full transition-all duration-500 ${i === line ? 'w-8 bg-accent' : 'w-3 bg-white/25'}`} />
-            ))}
+          <div className="wh-login-scene" aria-hidden="true">
+            <svg viewBox="0 0 680 360" className="wh-login-orbits">
+              <defs>
+                <radialGradient id="wh-sphere">
+                  <stop offset="0%" stopColor="#1b559a" stopOpacity=".8"/>
+                  <stop offset="62%" stopColor="#132743"/>
+                  <stop offset="100%" stopColor="#070e20"/>
+                </radialGradient>
+                <linearGradient id="wh-orbit" x1="0" y1="0" x2="1" y2="1">
+                  <stop stopColor="#75bcff" stopOpacity=".05"/>
+                  <stop offset=".48" stopColor="#71beff" stopOpacity=".9"/>
+                  <stop offset="1" stopColor="#caa66b" stopOpacity=".2"/>
+                </linearGradient>
+                <radialGradient id="wh-halo">
+                  <stop stopColor="#4497ff" stopOpacity=".27"/>
+                  <stop offset="1" stopColor="#4497ff" stopOpacity="0"/>
+                </radialGradient>
+              </defs>
+              <ellipse cx="340" cy="176" rx="240" ry="170" fill="url(#wh-halo)" />
+              <g fill="none" stroke="url(#wh-orbit)">
+                <ellipse cx="340" cy="176" rx="276" ry="94" transform="rotate(-18 340 176)" />
+                <ellipse cx="340" cy="176" rx="258" ry="110" transform="rotate(26 340 176)" />
+                <ellipse cx="340" cy="176" rx="215" ry="143" transform="rotate(-49 340 176)" opacity=".65"/>
+                <ellipse cx="340" cy="176" rx="202" ry="66" transform="rotate(10 340 176)" opacity=".45"/>
+                <ellipse cx="340" cy="176" rx="305" ry="130" transform="rotate(-8 340 176)" strokeDasharray="2 9" opacity=".35"/>
+              </g>
+              <g className="wh-login-traces" fill="none" stroke="#8ac8ff" strokeWidth="1.2" strokeLinecap="round">
+                <path d="M340 176 C270 100 190 90 104 75" />
+                <path d="M340 176 C405 70 490 65 573 60" />
+                <path d="M340 176 C450 150 530 210 610 240" />
+                <path d="M340 176 C280 245 200 280 94 282" />
+                <path d="M340 176 C340 240 378 289 427 311" />
+              </g>
+              <circle cx="340" cy="176" r="99" fill="url(#wh-sphere)" stroke="#6cbaff" strokeOpacity=".6"/>
+              <circle cx="340" cy="176" r="113" fill="none" stroke="#83caff" strokeOpacity=".18"/>
+              <circle cx="340" cy="176" r="120" fill="none" stroke="#83caff" strokeOpacity=".25" strokeDasharray="2 8"/>
+              <g className="wh-login-points" fill="#9cd5ff">
+                <circle cx="104" cy="75" r="3"/><circle cx="573" cy="60" r="3"/><circle cx="610" cy="240" r="3"/><circle cx="94" cy="282" r="3"/><circle cx="427" cy="311" r="3"/>
+                <circle cx="232" cy="51" r="2"/><circle cx="476" cy="155" r="2"/><circle cx="163" cy="186" r="2.4"/><circle cx="548" cy="288" r="2.4"/>
+              </g>
+              <image href="/logo-mark-light.png" x="294" y="132" width="92" height="88" />
+            </svg>
+            <span className="wh-login-node wh-node-projects"><b>01</b> Projects</span>
+            <span className="wh-login-node wh-node-clients"><b>02</b> Clients</span>
+            <span className="wh-login-node wh-node-finance"><b>03</b> Finance</span>
+            <span className="wh-login-node wh-node-support"><b>04</b> Support</span>
+            <span className="wh-login-node wh-node-team"><b>05</b> Team</span>
           </div>
-        </div>
-
-        <p className="relative hidden text-xs text-soft md:block">Tickets, projects, clients, finance and HR in one place.</p>
-      </section>
-
-      {/* Right: sign-in form */}
-      <main className="flex flex-1 items-center justify-center p-6 md:p-12">
-        <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-5">
-          <div>
-            <h1 className="text-2xl font-semibold">Sign in</h1>
-            <p className="mt-1 text-sm text-muted">Welcome back. Use the email you were invited with.</p>
+          <div className="wh-login-quote">
+            <div className="wh-quote-heading"><span>THE DAILY PERSPECTIVE</span><span>{String(line + 1).padStart(2, '0')} / {String(LINES.length).padStart(2, '0')}</span></div>
+            <div key={line} className="quote-in">
+              <p className="wh-quote-text">“{current.text}”</p>
+              <p className="wh-quote-tag">{current.tag}</p>
+            </div>
+            <div className="wh-quote-controls">
+              <div className="wh-quote-dots" aria-label="Choose a quote">
+                {LINES.map((item, i) => <button type="button" key={item.tag} aria-label={item.tag} aria-pressed={i === line} onClick={() => setLine(i)} />)}
+              </div>
+              <button type="button" className="wh-quote-pause" onClick={() => setPaused(!paused)}>{paused ? 'Play' : 'Pause'}</button>
+            </div>
           </div>
+        </section>
+        <main className="wh-login-main">
+          <form onSubmit={handleSubmit} className="wh-login-card">
+            <div className="wh-login-card-kicker"><span /> MEMBER ACCESS</div>
+            <div className="wh-login-card-heading">
+              <h1>Welcome back.</h1>
+              <p>Make today count. Sign in to your workspace.</p>
+            </div>
 
           {!supabaseConfigured && (
             <p className="rounded-xl bg-warn-soft p-3 text-xs text-warn">
@@ -112,25 +149,28 @@ export default function Login() {
             </p>
           )}
 
-          <label className="label">
+          <label className="label wh-login-label">
             Email
-            <input className="input h-12" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className="input wh-login-input" type="email" placeholder="you@example.com" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-          <label className="label">
+          <label className="label wh-login-label">
             <span className="flex items-center justify-between">
               Password
               <button type="button" onClick={handleForgot} className="cursor-pointer text-xs text-accent hover:underline">Forgot password?</button>
             </span>
-            <input className="input h-12" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input className="input wh-login-input" type="password" placeholder="Enter your password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
 
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           {notice && <p role="status" className="text-sm text-accent">{notice}</p>}
 
-          <button className="btn-primary h-12 text-base" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          <p className="text-center text-xs text-muted">Need access? Ask your Work Hub admin to invite you.</p>
-        </form>
-      </main>
+          <button className="btn-primary wh-login-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} {!busy && <span aria-hidden="true">→</span>}</button>
+            <p className="wh-login-invite">Need access? Ask your Work Hub admin to invite you.</p>
+          </form>
+          <p className="wh-login-footnote">One workspace. A world of possibilities.</p>
+        </main>
+      </div>
+      <footer className="wh-login-footer"><span>WORK HUB / SMALL STEPS. REAL PROGRESS.</span><span>BUILT FOR THE WAY YOU WORK.</span></footer>
     </div>
   )
 }
