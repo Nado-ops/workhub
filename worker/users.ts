@@ -6,6 +6,9 @@
 //
 // "Remove access" blocks the login instead of deleting it, so the person's history (tickets, leave,
 // timesheets, claims) stays intact. It can be undone with "Give access back".
+//
+// "Delete permanently" (only for people already removed) cannot be undone: their files are deleted here,
+// then the database function admin_delete_person() (migration 028) deletes their login and records.
 
 /**
  * Headers for calling Supabase with the server key.
@@ -64,6 +67,45 @@ export class UserAdmin {
   /** Block or unblock a login. ~100 years = until you unblock it. */
   setBlocked(userId: string, blocked: boolean) {
     return this.call(`/admin/users/${userId}`, { method: 'PUT', body: JSON.stringify({ ban_duration: blocked ? '876000h' : 'none' }) })
+  }
+
+  /**
+   * Delete every file in a person's own folders: receipts/<id>, hr-docs/<id>, study-files/<id>.
+   * Storage has no "delete folder", so we list the files (going into sub-folders) and delete them in batches.
+   */
+  async deletePersonFiles(userId: string) {
+    const key = this.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!key) throw new Error('Deleting people isn’t set up yet: add the SUPABASE_SERVICE_ROLE_KEY secret in Cloudflare.')
+    const storage = `${this.env.SUPABASE_URL}/storage/v1`
+    const headers = serviceHeaders(key)
+
+    // Files have an id; folders don't. Returns every file path under `prefix`.
+    const listAll = async (bucket: string, prefix: string): Promise<string[]> => {
+      const paths: string[] = []
+      for (let offset = 0; ; offset += 1000) {
+        const res = await fetch(`${storage}/object/list/${bucket}`, {
+          method: 'POST', headers, body: JSON.stringify({ prefix, limit: 1000, offset }),
+        })
+        if (!res.ok) throw new Error(`Couldn’t list files in ${bucket} (${res.status}).`)
+        const items = (await res.json()) as { name: string; id: string | null }[]
+        for (const item of items) {
+          const path = `${prefix}/${item.name}`
+          if (item.id) paths.push(path)
+          else paths.push(...(await listAll(bucket, path)))
+        }
+        if (items.length < 1000) return paths
+      }
+    }
+
+    for (const bucket of ['receipts', 'hr-docs', 'study-files']) {
+      const paths = await listAll(bucket, userId)
+      for (let i = 0; i < paths.length; i += 100) {
+        const res = await fetch(`${storage}/object/${bucket}`, {
+          method: 'DELETE', headers, body: JSON.stringify({ prefixes: paths.slice(i, i + 100) }),
+        })
+        if (!res.ok) throw new Error(`Couldn’t delete files in ${bucket} (${res.status}).`)
+      }
+    }
   }
 
   /** Email a "set your password" link (works for a waiting invite and for a forgotten password). */
