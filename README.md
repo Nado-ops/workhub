@@ -254,3 +254,49 @@ Each enquiry becomes a **Lead** (source: Website) with the person as a contact a
 same lead. Protection: each website has its own form key, only that website's domains are accepted, a hidden spam-trap
 field silently drops bots, and at most 30 leads per website per 10 minutes are accepted.
 WordPress / Divi forms can't post here directly yet — use the code above in a Code module, or ask for a plugin.
+
+## Brand library (brand guides and designs in SharePoint)
+
+**Brand library** in the menu keeps brand guides, logos and designs for your own companies and for every client.
+The files live in a SharePoint folder called **Work Hub - Brand library** (one sub-folder per brand). Work Hub lists them,
+uploads to them and gives out download links. **Admins** see every brand and can add brands, upload, add folders and
+delete (deleted files go to the SharePoint recycle bin for 93 days). A brand is **admin-only** until an admin ticks
+**Share with team** on it; then staff can see it, download, upload and add folders (not delete). Clients never see it.
+
+**How the SharePoint folder is made:** you don't make it yourself. You tell Work Hub which SharePoint site to use
+(step 3 below). The first time you add a brand, Work Hub creates the main folder **Work Hub - Brand library** in that
+site's Documents, and a sub-folder for each brand you add. Anything you put in those folders straight in SharePoint
+also shows in Work Hub.
+
+### One-time setup
+
+1. **Run the migration**: paste `supabase/migrations/029_brand_library.sql` into the Supabase SQL Editor and press Run.
+2. **Register an app in Microsoft Entra** (portal.azure.com or entra.microsoft.com, signed in as your Microsoft 365 admin):
+   1. *App registrations* → *New registration*. Name: `Work Hub`. Leave the rest as it is → *Register*.
+   2. Copy the **Application (client) ID** and the **Directory (tenant) ID** from the overview page.
+   3. *Certificates & secrets* → *New client secret* → choose 24 months → copy the **Value** straight away (it is shown once).
+   4. *API permissions* → *Add a permission* → *Microsoft Graph* → *Application permissions* → tick **Sites.Selected**
+      → *Add permissions* → **Grant admin consent**. (Sites.Selected means Work Hub can reach **only** the sites you
+      give it in the next step, not every SharePoint site in the company.)
+3. **Choose the SharePoint site and give Work Hub access to it (only that site)**:
+   1. Open the site you want (e.g. Marketing) and copy its address, like `https://yourcompany.sharepoint.com/sites/Marketing`.
+   2. Open **Graph Explorer** (https://developer.microsoft.com/graph/graph-explorer) and sign in as your Microsoft 365 admin.
+      On the *Modify permissions* tab, consent to **Sites.FullControl.All** (this is for you, just for this step).
+   3. Run `GET https://graph.microsoft.com/v1.0/sites/yourcompany.sharepoint.com:/sites/Marketing` and copy the `id` from the answer.
+   4. Run `POST https://graph.microsoft.com/v1.0/sites/<that id>/permissions` with this request body
+      (use your Application (client) ID from step 2):
+      ```json
+      {
+        "roles": ["write"],
+        "grantedToIdentities": [
+          { "application": { "id": "<Application (client) ID>", "displayName": "Work Hub" } }
+        ]
+      }
+      ```
+      A `201 Created` answer means Work Hub can now use that one site.
+4. **Add four secrets in Cloudflare** (workhub → Settings → Variables and Secrets, type **Secret**):
+   `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `SHAREPOINT_SITE_URL`.
+5. Open **Brand library** → **+ Add a brand**. The main folder and the brand's folder are created in SharePoint for you.
+
+Big files are fine: the browser uploads straight to SharePoint in 10 MB pieces, not through Work Hub's server.
+Remember to renew the client secret before it expires (the date is on the *Certificates & secrets* page).
