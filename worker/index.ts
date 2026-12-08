@@ -64,6 +64,7 @@ export default {
         case '/api/users/list': return json(await usersList(db, env))
         case '/api/users/invite': return json(await usersInvite(db, env, request, body))
         case '/api/users/access': return json(await usersAccess(db, env, String(body.user_id ?? ''), Boolean(body.blocked)))
+        case '/api/users/delete': return json(await usersDelete(db, env, String(body.user_id ?? '')))
         case '/api/users/link': return json(await usersLink(db, env, request, String(body.user_id ?? '')))
         default: throw new HttpError(404, 'Not found')
       }
@@ -547,6 +548,23 @@ async function usersAccess(db: Db, env: Env, userId: string, blocked: boolean) {
   if (userId === db.me.id) throw new HttpError(400, 'You can’t remove your own access.')
   await new UserAdmin(env).setBlocked(userId, blocked).catch((e) => { throw new HttpError(400, e instanceof Error ? e.message : 'Failed') })
   return { blocked }
+}
+
+/** Permanently delete someone who is already under "Removed people". Can't be undone. */
+async function usersDelete(db: Db, env: Env, userId: string) {
+  adminOnly(db)
+  if (!UUID.test(userId)) throw new HttpError(400, 'Who?')
+  if (userId === db.me.id) throw new HttpError(400, 'You can’t delete yourself.')
+  // Check first (the database checks again), so we never delete files of someone who still has access.
+  const [p] = await db.get<{ access_blocked_until: string | null }>(`profiles?id=eq.${userId}&select=access_blocked_until`)
+  if (!p) throw new HttpError(404, 'That person isn’t in Work Hub any more.')
+  if (!p.access_blocked_until || new Date(p.access_blocked_until) <= new Date()) {
+    throw new HttpError(400, 'Remove their access first. Only people under "Removed people" can be deleted.')
+  }
+  await new UserAdmin(env).deletePersonFiles(userId).catch((e) => { throw new HttpError(400, e instanceof Error ? e.message : 'Failed') })
+  // Runs as the admin (their own login), inside the database, all or nothing.
+  await db.rpc('admin_delete_person', { p_user: userId })
+  return { deleted: true }
 }
 
 async function usersLink(db: Db, env: Env, request: Request, userId: string) {

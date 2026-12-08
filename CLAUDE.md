@@ -89,6 +89,10 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   using the Cloudflare secret `SUPABASE_SERVICE_ROLE_KEY` — only after checking the caller is an admin with their own
   JWT. The browser never gets that key. "Remove access" = ban (history kept), not delete. Blocked people (`profiles.access_blocked_until`,
   migration 020) show under "Removed people" on the Team page and are left out of "assign to" lists.
+  "Delete permanently" (Removed people only, admin types DELETE): `/api/users/delete` removes their files in
+  receipts/hr-docs/study-files `<id>/`, then `admin_delete_person()` (migration 028) deletes the login (cascades
+  their own records; shared work is unlinked via `on delete set null`) and clears them from audit_log and email_log.
+  Nadeem asked for this on purpose — it is the ONLY place a person is hard-deleted.
 - Website leads (migration 014): `lead_sources` (domains + public form_key, admin-managed in CRM pipeline → Website forms,
   `src/components/LeadForms.tsx`), `deals.lead_source_id`. Public endpoint `/api/leads?key=` (`worker/leads.ts`, no login):
   checks Origin against the key's domains (CORS only for those), honeypot field `website`, then calls `intake_lead()`
