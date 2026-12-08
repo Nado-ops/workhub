@@ -114,7 +114,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=â€
 - Brand library (migration 029, `/app/brand`): admin-only; a brand is visible to staff only when `team_access` is on
   (staff: view/download/upload/new folder, no delete or new brand). Clients never see it. `brand_folders` rows (client_id null =
   our own company, else just for sorting) point at SharePoint folders. Files ONLY in SharePoint via Microsoft Graph app-only (`worker/brand.ts`,
-  secrets `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `SHAREPOINT_SITE_URL`). Worker reads the brand row with the
+  secrets `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `SHAREPOINT_SITE_URL`; Graph permission Sites.Selected with
+  `write` granted on that one site only â€” never ask for Sites.ReadWrite.All). Worker reads the brand row with the
   user's JWT first (RLS decides), paths go through `safePath` (no `..`). Uploads: `/api/brand/upload` returns a Graph
   upload session URL and the browser PUTs 10 MB chunks to it. Page: `src/pages/BrandLibrary.tsx` (prop `team`).
 - Not built yet: study reminder emails, direct WordPress publishing (WordPress sites use requests).
