@@ -14,8 +14,9 @@ import { applyEdits, autoMark, scanFields, KEY_PATTERN, type Edit, type FieldTyp
 import { Pages, cfHash, contentType, isServerCode, SPECIAL_FILES, toBase64 } from './pages'
 import { UserAdmin } from './users'
 import { handleLeads } from './leads'
+import { SharePoint, type BrandEnv } from './brand'
 
-export interface Env {
+export interface Env extends BrandEnv {
   ASSETS: Fetcher
   SUPABASE_URL: string
   SUPABASE_ANON_KEY: string
@@ -65,6 +66,14 @@ export default {
         case '/api/users/invite': return json(await usersInvite(db, env, request, body))
         case '/api/users/access': return json(await usersAccess(db, env, String(body.user_id ?? ''), Boolean(body.blocked)))
         case '/api/users/delete': return json(await usersDelete(db, env, String(body.user_id ?? '')))
+        // Brand library (SharePoint) — team manages, clients view their own
+        case '/api/brand/status': return json({ ready: new SharePoint(env).ready, team: db.isStaff })
+        case '/api/brand/create': return json(await brandCreate(db, env, body))
+        case '/api/brand/list': return json(await brandList(db, env, body))
+        case '/api/brand/download': return json(await brandDownload(db, env, body))
+        case '/api/brand/upload': return json(await brandUpload(db, env, body))
+        case '/api/brand/folder': return json(await brandNewFolder(db, env, body))
+        case '/api/brand/delete': return json(await brandDelete(db, env, body))
         case '/api/users/link': return json(await usersLink(db, env, request, String(body.user_id ?? '')))
         default: throw new HttpError(404, 'Not found')
       }
@@ -565,6 +574,68 @@ async function usersDelete(db: Db, env: Env, userId: string) {
   // Runs as the admin (their own login), inside the database, all or nothing.
   await db.rpc('admin_delete_person', { p_user: userId })
   return { deleted: true }
+}
+
+// ---------------------------------------------------------------------------
+// Brand library (worker/brand.ts, migration 029)
+// ---------------------------------------------------------------------------
+
+/** Read the brand with the person's own login: the database rules decide whether they may see it. */
+async function brandFolder(db: Db, body: Record<string, unknown>) {
+  const id = String(body.brand_id ?? '')
+  if (!UUID.test(id)) throw new HttpError(400, 'Which brand?')
+  const [b] = await db.get<{ id: string; drive_item_id: string }>(`brand_folders?id=eq.${id}&select=id,drive_item_id`)
+  if (!b) throw new HttpError(404, 'That brand isn’t in Work Hub, or it isn’t yours.')
+  return b
+}
+
+function teamOnly(db: Db) {
+  if (!db.isStaff) throw new HttpError(403, 'Only the team can change brand files.')
+}
+
+/** Wrap SharePoint errors so the person sees the real reason. */
+const sp = <T>(work: Promise<T>) => work.catch((e) => { throw new HttpError(400, e instanceof Error ? e.message : 'SharePoint failed') })
+
+async function brandCreate(db: Db, env: Env, body: Record<string, unknown>) {
+  teamOnly(db)
+  const name = String(body.name ?? '').trim()
+  if (!name) throw new HttpError(400, 'Please give the brand a name.')
+  const clientId = body.client_id ? String(body.client_id) : null
+  if (clientId && !UUID.test(clientId)) throw new HttpError(400, 'Which client?')
+  const folder = await sp(new SharePoint(env).createBrandFolder(name))
+  const id = crypto.randomUUID()
+  await db.post('brand_folders', { id, name, client_id: clientId, drive_item_id: folder.id, web_url: folder.webUrl })
+  return { id }
+}
+
+async function brandList(db: Db, env: Env, body: Record<string, unknown>) {
+  const b = await brandFolder(db, body)
+  return { items: await sp(new SharePoint(env).list(b.drive_item_id, String(body.path ?? ''), db.isStaff)) }
+}
+
+async function brandDownload(db: Db, env: Env, body: Record<string, unknown>) {
+  const b = await brandFolder(db, body)
+  return { url: await sp(new SharePoint(env).downloadUrl(b.drive_item_id, String(body.path ?? ''))) }
+}
+
+async function brandUpload(db: Db, env: Env, body: Record<string, unknown>) {
+  teamOnly(db)
+  const b = await brandFolder(db, body)
+  return { upload_url: await sp(new SharePoint(env).startUpload(b.drive_item_id, String(body.path ?? ''), String(body.name ?? ''))) }
+}
+
+async function brandNewFolder(db: Db, env: Env, body: Record<string, unknown>) {
+  teamOnly(db)
+  const b = await brandFolder(db, body)
+  await sp(new SharePoint(env).newFolder(b.drive_item_id, String(body.path ?? ''), String(body.name ?? '')))
+  return { ok: true }
+}
+
+async function brandDelete(db: Db, env: Env, body: Record<string, unknown>) {
+  teamOnly(db)
+  const b = await brandFolder(db, body)
+  await sp(new SharePoint(env).remove(b.drive_item_id, String(body.path ?? '')))
+  return { ok: true }
 }
 
 async function usersLink(db: Db, env: Env, request: Request, userId: string) {

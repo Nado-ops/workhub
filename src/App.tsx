@@ -32,6 +32,7 @@ import PrintDocument from './pages/PrintDocument'
 import MonthlyReport from './pages/MonthlyReport'
 import WorkReport from './pages/WorkReport'
 import Logins from './pages/admin/Logins'
+import BrandLibrary from './pages/BrandLibrary'
 import ClientDashboard from './pages/client/ClientDashboard'
 import MyTickets from './pages/client/MyTickets'
 import ClientTicket from './pages/client/ClientTicket'
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="calendar" element={<Calendar />} />
             <Route path="websites" element={<Websites />} />
             <Route path="logins" element={<Logins />} />
+            <Route path="brand" element={<BrandLibrary team />} />
             <Route path="activity" element={<RequireRole roles={['admin']}><ActivityLog /></RequireRole>} />
             <Route path="tickets" element={<Tickets />} />
             <Route path="tickets/:id" element={<TicketDetail />} />
@@ -95,6 +97,7 @@ export default function App() {
             <Route path="projects" element={<ClientProjects />} />
             <Route path="invoices" element={<ClientInvoices />} />
             <Route path="website" element={<MyWebsite />} />
+            <Route path="brand" element={<BrandLibrary team={false} />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

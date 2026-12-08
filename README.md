@@ -254,3 +254,29 @@ Each enquiry becomes a **Lead** (source: Website) with the person as a contact a
 same lead. Protection: each website has its own form key, only that website's domains are accepted, a hidden spam-trap
 field silently drops bots, and at most 30 leads per website per 10 minutes are accepted.
 WordPress / Divi forms can't post here directly yet — use the code above in a Code module, or ask for a plugin.
+
+## Brand library (brand guides and designs in SharePoint)
+
+**Brand library** in the menu keeps brand guides, logos and designs for your own companies and for every client.
+The files live in a SharePoint folder called **Work Hub - Brand library** (one sub-folder per brand). Work Hub lists them,
+uploads to them and gives out download links. The team sees every brand and can upload, add folders and delete
+(deleted files go to the SharePoint recycle bin for 93 days). A client sees only their own brand under **My brand** in
+the portal, and can only download.
+
+### One-time setup
+
+1. **Run the migration**: paste `supabase/migrations/029_brand_library.sql` into the Supabase SQL Editor and press Run.
+2. **Register an app in Microsoft Entra** (portal.azure.com or entra.microsoft.com, signed in as your Microsoft 365 admin):
+   1. *App registrations* → *New registration*. Name: `Work Hub`. Leave the rest as it is → *Register*.
+   2. Copy the **Application (client) ID** and the **Directory (tenant) ID** from the overview page.
+   3. *Certificates & secrets* → *New client secret* → choose 24 months → copy the **Value** straight away (it is shown once).
+   4. *API permissions* → *Add a permission* → *Microsoft Graph* → *Application permissions* → tick **Sites.ReadWrite.All**
+      → *Add permissions* → **Grant admin consent**.
+3. **Choose the SharePoint site**: open the site you want (e.g. Marketing) and copy its address, like
+   `https://yourcompany.sharepoint.com/sites/Marketing`.
+4. **Add four secrets in Cloudflare** (workhub → Settings → Variables and Secrets, type **Secret**):
+   `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `SHAREPOINT_SITE_URL`.
+5. Open **Brand library** → **+ Add a brand**. The main folder and the brand's folder are created in SharePoint for you.
+
+Big files are fine: the browser uploads straight to SharePoint in 10 MB pieces, not through Work Hub's server.
+Remember to renew the client secret before it expires (the date is on the *Certificates & secrets* page).
