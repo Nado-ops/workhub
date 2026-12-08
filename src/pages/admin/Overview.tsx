@@ -119,10 +119,10 @@ export default function Overview() {
     <div className="flex flex-col gap-4">
       <div className="pt-2">
         <p className="text-sm text-muted">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1 className="mt-1 text-3xl font-semibold">{greeting}{first ? `, ${first}` : ''}</h1>
+        <h1 className="mt-1 text-2xl font-semibold md:text-3xl">{greeting}{first ? `, ${first}` : ''}</h1>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]">
         {kpis.map((k) => (
           <Link key={k.label} to={k.to} className={`card p-4 no-underline text-text ${k.risk ? 'border-danger/30' : ''}`}>
             <p className="text-sm text-muted">{k.label}</p>
