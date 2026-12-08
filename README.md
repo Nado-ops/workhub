@@ -259,9 +259,14 @@ WordPress / Divi forms can't post here directly yet — use the code above in a 
 
 **Brand library** in the menu keeps brand guides, logos and designs for your own companies and for every client.
 The files live in a SharePoint folder called **Work Hub - Brand library** (one sub-folder per brand). Work Hub lists them,
-uploads to them and gives out download links. The team sees every brand and can upload, add folders and delete
-(deleted files go to the SharePoint recycle bin for 93 days). A client sees only their own brand under **My brand** in
-the portal, and can only download.
+uploads to them and gives out download links. **Admins** see every brand and can add brands, upload, add folders and
+delete (deleted files go to the SharePoint recycle bin for 93 days). A brand is **admin-only** until an admin ticks
+**Share with team** on it; then staff can see it, download, upload and add folders (not delete). Clients never see it.
+
+**How the SharePoint folder is made:** you don't make it yourself. You tell Work Hub which SharePoint site to use
+(step 3 below). The first time you add a brand, Work Hub creates the main folder **Work Hub - Brand library** in that
+site's Documents, and a sub-folder for each brand you add. Anything you put in those folders straight in SharePoint
+also shows in Work Hub.
 
 ### One-time setup
 

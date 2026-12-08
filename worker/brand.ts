@@ -9,8 +9,8 @@
 //   SHAREPOINT_SITE_URL                            — e.g. https://yourcompany.sharepoint.com/sites/Marketing
 //
 // Security: before touching SharePoint we read the brand row WITH THE PERSON'S OWN LOGIN, so the normal
-// database rules decide who may see it (team: every brand; a client: only their own). Clients can only
-// list and download. Paths inside a brand folder are checked so nobody can step outside it ("..").
+// database rules decide who may see it (admins: every brand; staff: only brands shared with the team;
+// clients: none). Paths inside a brand folder are checked so nobody can step outside it ("..").
 
 export interface BrandEnv {
   MS_TENANT_ID?: string
@@ -26,7 +26,7 @@ export interface BrandItem {
   size: number
   modified: string
   type: string | null
-  web_url: string | null // team only: "Open in SharePoint"
+  web_url: string | null // "Open in SharePoint" link
 }
 
 const ROOT_FOLDER = 'Work Hub - Brand library'
@@ -138,7 +138,7 @@ export class SharePoint {
     })
   }
 
-  async list(folderId: string, path: string, team: boolean): Promise<BrandItem[]> {
+  async list(folderId: string, path: string): Promise<BrandItem[]> {
     const out = await this.call<{ value: { name: string; size?: number; lastModifiedDateTime: string; webUrl: string; folder?: unknown; file?: { mimeType?: string } }[] }>(
       `${await this.at(folderId, path)}/children?$top=500&$select=name,size,lastModifiedDateTime,webUrl,folder,file`,
     )
@@ -149,7 +149,7 @@ export class SharePoint {
         size: i.size ?? 0,
         modified: i.lastModifiedDateTime,
         type: i.file?.mimeType ?? null,
-        web_url: team ? i.webUrl : null,
+        web_url: i.webUrl,
       }))
       .sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name))
   }

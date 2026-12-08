@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { serverApi } from '../lib/api'
 import { timeAgo } from '../lib/format'
+import { useAuth } from '../auth/AuthProvider'
 
 // Brand library (migration 029 + worker/brand.ts): brand guides and designs per brand.
 // The files live in SharePoint; Work Hub lists them, uploads to them and hands out download links.
-// The team sees every brand and can change files. A client sees only their own brand, read-only.
+// Admins see every brand and decide, per brand, whether the team can see it ("Share with team").
+// Staff see only shared brands: they can browse, download, upload and add folders, but not delete.
+// Clients never see the library.
 
-interface Brand { id: string; name: string; client_id: string | null; web_url: string | null; client: { name: string } | null }
+interface Brand { id: string; name: string; client_id: string | null; team_access: boolean; web_url: string | null; client: { name: string } | null }
 interface Item { name: string; folder: boolean; size: number; modified: string; type: string | null; web_url: string | null }
 
 // SharePoint wants upload pieces in multiples of 320 KB; 10 MB = 32 × 320 KB.
@@ -31,7 +34,9 @@ async function uploadToSharePoint(uploadUrl: string, file: File, onProgress: (pc
   }
 }
 
-export default function BrandLibrary({ team }: { team: boolean }) {
+export default function BrandLibrary() {
+  const { profile } = useAuth()
+  const admin = profile?.role === 'admin'
   const [brands, setBrands] = useState<Brand[]>([])
   const [ready, setReady] = useState<boolean | null>(null)
   const [pick, setPick] = useState<string | null>(null)
@@ -39,7 +44,7 @@ export default function BrandLibrary({ team }: { team: boolean }) {
   const [error, setError] = useState<string | null>(null)
 
   async function load() {
-    const { data, error } = await supabase.from('brand_folders').select('id, name, client_id, web_url, client:clients(name)').order('name')
+    const { data, error } = await supabase.from('brand_folders').select('id, name, client_id, team_access, web_url, client:clients(name)').order('name')
     if (error) setError(error.message)
     const list = (data as unknown as Brand[] | null) ?? []
     setBrands(list)
@@ -58,15 +63,16 @@ export default function BrandLibrary({ team }: { team: boolean }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <div>
-          <h1 className="text-2xl font-semibold">{team ? 'Brand library' : 'My brand'}</h1>
+          <h1 className="text-2xl font-semibold">Brand library</h1>
           <p className="mt-1 text-sm text-muted">
-            {team ? 'Brand guides and designs for our own companies and every client. The files are kept in SharePoint.' : 'Your brand guide, logos and designs, ready to download.'}
+            Brand guides and designs for our own companies and our clients. The files are kept in SharePoint.
+            {!admin && ' You see the brands an admin has shared with the team.'}
           </p>
         </div>
-        {team && <button className="btn-primary" disabled={!ready} onClick={() => setAdding(true)}>+ Add a brand</button>}
+        {admin && <button className="btn-primary" disabled={!ready} onClick={() => setAdding(true)}>+ Add a brand</button>}
       </div>
 
-      {team && ready === false && (
+      {admin && ready === false && (
         <div className="card border-warn/30 bg-warn-soft p-4 text-sm">
           <p className="font-semibold text-warn">SharePoint isn’t connected yet</p>
           <p className="mt-1 text-soft">Add the Microsoft secrets in Cloudflare (README → Brand library). Until then nothing can be uploaded or opened here.</p>
@@ -76,24 +82,22 @@ export default function BrandLibrary({ team }: { team: boolean }) {
       {adding && <AddBrand onDone={(id) => { setAdding(false); if (id) { setPick(id) } load() }} />}
 
       <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        {(team || brands.length > 1) && (
-          <aside className="card flex w-full flex-col gap-3 p-4 md:w-72">
-            {team && <BrandGroup title="Our companies" brands={own} pick={pick} onPick={setPick} empty="None yet." />}
-            <BrandGroup title={team ? 'Clients' : 'Brands'} brands={clientBrands} pick={pick} onPick={setPick} empty={team ? 'No client brands yet.' : 'Nothing here yet.'} showClient={team} />
-          </aside>
-        )}
+        <aside className="card flex w-full flex-col gap-3 p-4 md:w-72">
+          <BrandGroup title="Our companies" brands={own} pick={pick} onPick={setPick} empty="None yet." showShared={admin} />
+          <BrandGroup title="Clients" brands={clientBrands} pick={pick} onPick={setPick} empty="No client brands yet." showShared={admin} />
+        </aside>
         <div className="min-w-0 flex-1">
           {current
-            ? <Files key={current.id} brand={current} team={team} />
-            : <div className="card p-6 text-sm text-muted">{team ? 'Add your first brand to start the library.' : 'Your brand files will show here once our team adds them.'}</div>}
+            ? <Files key={current.id} brand={current} admin={admin} onChanged={load} />
+            : <div className="card p-6 text-sm text-muted">{admin ? 'Add your first brand to start the library.' : 'No brands have been shared with the team yet.'}</div>}
         </div>
       </div>
     </div>
   )
 }
 
-function BrandGroup({ title, brands, pick, onPick, empty, showClient }: {
-  title: string; brands: Brand[]; pick: string | null; onPick: (id: string) => void; empty: string; showClient?: boolean
+function BrandGroup({ title, brands, pick, onPick, empty, showShared }: {
+  title: string; brands: Brand[]; pick: string | null; onPick: (id: string) => void; empty: string; showShared: boolean
 }) {
   return (
     <div>
@@ -104,7 +108,8 @@ function BrandGroup({ title, brands, pick, onPick, empty, showClient }: {
             <button onClick={() => onPick(b.id)} aria-current={pick === b.id}
               className={`w-full cursor-pointer rounded-lg px-2.5 py-2 text-left text-sm ${pick === b.id ? 'bg-hover font-semibold' : 'hover:bg-hover'}`}>
               {b.name}
-              {showClient && b.client && b.client.name !== b.name && <span className="block text-xs font-normal text-muted">{b.client.name}</span>}
+              {b.client && b.client.name !== b.name && <span className="block text-xs font-normal text-muted">{b.client.name}</span>}
+              {showShared && b.team_access && <span className="block text-xs font-normal text-muted">Shared with team</span>}
             </button>
           </li>
         ))}
@@ -114,7 +119,7 @@ function BrandGroup({ title, brands, pick, onPick, empty, showClient }: {
   )
 }
 
-/** Team: add a brand (makes its folder in SharePoint). */
+/** Admin: add a brand (makes its folder in SharePoint). */
 function AddBrand({ onDone }: { onDone: (id: string | null) => void }) {
   const [clients, setClients] = useState<{ id: string; name: string }[]>([])
   const [name, setName] = useState('')
@@ -144,14 +149,14 @@ function AddBrand({ onDone }: { onDone: (id: string | null) => void }) {
       </label>
       <button className="btn-primary" disabled={busy}>{busy ? 'Adding…' : 'Add brand'}</button>
       <button type="button" className="btn-ghost" onClick={() => onDone(null)}>Cancel</button>
-      <p className="basis-full text-xs text-muted">A folder with this name is made in SharePoint. A client’s brand also shows in that client’s portal (view and download only).</p>
+      <p className="basis-full text-xs text-muted">A folder with this name is made in SharePoint. Only admins see it until you switch on “Share with team”.</p>
       {error && <p className="basis-full text-sm text-danger">{error}</p>}
     </form>
   )
 }
 
 /** The files of one brand, with sub-folders, upload and download. */
-function Files({ brand, team }: { brand: Brand; team: boolean }) {
+function Files({ brand, admin, onChanged }: { brand: Brand; admin: boolean; onChanged: () => void }) {
   const [path, setPath] = useState<string[]>([])
   const [items, setItems] = useState<Item[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -212,6 +217,13 @@ function Files({ brand, team }: { brand: Brand; team: boolean }) {
     window.confirm(`Delete “${i.name}”${i.folder ? ' and everything in it' : ''}? It goes to the SharePoint recycle bin, where it can be restored for 93 days.`) &&
     act(() => serverApi('brand/delete', { brand_id: brand.id, path: at(i.name) }), `“${i.name}” moved to the SharePoint recycle bin.`)
 
+  async function share(on: boolean) {
+    setError(null); setNote(null)
+    const { error } = await supabase.from('brand_folders').update({ team_access: on }).eq('id', brand.id)
+    if (error) setError(error.message)
+    else { setNote(on ? 'The team can now see this brand.' : 'Only admins can see this brand now.'); onChanged() }
+  }
+
   const crumbs = useMemo(() => [brand.name, ...path], [brand.name, path])
 
   return (
@@ -227,8 +239,14 @@ function Files({ brand, team }: { brand: Brand; team: boolean }) {
             </span>
           ))}
         </nav>
-        {team && (
-          <div className="flex flex-wrap gap-2">
+        {(
+          <div className="flex flex-wrap items-center gap-2">
+            {admin && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-accent" checked={brand.team_access} onChange={(e) => share(e.target.checked)} />
+                Share with team
+              </label>
+            )}
             <input ref={fileInput} type="file" multiple className="sr-only" id={`brand-upload-${brand.id}`} onChange={(e) => upload(e.target.files)} />
             <label htmlFor={`brand-upload-${brand.id}`} className={`btn-primary h-9 cursor-pointer ${progress ? 'pointer-events-none opacity-60' : ''}`}>Upload files</label>
             <button className="btn-ghost h-9" onClick={newFolder}>New folder</button>
@@ -243,7 +261,7 @@ function Files({ brand, team }: { brand: Brand; team: boolean }) {
 
       <ul className="mt-4 divide-y divide-line border-t border-line">
         {items === null && <li className="py-3 text-sm text-muted">Loading…</li>}
-        {items?.length === 0 && !error && <li className="py-3 text-sm text-muted">{team ? 'Empty. Upload the brand guide, logos and designs.' : 'Nothing here yet.'}</li>}
+        {items?.length === 0 && !error && <li className="py-3 text-sm text-muted">Empty. Upload the brand guide, logos and designs.</li>}
         {items?.map((i) => (
           <li key={i.name} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <button className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => (i.folder ? setPath([...path, i.name]) : download(i.name))}>
@@ -252,8 +270,8 @@ function Files({ brand, team }: { brand: Brand; team: boolean }) {
             </button>
             <div className="flex flex-wrap gap-2">
               {!i.folder && <button className="btn-ghost h-8 px-3 text-xs" onClick={() => download(i.name)}>Download</button>}
-              {team && i.web_url && <a className="btn-ghost h-8 px-3 text-xs" href={i.web_url} target="_blank" rel="noreferrer">Open in SharePoint</a>}
-              {team && <button className="btn-ghost h-8 px-3 text-xs text-danger" onClick={() => remove(i)}>Delete</button>}
+              {i.web_url && <a className="btn-ghost h-8 px-3 text-xs" href={i.web_url} target="_blank" rel="noreferrer">Open in SharePoint</a>}
+              {admin && <button className="btn-ghost h-8 px-3 text-xs text-danger" onClick={() => remove(i)}>Delete</button>}
             </div>
           </li>
         ))}

@@ -9,7 +9,6 @@ const LINKS = [
   { to: '/portal/tickets', label: 'My tickets' },
   { to: '/portal/projects', label: 'My projects' },
   { to: '/portal/website', label: 'My website' },
-  { to: '/portal/brand', label: 'My brand' },
   { to: '/portal/invoices', label: 'Quotes & invoices' },
   { to: '/portal/report', label: 'Monthly report' },
   { to: '/portal/work-report', label: 'Work done' },

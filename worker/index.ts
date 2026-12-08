@@ -66,8 +66,8 @@ export default {
         case '/api/users/invite': return json(await usersInvite(db, env, request, body))
         case '/api/users/access': return json(await usersAccess(db, env, String(body.user_id ?? ''), Boolean(body.blocked)))
         case '/api/users/delete': return json(await usersDelete(db, env, String(body.user_id ?? '')))
-        // Brand library (SharePoint) — team manages, clients view their own
-        case '/api/brand/status': return json({ ready: new SharePoint(env).ready, team: db.isStaff })
+        // Brand library (SharePoint) — admins, plus staff for brands shared with the team
+        case '/api/brand/status': return json({ ready: new SharePoint(env).ready, admin: db.isAdmin })
         case '/api/brand/create': return json(await brandCreate(db, env, body))
         case '/api/brand/list': return json(await brandList(db, env, body))
         case '/api/brand/download': return json(await brandDownload(db, env, body))
@@ -589,15 +589,20 @@ async function brandFolder(db: Db, body: Record<string, unknown>) {
   return b
 }
 
+// Admins: everything. Staff: only brands shared with the team (the database rules hide the rest),
+// and they can't add brands or delete files. Clients: nothing.
 function teamOnly(db: Db) {
-  if (!db.isStaff) throw new HttpError(403, 'Only the team can change brand files.')
+  if (!db.isStaff) throw new HttpError(403, 'The brand library is for the team only.')
+}
+function adminOnlyBrand(db: Db) {
+  if (!db.isAdmin) throw new HttpError(403, 'Only admins can do that in the brand library.')
 }
 
 /** Wrap SharePoint errors so the person sees the real reason. */
 const sp = <T>(work: Promise<T>) => work.catch((e) => { throw new HttpError(400, e instanceof Error ? e.message : 'SharePoint failed') })
 
 async function brandCreate(db: Db, env: Env, body: Record<string, unknown>) {
-  teamOnly(db)
+  adminOnlyBrand(db)
   const name = String(body.name ?? '').trim()
   if (!name) throw new HttpError(400, 'Please give the brand a name.')
   const clientId = body.client_id ? String(body.client_id) : null
@@ -609,11 +614,13 @@ async function brandCreate(db: Db, env: Env, body: Record<string, unknown>) {
 }
 
 async function brandList(db: Db, env: Env, body: Record<string, unknown>) {
+  teamOnly(db)
   const b = await brandFolder(db, body)
-  return { items: await sp(new SharePoint(env).list(b.drive_item_id, String(body.path ?? ''), db.isStaff)) }
+  return { items: await sp(new SharePoint(env).list(b.drive_item_id, String(body.path ?? ''))) }
 }
 
 async function brandDownload(db: Db, env: Env, body: Record<string, unknown>) {
+  teamOnly(db)
   const b = await brandFolder(db, body)
   return { url: await sp(new SharePoint(env).downloadUrl(b.drive_item_id, String(body.path ?? ''))) }
 }
@@ -632,7 +639,7 @@ async function brandNewFolder(db: Db, env: Env, body: Record<string, unknown>) {
 }
 
 async function brandDelete(db: Db, env: Env, body: Record<string, unknown>) {
-  teamOnly(db)
+  adminOnlyBrand(db)
   const b = await brandFolder(db, body)
   await sp(new SharePoint(env).remove(b.drive_item_id, String(body.path ?? '')))
   return { ok: true }
