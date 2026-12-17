@@ -148,6 +148,12 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   `credential_reveal`, `credential_save` check `sees_*` then call the `*_unchecked` originals (execute revoked).
   `can_see_ticket` checks it too. Admin-only `private_client_summary()` feeds the "Hidden from staff" counts.
   New table linked to a client? Add a "private clients: lock" policy for it in the same migration.
+- "View as" (migration 029, `src/components/ViewAsPicker.tsx` under the admin's name in the menu): an admin picks staff,
+  staff + a custom role, or a client company for up to 60 min (`set_view_as()`; null stops). `profiles.preview_*` columns
+  (plain ids, no FKs on purpose — a second profiles→roles/clients link would make existing embeds ambiguous).
+  `is_admin/is_staff/my_client_id/can` answer as the viewed person via `active_preview()`, so every RLS rule applies.
+  App: AuthProvider calls `my_view_as()` and swaps profile.role/client_id/custom_role, adds `profile.view_as`, shows
+  `ViewAsBanner` ("Back to admin") and reloads when it expires. Worker `Db.forRequest` does the same swap.
 - Tools (`/app/tools`, team only, `src/pages/admin/Tools.tsx`): a list of small utilities; add a tool = page under
   `src/pages/admin/tools/` + route in App.tsx + one entry in `TOOLS`. First tool: IVR voice prompts
   (`/app/tools/ivr-prompts`, `src/lib/tts.ts`) — Piper text-to-speech in the browser (onnxruntime-web + piper_phonemize from

@@ -114,6 +114,19 @@ class Db {
     const [me] = await db.get<Me>(`profiles?id=eq.${user.id}&select=id,role,client_id,full_name,custom_role:roles(permissions)`)
     if (!me) throw new HttpError(403, 'No Work Hub profile for this login.')
     db.me = me
+    // An admin using "View as" (migration 029) gets the powers of the person they're viewing as,
+    // the same as the database gives them, so admin-only actions are refused here too.
+    if (me.role === 'admin') {
+      const [view] = await db.get<{ role: 'staff' | 'client'; permissions: string[]; client_id: string | null }>('rpc/my_view_as')
+      if (view) {
+        db.me = {
+          ...me,
+          role: view.role,
+          client_id: view.role === 'client' ? view.client_id : null,
+          custom_role: view.role === 'staff' ? { permissions: view.permissions ?? [] } : null,
+        }
+      }
+    }
     return db
   }
 

@@ -17,7 +17,11 @@
 --   Functions that run with full rights (security definer) skip RLS, so the ones staff can call
 --   are checked one by one at the bottom.
 --
--- Safe to run: it only adds a column, helper functions and extra locks. No data is changed or deleted.
+--   • "View as" for admins (section 6): pick staff, a staff member with a custom role (Finance, HR…),
+--     or a client company. For up to an hour the database treats you exactly like that person,
+--     so you see Work Hub the way they do. It switches itself off.
+--
+-- Safe to run: it only adds columns, helper functions and extra locks. No data is changed or deleted.
 -- Paste the whole file into Supabase > SQL Editor and click Run, once.
 
 
@@ -412,3 +416,131 @@ end;
 $$;
 revoke all on function public.private_client_summary(uuid) from public, anon;
 grant execute on function public.private_client_summary(uuid) to authenticated;
+
+
+-- =====================================================================
+-- 6. "View as": an admin can ask the database to treat them as someone else for a while:
+--    plain staff, staff with a custom role, or a portal user of one client company.
+--    is_admin(), is_staff(), my_client_id() and can() (used by every rule) then answer as that
+--    person would, so the admin sees exactly what they see. It ends by itself at preview_until.
+--    Only the admin's own login is affected. Anything changed while viewing is a real change.
+-- =====================================================================
+
+alter table public.profiles add column if not exists preview_until     timestamptz;
+alter table public.profiles add column if not exists preview_role      public.app_role;
+-- Plain ids on purpose, not foreign keys: a second link from profiles to roles/clients would make the
+-- app's existing lookups (profiles → roles, profiles → clients) ambiguous. set_view_as() checks them.
+alter table public.profiles add column if not exists preview_role_id   uuid;
+alter table public.profiles add column if not exists preview_client_id uuid;
+
+comment on column public.profiles.preview_until is
+  'Admin "View as": until this time the database treats this admin as preview_role (+ preview_role_id / preview_client_id).';
+
+-- The logged-in admin's active "View as", if any (null for everyone else).
+create or replace function public.active_preview()
+returns table (preview_role public.app_role, preview_role_id uuid, preview_client_id uuid)
+language sql stable security definer set search_path = ''
+as $$
+  select p.preview_role, p.preview_role_id, p.preview_client_id
+  from public.profiles p
+  where p.id = auth.uid() and p.role = 'admin'
+    and p.preview_until > now() and p.preview_role is not null
+$$;
+revoke all on function public.active_preview() from public, anon, authenticated;
+
+-- The four role helpers: same answers as before, unless an admin is viewing as someone.
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select role = 'admin' from public.profiles where id = auth.uid()), false)
+     and not exists (select 1 from public.active_preview())
+$$;
+
+create or replace function public.is_staff()   -- true for admin AND staff
+returns boolean language sql stable security definer set search_path = '' as $$
+  select case
+    when exists (select 1 from public.active_preview())
+      then (select v.preview_role in ('admin', 'staff') from public.active_preview() v)
+    else coalesce((select role in ('admin', 'staff') from public.profiles where id = auth.uid()), false)
+  end
+$$;
+
+create or replace function public.my_client_id()
+returns uuid language sql stable security definer set search_path = '' as $$
+  select case
+    when exists (select 1 from public.active_preview())
+      then (select case when v.preview_role = 'client' then v.preview_client_id end from public.active_preview() v)
+    else (select client_id from public.profiles where id = auth.uid() and role = 'client')
+  end
+$$;
+
+create or replace function public.can(p_permission text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select public.is_admin()
+      or exists (   -- real staff with a custom role (as in 013)
+        select 1 from public.profiles p join public.roles r on r.id = p.role_id
+        where p.id = auth.uid() and p.role = 'staff' and p_permission = any (r.permissions))
+      or exists (   -- an admin viewing as staff with a custom role
+        select 1 from public.active_preview() v join public.roles r on r.id = v.preview_role_id
+        where v.preview_role = 'staff' and p_permission = any (r.permissions))
+$$;
+
+-- Start or stop "View as". Only real admins (checks the role column itself, because is_admin()
+-- says no while viewing, and an admin must always be able to switch back).
+--   p_role: 'staff' or 'client' to start, null to stop
+--   p_role_id: custom role for staff (optional);  p_client: the company, required for 'client'
+create or replace function public.set_view_as(p_role text, p_role_id uuid, p_client uuid, p_minutes int default 60)
+returns timestamptz
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  until timestamptz;
+begin
+  if not exists (select 1 from public.profiles where id = auth.uid() and role = 'admin') then
+    raise exception 'Only an admin can use View as';
+  end if;
+
+  if p_role is null then
+    update public.profiles
+       set preview_until = null, preview_role = null, preview_role_id = null, preview_client_id = null
+     where id = auth.uid();
+    return null;
+  end if;
+
+  if p_role not in ('staff', 'client') then
+    raise exception 'View as staff or as a client';
+  end if;
+  if p_role = 'client' and not exists (select 1 from public.clients where id = p_client) then
+    raise exception 'Pick the client company to view as';
+  end if;
+  if p_role = 'staff' and p_role_id is not null and not exists (select 1 from public.roles where id = p_role_id) then
+    raise exception 'That custom role no longer exists';
+  end if;
+
+  until := now() + make_interval(mins => greatest(5, least(coalesce(p_minutes, 60), 60)));
+  update public.profiles
+     set preview_until = until,
+         preview_role = p_role::public.app_role,
+         preview_role_id = case when p_role = 'staff' then p_role_id end,
+         preview_client_id = case when p_role = 'client' then p_client end
+   where id = auth.uid();
+  return until;
+end;
+$$;
+revoke all on function public.set_view_as(text, uuid, uuid, int) from public, anon;
+grant execute on function public.set_view_as(text, uuid, uuid, int) to authenticated;
+
+-- For the app: what the logged-in admin is viewing as right now, with names for the banner.
+-- Empty for everyone else, and once the time is up.
+create or replace function public.my_view_as()
+returns table (until timestamptz, role public.app_role, role_name text, permissions text[], client_id uuid, client_name text)
+language sql stable security definer set search_path = ''
+as $$
+  select p.preview_until, p.preview_role, r.name, coalesce(r.permissions, '{}'), c.id, c.name
+  from public.profiles p
+  left join public.roles r on r.id = p.preview_role_id
+  left join public.clients c on c.id = p.preview_client_id
+  where p.id = auth.uid() and p.role = 'admin'
+    and p.preview_until > now() and p.preview_role is not null
+$$;
+revoke all on function public.my_view_as() from public, anon;
+grant execute on function public.my_view_as() to authenticated;

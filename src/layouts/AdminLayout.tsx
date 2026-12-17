@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { canDo, useAuth } from '../auth/AuthProvider'
 import type { Permission, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
+import ViewAsPicker from '../components/ViewAsPicker'
 
 interface Item {
   to: string
@@ -113,6 +114,7 @@ export default function AdminLayout() {
           <p className="truncate text-sm font-medium">{profile?.full_name || profile?.email}</p>
           <p className="text-xs text-muted capitalize">{role}{role === 'staff' && profile?.custom_role ? ` · ${profile.custom_role.name}` : ''}</p>
           <button onClick={signOut} className="mt-2 text-xs text-muted hover:text-text cursor-pointer">Sign out</button>
+          {role === 'admin' && <ViewAsPicker />}
         </div>
       </nav>
 

@@ -15,6 +15,16 @@ export interface Profile {
   role_id?: string | null
   access_blocked_until?: string | null
   custom_role?: { name: string; permissions: Permission[] } | null // a custom role on top of "staff" (migration 013)
+  /** Set while an admin uses "View as" (migration 029). Then role/client_id/custom_role above are the ones being viewed as. */
+  view_as?: ViewAs | null
+}
+
+/** An admin's active "View as": who they're seeing Work Hub as, and until when. */
+export interface ViewAs {
+  until: string
+  role: 'staff' | 'client'
+  role_name: string | null
+  client_name: string | null
 }
 
 // Extra powers a custom role can give a staff member (admins have them all).

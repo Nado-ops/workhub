@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import type { Permission, Profile } from '../lib/types'
+import type { Permission, Profile, ViewAs } from '../lib/types'
 
 interface AuthState {
   session: Session | null
@@ -9,6 +9,18 @@ interface AuthState {
   loading: boolean
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
+  /** Admins only: see Work Hub as staff (optionally with a custom role) or as a client company. */
+  startViewAs: (role: 'staff' | 'client', options: { roleId?: string | null; clientId?: string | null }) => Promise<string | null>
+  stopViewAs: () => Promise<void>
+}
+
+interface ViewAsRow {
+  until: string
+  role: 'staff' | 'client'
+  role_name: string | null
+  permissions: Permission[]
+  client_id: string | null
+  client_name: string | null
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -36,7 +48,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select('id, email, full_name, job_title, role, client_id, role_id, custom_role:roles(name, permissions)')
       .eq('id', userId)
       .single()
-    setProfile((data as Profile | null) ?? null)
+    let next = (data as Profile | null) ?? null
+    // "View as" (migration 029): the database is already answering as that person,
+    // so the app takes on their role too: same menu, same pages, same portal.
+    if (next?.role === 'admin') {
+      const { data: rows } = await supabase.rpc('my_view_as')
+      const v = (rows as ViewAsRow[] | null)?.[0]
+      if (v) {
+        const viewAs: ViewAs = { until: v.until, role: v.role, role_name: v.role_name, client_name: v.client_name }
+        next = {
+          ...next,
+          role: v.role,
+          client_id: v.role === 'client' ? v.client_id : null,
+          custom_role: v.role === 'staff' && v.role_name ? { name: v.role_name, permissions: v.permissions } : null,
+          view_as: viewAs,
+        }
+      }
+    }
+    setProfile(next)
     setProfileFor(userId)
   }
 
@@ -131,6 +160,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loading = starting || (!!session && profileFor !== session.user.id)
 
+  // "View as" ends by itself in the database; reload then so the page shows admin again.
+  const viewAsUntil = profile?.view_as?.until
+  useEffect(() => {
+    if (!viewAsUntil) return
+    const ms = new Date(viewAsUntil).getTime() - Date.now()
+    const timer = window.setTimeout(() => window.location.assign('/app'), Math.max(ms, 0) + 1000)
+    return () => window.clearTimeout(timer)
+  }, [viewAsUntil])
+
   const value: AuthState = {
     session,
     profile,
@@ -140,12 +178,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try { if (userId) localStorage.removeItem('workhub:lastActivity:' + userId) } catch { /* storage unavailable */ }
     },
     refreshProfile: () => loadProfile(session?.user.id),
+    startViewAs: async (role, { roleId = null, clientId = null }) => {
+      const { error } = await supabase.rpc('set_view_as', { p_role: role, p_role_id: roleId, p_client: clientId, p_minutes: 60 })
+      if (error) return error.message
+      // A full reload so every page loads its data again under the new rules.
+      window.location.assign(role === 'client' ? '/portal' : '/app')
+      return null
+    },
+    stopViewAs: async () => {
+      await supabase.rpc('set_view_as', { p_role: null, p_role_id: null, p_client: null })
+      window.location.assign('/app')
+    },
   }
 
   return <AuthContext.Provider value={value}>
     {idleLocked && session ? <div role="alert" style={{ padding: 32 }}>
       Your session has expired. <button onClick={() => { void supabase.auth.signOut({ scope: 'local' }).then(({ error }) => { if (!error) { try { if (userId) localStorage.removeItem('workhub:lastActivity:' + userId) } catch { /* storage unavailable */ } window.location.replace('/login') } }) }}>Return to login</button>
-    </div> : children}
+    </div> : <>
+      {profile?.view_as && <ViewAsBanner viewAs={profile.view_as} onStop={value.stopViewAs} />}
+      {children}
+    </>}
     {!idleLocked && session && idleSeconds !== null && <div role="alertdialog" aria-modal="true" aria-label="Session expiring" style={{ position: 'fixed', inset: 0, zIndex: 99999, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,.65)' }}>
       <div style={{ background: '#fff', color: '#172033', padding: 28, borderRadius: 16, maxWidth: 420, margin: 16 }}>
         <h2>Are you still there?</h2>
@@ -154,6 +206,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       </div>
     </div>}
   </AuthContext.Provider>
+}
+
+/** Shown on every page while an admin is using "View as". */
+function ViewAsBanner({ viewAs, onStop }: { viewAs: ViewAs; onStop: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const who = viewAs.role === 'client'
+    ? `a client at ${viewAs.client_name ?? 'this company'}`
+    : `staff${viewAs.role_name ? ` with the ${viewAs.role_name} role` : ''}`
+  const until = new Date(viewAs.until).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })
+  return (
+    <div role="status" className="sticky top-0 z-[70] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-line bg-warn-soft px-4 py-2 text-center text-sm text-text">
+      <span>
+        <strong>Viewing as {who}.</strong> You see exactly what they see, until {until}. Anything you change here is real.
+      </span>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => { setBusy(true); void onStop() }}
+        className="btn-primary h-9 px-3 text-sm"
+      >
+        {busy ? 'Switching back…' : 'Back to admin'}
+      </button>
+    </div>
+  )
 }
 
 export function useAuth() {
