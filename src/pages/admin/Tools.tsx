@@ -12,6 +12,12 @@ const TOOLS = [
     what: 'Type phone menu messages and get phone-ready WAV recordings for a PABX. No voice artist needed.',
     tag: 'Phone systems',
   },
+  {
+    to: '/app/tools/network-config',
+    name: 'Network config (MikroTik)',
+    what: 'Set up a site\'s VLANs, DHCP and firewall, then download one script that configures the whole router.',
+    tag: 'Networking',
+  },
 ]
 
 export default function Tools() {

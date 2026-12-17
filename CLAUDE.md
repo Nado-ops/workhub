@@ -143,3 +143,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   (`/app/tools/ivr-prompts`, `src/lib/tts.ts`) — Piper text-to-speech in the browser (onnxruntime-web + piper_phonemize from
   jsDelivr, voice models from Hugging Face `rhasspy/piper-voices` v1.0.0, kept in the Cache API), resampled to 8/16 kHz mono
   WAV (16-bit PCM, A-law or µ-law). No database, no secrets; prompts live in localStorage only.
+  Second tool: Network config (`/app/tools/network-config`, `src/lib/mikrotik.ts`) — builds a RouterOS 7 `.rsc` for a
+  MikroTik site: VLAN-aware bridge, VLAN interfaces + IP + DHCP, trunk/access ports, firewall (input: only MGMT list manages
+  the router; forward: internet per VLAN, inter-VLAN blocked unless ticked, Management reaches all), NAT, SIP ALG off,
+  services locked to the Management subnet, vlan-filtering switched on last. Site kept in localStorage (PPPoE password never
+  saved). No database, no secrets. UniFi and Ruijie (Reyee) still to come — they're set up through their controllers.
