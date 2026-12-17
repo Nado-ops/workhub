@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { serverApi } from '../../lib/api'
 import TicketFiles from '../../components/TicketFiles'
 import { useAuth } from '../../auth/AuthProvider'
-import type { Priority, Profile, RemoteSession, Ticket, TicketMessage, TicketStatus } from '../../lib/types'
+import type { Client, Priority, Profile, RemoteSession, Ticket, TicketMessage, TicketStatus } from '../../lib/types'
 import {
   CLIENT_STATUS_LABEL, PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, formatDuration, slaClock, ticketRef, timeAgo,
 } from '../../lib/format'
@@ -20,9 +21,11 @@ export default function TicketDetail() {
   const [ticket, setTicket] = useState<FullTicket | null>(null)
   const [messages, setMessages] = useState<Msg[]>([])
   const [team, setTeam] = useState<Pick<Profile, 'id' | 'full_name'>[]>([])
+  const [clients, setClients] = useState<Pick<Client, 'id' | 'name'>[]>([])
   const [sessions, setSessions] = useState<Session[]>([])
   const [monthMinutes, setMonthMinutes] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null) // a change Freshdesk refused
 
   const load = useCallback(async () => {
     const { data: t, error } = await supabase
@@ -52,9 +55,19 @@ export default function TicketDetail() {
       .or(`access_blocked_until.is.null,access_blocked_until.lt.${new Date().toISOString()}`) // leave out removed people
       .order('full_name')
       .then(({ data }) => setTeam(data ?? []))
+    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
   }, [load])
 
   async function updateTicket(patch: Partial<Ticket>) {
+    // Freshdesk tickets: status, priority and assignee change in Freshdesk too (worker/freshdesk.ts).
+    // The client is a Work Hub-only setting, so it's saved straight away.
+    if (ticket?.external_source === 'freshdesk' && !('client_id' in patch)) {
+      setSaveError(null)
+      try { await serverApi('freshdesk/update', { ticket_id: ticketId, ...patch }) }
+      catch (e) { setSaveError((e as Error).message); return }
+      load()
+      return
+    }
     const { error } = await supabase.from('tickets').update(patch).eq('id', ticketId)
     if (error) setError(error.message)
     else load()
@@ -74,7 +87,12 @@ export default function TicketDetail() {
           <h1 className="text-2xl font-semibold">{ticket.title}</h1>
           <span className={`pill ${PRIORITY_STYLE[ticket.priority]}`}>{PRIORITY_LABEL[ticket.priority]}</span>
         </div>
-        <p className="mt-1 text-sm text-muted">{ticketRef(ticket.id)} · {ticket.client?.name} · opened {timeAgo(ticket.created_at)}</p>
+        <p className="mt-1 text-sm text-muted">
+          {ticketRef(ticket.id)} · {ticket.client?.name} · opened {timeAgo(ticket.created_at)}
+          {ticket.external_url?.startsWith('https://') && (
+            <> · <a href={ticket.external_url} target="_blank" rel="noreferrer" className="text-accent-text">Freshdesk #{ticket.external_id} ↗</a></>
+          )}
+        </p>
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
@@ -98,6 +116,16 @@ export default function TicketDetail() {
           />
 
           <section aria-label="Ticket details" className="card flex flex-col gap-3 p-4">
+            {ticket.external_source === 'freshdesk' && (
+              <>
+                <p className="text-xs text-muted">From Freshdesk. Changes here update Freshdesk too.</p>
+                <label className="label">Client
+                  <select className="input" value={ticket.client_id} onChange={(e) => updateTicket({ client_id: e.target.value })}>
+                    {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </label>
+              </>
+            )}
             <label className="label">Status
               <select className="input" value={ticket.status} onChange={(e) => updateTicket({ status: e.target.value as TicketStatus })}>
                 {(Object.keys(STATUS_LABEL) as TicketStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
@@ -114,6 +142,7 @@ export default function TicketDetail() {
                 {(Object.keys(PRIORITY_LABEL) as Priority[]).map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
               </select>
             </label>
+            {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
             <p className="text-xs text-muted">Client sees this as: <b className="text-text">{CLIENT_STATUS_LABEL[ticket.status]}</b></p>
           </section>
         </aside>
@@ -128,13 +157,23 @@ function Conversation({ ticket, messages, onSent }: { ticket: Ticket; messages: 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const note = mode === 'note'
+  const fromFreshdesk = ticket.external_source === 'freshdesk'
 
   async function send() {
     if (!draft.trim()) return
     setBusy(true)
-    const { error } = await supabase.from('ticket_messages').insert({ ticket_id: ticket.id, body: draft.trim(), is_internal: note })
+    setError(null)
+    let failed: string | null = null
+    if (fromFreshdesk) {
+      // Goes to Freshdesk first (which emails the client), then into Work Hub
+      try { await serverApi('freshdesk/reply', { ticket_id: ticket.id, body: draft.trim(), internal: note }) }
+      catch (e) { failed = (e as Error).message }
+    } else {
+      const { error } = await supabase.from('ticket_messages').insert({ ticket_id: ticket.id, body: draft.trim(), is_internal: note })
+      failed = error?.message ?? null
+    }
     setBusy(false)
-    if (error) { setError(error.message); return }
+    if (failed) { setError(failed); return }
     setDraft('')
     onSent()
   }
@@ -154,8 +193,10 @@ function Conversation({ ticket, messages, onSent }: { ticket: Ticket; messages: 
       {messages.map((m) => (
         <article key={m.id} className={`border-b border-line p-5 ${m.is_internal ? 'bg-accent-soft' : ''}`}>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <b>{m.author?.full_name || 'Someone'}</b>
-            <span className="text-xs text-muted">· {m.author?.role === 'client' ? 'Client' : 'Team'} · {timeAgo(m.created_at)}</span>
+            <b>{m.author?.full_name || m.external_author || 'Someone'}</b>
+            <span className="text-xs text-muted">
+              · {m.author ? (m.author.role === 'client' ? 'Client' : 'Team') : 'via Freshdesk'} · {timeAgo(m.created_at)}
+            </span>
             {m.is_internal && <span className="pill bg-warn-soft text-warn">Internal note · client can't see</span>}
           </div>
           <p className="mt-2 whitespace-pre-line text-sm text-soft">{m.body}</p>
@@ -176,7 +217,11 @@ function Conversation({ ticket, messages, onSent }: { ticket: Ticket; messages: 
         />
         {error && <p className="mt-2 text-sm text-danger">{error}</p>}
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-muted">{note ? 'Clients never see internal notes.' : 'The client sees this in their portal.'}</span>
+          <span className="text-xs text-muted">
+            {note
+              ? (fromFreshdesk ? 'Saved as a private note in Freshdesk too. Clients never see it.' : 'Clients never see internal notes.')
+              : (fromFreshdesk ? 'Sent through Freshdesk, which emails it to the client.' : 'The client sees this in their portal.')}
+          </span>
           <button className="btn-primary" disabled={busy || !draft.trim()} onClick={send}>{note ? 'Add note' : 'Send reply'}</button>
         </div>
       </div>

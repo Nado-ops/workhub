@@ -3,7 +3,6 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { canDo, useAuth } from '../auth/AuthProvider'
 import type { Permission, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
-import ThemeToggle from '../components/ThemeToggle'
 
 interface Item {
   to: string
@@ -17,6 +16,7 @@ const MAIN: Item[] = [
   { to: '/app', label: 'Overview', roles: ['admin', 'staff'] },
   { to: '/app/my-work', label: 'My work', roles: ['admin', 'staff'] },
   { to: '/app/tasks', label: 'Tasks', roles: ['admin', 'staff'] },
+  { to: '/app/requests', label: 'Requests', roles: ['admin', 'staff'] },
   { to: '/app/calendar', label: 'Calendar', roles: ['admin', 'staff'] },
   { to: '/app/tickets', label: 'Support tickets', roles: ['admin', 'staff'] },
   { to: '/app/clients', label: 'Clients', roles: ['admin', 'staff'] },
@@ -35,6 +35,7 @@ const WORKSPACE: Item[] = [
   { to: '/app/announcements', label: 'Announcements', roles: ['admin', 'staff'] },
   { to: '/app/knowledge', label: 'Knowledge base', roles: ['admin', 'staff'] },
   { to: '/app/compliance', label: 'Compliance', roles: ['admin', 'staff'] },
+  { to: '/app/tools', label: 'Tools', roles: ['admin', 'staff'] },
   { to: '/app/hr', label: 'HR & people', staffLabel: 'My HR', roles: ['admin', 'staff'] },
   { to: '/app/team', label: 'Team & settings', roles: ['admin'] },
   { to: '/app/activity', label: 'Activity log', roles: ['admin'] },
@@ -85,8 +86,7 @@ export default function AdminLayout() {
         <div className="mb-3 flex items-center justify-between gap-2 px-2 pt-1">
           <NavLink to="/app" end onClick={closeMenu} className="no-underline text-text">
             {/* Dark-text logo on the light menu, light logo in dark mode */}
-            <img src="/logo-wordmark.png" alt="Work Hub" className="h-8 w-auto dark:hidden" />
-            <img src="/logo-wordmark-light.png" alt="Work Hub" className="hidden h-8 w-auto dark:block" />
+            <img src="/logo-wordmark.png" alt="Work Hub" className="h-8 w-auto" />
           </NavLink>
           <div className="hidden md:block"><NotificationBell /></div>
           <button type="button" aria-label="Close navigation" onClick={closeMenu} className="grid size-11 place-items-center rounded-xl text-soft hover:bg-hover md:hidden"><MobileIcon name="close" /></button>
@@ -110,7 +110,6 @@ export default function AdminLayout() {
         </div>
 
         <div className="mt-3 shrink-0 border-t border-line px-2.5 pt-3">
-          <ThemeToggle className="mb-3" />
           <p className="truncate text-sm font-medium">{profile?.full_name || profile?.email}</p>
           <p className="text-xs text-muted capitalize">{role}{role === 'staff' && profile?.custom_role ? ` · ${profile.custom_role.name}` : ''}</p>
           <button onClick={signOut} className="mt-2 text-xs text-muted hover:text-text cursor-pointer">Sign out</button>

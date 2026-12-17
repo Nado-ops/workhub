@@ -18,12 +18,11 @@ keep code readable, and add short comments where something isn't obvious.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
 - Look: Apple-style — soft grey page, white cards, one blue accent, system font (SF Pro on Apple, Segoe UI on Windows).
-  Admin menu = grey sidebar flush left (`bg-sidebar`); client portal = frosted sticky header. Light / Dark / Auto via
-  `ThemeToggle` (`src/lib/theme.ts`, `html.dark`, `dark:` variant); index.html applies it before first paint.
-  Login and reset password stay dark (`theme-dark`); paper pages (quotes, invoices, reports) use `print-page` so they
-  stay light. Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
+  Admin menu = grey sidebar flush left (`bg-sidebar`); client portal = frosted sticky header. The app is LIGHT ONLY
+  (Nadeem's choice, Dec 2026: no dark mode, no theme switch — don't add one back). Login and reset password stay dark
+  (`theme-dark`); paper pages (quotes, invoices, reports) use `print-page`. Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
   `th`, `td`) and the colour tokens there (`accent-text` for blue link text, `success`/`danger`/`warn`/`info` + `-soft`).
-  Every colour must be a token so dark mode works.
+  Every colour must be a token.
   Don't hard-code hex colours in pages.
 - Run `npm run build` before committing; it must pass.
 
@@ -118,8 +117,29 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - Claims: everyone on the team (admins and HR managers too) submits their own on HR → My claims (filtered to `user_id`).
   Finance → Claims approves/pays back; "Add to invoice" calls `bill_claim_to_invoice()` (migration 024), which adds the claim
   to the client's newest draft invoice (or a new one) and sets `claims.billed_invoice_id` so it can't be billed twice.
+- Freshdesk two-way sync (migration 025, `worker/freshdesk.ts`): `tickets.external_source='freshdesk'` + `external_id/url/status`,
+  `ticket_messages.external_id` ('fd:<conversation id>', unique) + `external_author`, `clients.freshdesk_company_id`.
+  In: Freshdesk automation → `POST /api/freshdesk/webhook?secret=` with `{"ticket_id":"{{ticket.id}}"}`; the Worker refetches the
+  ticket and calls `freshdesk_save_tickets()` (service_role only). Admin "Sync from Freshdesk" on Tickets = `/api/freshdesk/sync`
+  in batches of 25. Out: team replies/notes → `/api/freshdesk/reply`, status/priority/assignee → `/api/freshdesk/update`
+  (Freshdesk first, then Work Hub; people must be Freshdesk agents with the same email). Freshdesk is the master copy;
+  status only follows Freshdesk when Freshdesk's own status code changed. No Work Hub emails, deadlines or bell notifications
+  for Freshdesk tickets (trigger WHEN clauses); clients can't reply to them in the portal (they reply to the email).
+  Secrets: FRESHDESK_DOMAIN, FRESHDESK_API_KEY, FRESHDESK_WEBHOOK_SECRET.
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.
 - Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (blue) / `chart-2` (orange) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.
+- Requests page (`/app/requests`, migration 026, `src/pages/admin/Requests.tsx`, team only):
+  • Purchase requisitions: `requisitions` (REQ-0001 via trigger, status waiting → approved/declined → ordered → received, or
+    cancelled by the requester while waiting) + `requisition_lines` (estimated prices incl. VAT) + view `requisition_totals`.
+    Sent with `submit_requisition()` (header + lines in one go). Quote file in the `receipts` bucket under the requester's folder.
+    Staff see their own; admins + `can('finance')` see and decide all. `decided_by/at` stamped by trigger. Notifications kind 'requisition'.
+  • Internal help requests: `tasks` rows with `kind = 'request'` + `category` + `response`, so they also show in Tasks / My work.
+    No assignee → admins are notified (`notify_on_request`); the asker hears when it's answered or done.
+- Tools (`/app/tools`, team only, `src/pages/admin/Tools.tsx`): a list of small utilities; add a tool = page under
+  `src/pages/admin/tools/` + route in App.tsx + one entry in `TOOLS`. First tool: IVR voice prompts
+  (`/app/tools/ivr-prompts`, `src/lib/tts.ts`) — Piper text-to-speech in the browser (onnxruntime-web + piper_phonemize from
+  jsDelivr, voice models from Hugging Face `rhasspy/piper-voices` v1.0.0, kept in the Cache API), resampled to 8/16 kHz mono
+  WAV (16-bit PCM, A-law or µ-law). No database, no secrets; prompts live in localStorage only.

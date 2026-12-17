@@ -50,6 +50,9 @@ export interface Ticket {
   due_at: string | null
   created_at: string
   updated_at: string
+  external_source: 'freshdesk' | null // null = made in Work Hub (migration 025)
+  external_id: string | null          // Freshdesk ticket number
+  external_url: string | null         // open it in Freshdesk
 }
 
 export interface TicketMessage {
@@ -59,6 +62,8 @@ export interface TicketMessage {
   body: string
   is_internal: boolean
   created_at: string
+  external_id: string | null     // 'fd:<id>' when it came from / went to Freshdesk
+  external_author: string | null // the writer's name when they aren't a Work Hub user
 }
 
 export interface RemoteSession {

@@ -58,15 +58,20 @@ export default function ClientTicket() {
         {ticket.description && <p className="whitespace-pre-line border-b border-line p-5 text-sm">{ticket.description}</p>}
         {messages.map((m) => (
           <article key={m.id} className="border-b border-line p-5">
-            <p className="text-sm"><b>{m.author?.full_name || 'Someone'}</b> <span className="text-xs text-muted">· {timeAgo(m.created_at)}</span></p>
+            <p className="text-sm"><b>{m.author?.full_name || m.external_author || 'Someone'}</b> <span className="text-xs text-muted">· {timeAgo(m.created_at)}</span></p>
             <p className="mt-2 whitespace-pre-line text-sm text-soft">{m.body}</p>
           </article>
         ))}
+        {ticket.external_source === 'freshdesk' ? (
+          // Freshdesk tickets are answered by email, so the reply reaches the team's help desk.
+          <p className="bg-raised p-5 text-sm text-soft">To reply, answer the email we sent you about this ticket.</p>
+        ) : (
         <div className="bg-raised p-5">
           {replyError && <p role="alert" className="mb-2 text-sm text-danger">{replyError}</p>}
           <textarea disabled={sending} aria-label="Your reply" rows={3} className="input h-auto py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a reply…" />
           <div className="mt-2.5 flex justify-end"><button className="btn-primary" disabled={sending || !draft.trim()} onClick={send}>{sending ? 'Sending…' : 'Send reply'}</button></div>
         </div>
+        )}
       </section>
     </div>
   )

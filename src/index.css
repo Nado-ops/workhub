@@ -1,12 +1,8 @@
 @import "tailwindcss";
 
-/* Dark mode is switched by a "dark" class on <html> (see src/lib/theme.ts and the small script in index.html),
-   so `dark:` classes follow the person's choice (Light / Dark / Auto), not only their computer setting. */
-@custom-variant dark (&:where(.dark, .dark *));
-
 /* Work Hub colours — a clean, Apple-style look: soft greys, white cards, one blue accent.
    Blue = actions and highlights, green = done, orange = needs attention, red = real problems only.
-   Every colour is a token, so dark mode (below) only has to swap these values. */
+   Every colour is a token: change a value here and the whole app follows. */
 @theme {
   /* Apple's own font on Macs/iPhones, Segoe UI on Windows, Inter as the fallback. */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Inter", system-ui, sans-serif;
@@ -42,23 +38,7 @@
   --color-chart-2: #C76A00;
 }
 
-/* Dark mode: the same tokens with Apple's dark greys. */
-html.dark {
-  color-scheme: dark;
-  --color-ink: #000000; --color-panel: #1C1C1E; --color-well: #2C2C2E; --color-raised: #2C2C2E; --color-hover: #3A3A3C;
-  --color-line: #38383A; --color-line-2: #48484A;
-  --color-text: #F5F5F7; --color-soft: #D1D1D6; --color-muted: #98989D;
-  --color-accent: #0071E3; --color-accent-ink: #FFFFFF; --color-accent-text: #4DA3FF; --color-accent-soft: #0B2A4A;
-  --color-success: #4CD964; --color-success-soft: #12301B;
-  --color-danger: #FF6B63; --color-danger-soft: #3A1716;
-  --color-warn: #FFA733; --color-warn-soft: #3A2508;
-  --color-info: #64A8FF; --color-info-soft: #0F2540;
-  --color-violet: #C59BFF; --color-violet-soft: #2A1C3D;
-  --color-sidebar: #161618; --color-sidebar-active: #3A3A3C;
-  --color-chart-1: #4DA3FF; --color-chart-2: #F0A23B;
-}
-
-/* Dark look for the login and reset-password pages (always dark, whatever the setting). */
+/* Dark look for the login and reset-password pages only (the rest of Work Hub is always light). */
 .theme-dark {
   --color-ink: #000000; --color-panel: #1C1C1E; --color-well: #2C2C2E; --color-raised: #2C2C2E; --color-hover: #3A3A3C;
   --color-line: #38383A; --color-line-2: #48484A;
@@ -69,7 +49,7 @@ html.dark {
   background: radial-gradient(1200px 500px at 50% -10%, #1C1C1E 0%, #000000 60%) fixed, #000000;
 }
 
-/* Paper pages (quotes, invoices, reports) are always light, even in dark mode, so they print correctly. */
+/* Paper pages (quotes, invoices, reports): plain light colours so they print correctly. */
 .print-page {
   --color-panel: #FFFFFF; --color-raised: #F5F5F7; --color-hover: #EDEDF0;
   --color-line: #E5E5EA; --color-line-2: #D2D2D7;

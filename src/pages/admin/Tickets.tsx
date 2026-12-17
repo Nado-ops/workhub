@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { serverApi } from '../../lib/api'
+import { useAuth } from '../../auth/AuthProvider'
 import type { Client, Priority, Ticket } from '../../lib/types'
 import { PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, STATUS_STYLE, slaClock, ticketRef, timeAgo } from '../../lib/format'
 
@@ -69,6 +71,8 @@ export default function Tickets() {
         <button className="btn-primary" onClick={() => setShowNew((v) => !v)}>{showNew ? 'Close' : '+ New ticket'}</button>
       </div>
 
+      <FreshdeskSync onSynced={load} />
+
       {showNew && <NewTicketForm clients={clients} onCreated={() => { setShowNew(false); load() }} />}
 
       <section aria-label="Deadline risk" className="card p-4">
@@ -126,7 +130,10 @@ export default function Tickets() {
                   <tr key={r.id} className="cursor-pointer hover:bg-hover" onClick={() => navigate(`/app/tickets/${r.id}`)}>
                     <td className="td">
                       <Link to={`/app/tickets/${r.id}`} className="font-medium text-text no-underline hover:text-accent-text">{r.title}</Link>
-                      <p className="mt-0.5 text-xs text-muted">{ticketRef(r.id)} · opened {timeAgo(r.created_at)}</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {ticketRef(r.id)} · opened {timeAgo(r.created_at)}
+                        {r.external_source === 'freshdesk' && <span className="pill ml-1.5 bg-info-soft text-info">Freshdesk</span>}
+                      </p>
                     </td>
                     <td className="td text-soft">{r.client?.name ?? '—'}</td>
                     <td className="td"><span className={`pill ${PRIORITY_STYLE[r.priority]}`}>{PRIORITY_LABEL[r.priority]}</span></td>
@@ -188,5 +195,71 @@ function NewTicketForm({ clients, onCreated }: { clients: Pick<Client, 'id' | 'n
       {error && <p className="basis-full text-sm text-danger">{error}</p>}
       <button className="btn-primary" disabled={busy}>Create ticket</button>
     </form>
+  )
+}
+
+/**
+ * Admins: copy tickets from Freshdesk (worker/freshdesk.ts). New changes arrive by themselves through
+ * the Freshdesk webhook; this is for the first import, or to catch up if the webhook missed something.
+ * The server copies 25 tickets per call, so we keep calling until it says it's done.
+ */
+function FreshdeskSync({ onSynced }: { onSynced: () => void }) {
+  const { profile } = useAuth()
+  const [connected, setConnected] = useState(false)
+  const [range, setRange] = useState('7')
+  const [running, setRunning] = useState(false)
+  const [status, setStatus] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (profile?.role !== 'admin') return
+    serverApi<{ freshdesk_connected?: boolean }>('cms/status').then((s) => setConnected(Boolean(s.freshdesk_connected))).catch(() => {})
+  }, [profile?.role])
+
+  if (profile?.role !== 'admin' || !connected) return null
+
+  async function run() {
+    setRunning(true); setFailed(false)
+    const since = range === 'all' ? undefined : new Date(Date.now() - Number(range) * 86_400_000).toISOString()
+    let next: { since?: string; page: number } | null = { since, page: 1 }
+    let total = 0
+    try {
+      while (next) {
+        try {
+          const out: { saved: number; done: boolean; next: { since: string; page: number } | null } = await serverApi('freshdesk/sync', next)
+          total += out.saved
+          setStatus(`Copied ${total} ticket${total === 1 ? '' : 's'}…`)
+          next = out.done ? null : out.next
+        } catch (e) {
+          // Freshdesk limits how many requests we make per minute: wait as long as it asks, then carry on.
+          const wait = (e as { retryAfter?: number }).retryAfter
+          if (!wait) throw e
+          setStatus(`Copied ${total} so far. Freshdesk asked us to pause for ${wait} seconds…`)
+          await new Promise((r) => setTimeout(r, wait * 1000))
+        }
+      }
+      setStatus(`Done. ${total} ticket${total === 1 ? '' : 's'} copied or updated.`)
+      onSynced()
+    } catch (e) {
+      setFailed(true)
+      setStatus(`Stopped after ${total} tickets: ${(e as Error).message}`)
+    }
+    setRunning(false)
+  }
+
+  return (
+    <section aria-label="Freshdesk" className="card flex flex-wrap items-center gap-3 p-4">
+      <div className="min-w-0 flex-[1_1_260px]">
+        <p className="font-semibold">Freshdesk</p>
+        <p className="text-sm text-muted">New tickets and replies arrive by themselves. Use this for the first copy, or to catch up.</p>
+      </div>
+      <select aria-label="How far back" className="input w-auto" value={range} disabled={running} onChange={(e) => setRange(e.target.value)}>
+        <option value="7">Last 7 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="all">Everything</option>
+      </select>
+      <button className="btn-primary" disabled={running} onClick={run}>{running ? 'Syncing…' : 'Sync from Freshdesk'}</button>
+      {status && <p role="status" className={`basis-full text-sm ${failed ? 'text-danger' : 'text-soft'}`}>{status}</p>}
+    </section>
   )
 }
