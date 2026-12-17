@@ -57,6 +57,78 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe()
   }, [])
 
+  const [idleSeconds, setIdleSeconds] = useState<number | null>(null)
+  const [idleLocked, setIdleLocked] = useState(false)
+  const userId = session?.user.id
+  useEffect(() => {
+    if (!userId) {
+      setIdleSeconds(null)
+      setIdleLocked(false)
+      return
+    }
+    const key = 'workhub:lastActivity:' + userId
+    const limit = 15 * 60 * 1000
+    let last = Date.now()
+    let expired = false
+    const read = () => {
+      try { return Number(localStorage.getItem(key)) || 0 } catch { return 0 }
+    }
+    const save = () => {
+      try { localStorage.setItem(key, String(last)) } catch { /* storage unavailable */ }
+    }
+    last = read() || last
+    const logout = () => {
+      if (expired) return
+      expired = true
+      setIdleLocked(true)
+      setIdleSeconds(null)
+      void supabase.auth.signOut({ scope: 'local' }).then(({ error }) => {
+        if (!error) {
+          try { localStorage.removeItem(key) } catch { /* storage unavailable */ }
+          window.location.replace('/login')
+        }
+      }).catch(() => { /* keep protected content locked if offline */ })
+    }
+    const check = () => {
+      if (expired) return
+      last = Math.max(last, read())
+      const remaining = limit - (Date.now() - last)
+      if (remaining <= 0) logout()
+      else setIdleSeconds(remaining <= 60000 ? Math.ceil(remaining / 1000) : null)
+    }
+    const activity = (event: Event) => {
+      if (!event.isTrusted || expired) return
+      check()
+      if (expired || Date.now() - last >= 14 * 60 * 1000) return
+      last = Date.now()
+      save()
+    }
+    const stay = () => {
+      check()
+      if (expired) return
+      last = Date.now()
+      save()
+      setIdleSeconds(null)
+    }
+    const events = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart']
+    events.forEach(event => window.addEventListener(event, activity, { passive: true }))
+    window.addEventListener('storage', check)
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('workhub:stay', stay)
+    const timer = window.setInterval(check, 1000)
+    save()
+    check()
+    return () => {
+      window.clearInterval(timer)
+      events.forEach(event => window.removeEventListener(event, activity))
+      window.removeEventListener('storage', check)
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('workhub:stay', stay)
+    }
+  }, [userId])
+
   const loading = starting || (!!session && profileFor !== session.user.id)
 
   const value: AuthState = {
@@ -65,11 +137,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     signOut: async () => {
       await supabase.auth.signOut()
+      try { if (userId) localStorage.removeItem('workhub:lastActivity:' + userId) } catch { /* storage unavailable */ }
     },
     refreshProfile: () => loadProfile(session?.user.id),
   }
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={value}>
+    {idleLocked && session ? <div role="alert" style={{ padding: 32 }}>
+      Your session has expired. <button onClick={() => { void supabase.auth.signOut({ scope: 'local' }).then(({ error }) => { if (!error) { try { if (userId) localStorage.removeItem('workhub:lastActivity:' + userId) } catch { /* storage unavailable */ } window.location.replace('/login') } }) }}>Return to login</button>
+    </div> : children}
+    {!idleLocked && session && idleSeconds !== null && <div role="alertdialog" aria-modal="true" aria-label="Session expiring" style={{ position: 'fixed', inset: 0, zIndex: 99999, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,.65)' }}>
+      <div style={{ background: '#fff', color: '#172033', padding: 28, borderRadius: 16, maxWidth: 420, margin: 16 }}>
+        <h2>Are you still there?</h2>
+        <p>You will be signed out in {idleSeconds} seconds to protect your information.</p>
+        <button autoFocus onClick={() => window.dispatchEvent(new Event('workhub:stay'))}>Stay signed in</button>
+      </div>
+    </div>}
+  </AuthContext.Provider>
 }
 
 export function useAuth() {

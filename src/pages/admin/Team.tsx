@@ -57,6 +57,19 @@ export default function Team() {
     load()
   }
 
+  // Can't be undone, so the admin must type DELETE (a single click or Enter isn't enough).
+  function deleteForever(p: Profile) {
+    const who = p.full_name || p.email
+    const typed = window.prompt(
+      `Delete ${who} permanently?\n\n` +
+      `This deletes their login, leave, timesheets, claims, HR documents, study files and notifications, ` +
+      `and clears them from the activity and email logs. Tickets, projects and invoices they worked on stay, without their name.\n\n` +
+      `This can't be undone. Type DELETE to confirm.`,
+    )
+    if (typed?.trim() !== 'DELETE') return
+    act(`${who} has been permanently deleted.`, () => serverApi('users/delete', { user_id: p.id }))
+  }
+
   const status = (p: Profile) => {
     const l = logins?.[p.id]
     if (!l) return null
@@ -155,7 +168,7 @@ export default function Team() {
             <span className="text-sm text-muted group-open:hidden">Show</span>
             <span className="hidden text-sm text-muted group-open:inline">Hide</span>
           </summary>
-          <p className="px-4 text-sm text-muted">They can't log in and don't appear in "assign to" lists. Their tickets, leave and notes stay in Work Hub.</p>
+          <p className="px-4 text-sm text-muted">They can't log in and don't appear in "assign to" lists. Their tickets, leave and notes stay in Work Hub, unless you delete them permanently.</p>
           <ul className="mt-2 divide-y divide-line border-t border-line">
             {gone.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -166,10 +179,15 @@ export default function Team() {
                   </p>
                 </div>
                 {ready && (
-                  <button className="btn-ghost h-8 px-3 text-xs"
-                    onClick={() => act(`${p.full_name || p.email} can log in again and is back on the team list.`, () => serverApi('users/access', { user_id: p.id, blocked: false }))}>
-                    Give access back
-                  </button>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button className="btn-ghost h-8 px-3 text-xs"
+                      onClick={() => act(`${p.full_name || p.email} can log in again and is back on the team list.`, () => serverApi('users/access', { user_id: p.id, blocked: false }))}>
+                      Give access back
+                    </button>
+                    <button className="btn-ghost h-8 px-3 text-xs text-danger" onClick={() => deleteForever(p)}>
+                      Delete permanently
+                    </button>
+                  </div>
                 )}
               </li>
             ))}
