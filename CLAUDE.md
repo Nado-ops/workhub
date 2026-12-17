@@ -134,3 +134,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
     Staff see their own; admins + `can('finance')` see and decide all. `decided_by/at` stamped by trigger. Notifications kind 'requisition'.
   • Internal help requests: `tasks` rows with `kind = 'request'` + `category` + `response`, so they also show in Tasks / My work.
     No assignee → admins are notified (`notify_on_request`); the asker hears when it's answered or done.
+- Tools (`/app/tools`, team only, `src/pages/admin/Tools.tsx`): a list of small utilities; add a tool = page under
+  `src/pages/admin/tools/` + route in App.tsx + one entry in `TOOLS`. First tool: IVR voice prompts
+  (`/app/tools/ivr-prompts`, `src/lib/tts.ts`) — Piper text-to-speech in the browser (onnxruntime-web + piper_phonemize from
+  jsDelivr, voice models from Hugging Face `rhasspy/piper-voices` v1.0.0, kept in the Cache API), resampled to 8/16 kHz mono
+  WAV (16-bit PCM, A-law or µ-law). No database, no secrets; prompts live in localStorage only.
