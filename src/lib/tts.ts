@@ -2,21 +2,24 @@
 //
 // How it works, in plain words:
 //  1. "Piper" is a free, open-source voice. It runs inside the browser, so there is no account and no bill.
-//  2. Two small helper programs load from the jsDelivr CDN (pinned versions, so they never change under us):
+//  2. Two small helper programs load from the jsDelivr CDN (through Work Hub, see below) (pinned versions, so they never change under us):
 //       - onnxruntime-web: runs the voice model
 //       - piper_phonemize: turns words into speech sounds ("phonemes") the model understands
-//  3. The voice model itself (about 60 MB) downloads from Hugging Face the first time a voice is used.
+//  3. The voice model itself (about 60 MB) downloads from Hugging Face (through Work Hub) the first time a voice is used.
 //     It is kept in the browser's cache, so the next time it starts straight away.
 //  4. We then make the audio phone-ready: resample (usually to 8 kHz), even out the loudness,
 //     add a bit of silence, and write a WAV file (16-bit PCM, A-law or µ-law).
 //
 // Nothing here talks to Supabase, and the typed text never leaves the computer.
 
-const ORT_JS = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.wasm.min.js'
-const ORT_WASM_DIR = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/'
-const PHON_BASE = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize'
-const VOICE_BASE = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0'
-const CACHE_NAME = 'workhub-tts-v1'
+// All files come through Work Hub's own Worker (worker/tts.ts), which fetches them from jsDelivr and
+// Hugging Face. Going direct failed on some networks with "Failed to fetch".
+const JSD = '/api/tts/jsd/' // = https://cdn.jsdelivr.net/npm/
+const ORT_JS = JSD + 'onnxruntime-web@1.18.0/dist/ort.wasm.min.js'
+const ORT_WASM_DIR = JSD + 'onnxruntime-web@1.18.0/dist/'
+const PHON_BASE = JSD + '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize'
+const VOICE_BASE = '/api/tts/hf' // = https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0
+const CACHE_NAME = 'workhub-tts-v2' // new name: don't reuse anything saved from the old addresses
 
 export interface Voice {
   id: string
