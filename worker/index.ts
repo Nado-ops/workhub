@@ -15,6 +15,7 @@ import { Pages, cfHash, contentType, isServerCode, SPECIAL_FILES, toBase64 } fro
 import { UserAdmin } from './users'
 import { handleLeads } from './leads'
 import { FdError, freshdeskConnected, freshdeskReply, freshdeskSync, freshdeskUpdate, handleFreshdeskWebhook } from './freshdesk'
+import { handleTts } from './tts'
 
 export interface Env {
   ASSETS: Fetcher
@@ -51,6 +52,8 @@ export default {
     if (url.pathname === '/api/leads') return handleLeads(request, env).catch(() => new Response('Something went wrong', { status: 500 }))
     // Freshdesk tells us a ticket changed: no login, protected by a secret (worker/freshdesk.ts).
     if (url.pathname === '/api/freshdesk/webhook') return handleFreshdeskWebhook(request, env)
+    // IVR voice prompts: voice files fetched for the browser (worker/tts.ts). Fixed public files only.
+    if (url.pathname.startsWith('/api/tts/')) return (await handleTts(request, url)) ?? new Response('Not found', { status: 404 })
     try {
       if (request.method !== 'POST' && url.pathname !== '/api/cms/status') throw new HttpError(405, 'Use POST')
       const db = await Db.forRequest(request, env)
