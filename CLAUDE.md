@@ -138,6 +138,16 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
     Staff see their own; admins + `can('finance')` see and decide all. `decided_by/at` stamped by trigger. Notifications kind 'requisition'.
   • Internal help requests: `tasks` rows with `kind = 'request'` + `category` + `response`, so they also show in Tasks / My work.
     No assignee → admins are notified (`notify_on_request`); the asker hears when it's answered or done.
+- Private clients (migration 029): `clients.is_private` (admin-only switch, Clients page → Privacy panel; trigger
+  `protect_client_privacy` stops staff changing it). RESTRICTIVE RLS policies named "private clients: lock" (ANDed with the
+  normal ones) hide a private client and everything linked to it from staff: projects, tickets + messages + ticket-files,
+  deals + contacts + activity/history, documents + lines, extras, credentials (+ views), sites + fields/files/changes +
+  site-images/site-files, remote sessions, time entries, tasks, events, regulatory_requirements, workflow/training, and the
+  client's portal profiles. Helpers `sees_client/project/ticket/deal/document/site/credential()` always return true/false
+  (never null). Definer functions staff can call are wrapped: `client_month_report`, `client_work_report`,
+  `credential_reveal`, `credential_save` check `sees_*` then call the `*_unchecked` originals (execute revoked).
+  `can_see_ticket` checks it too. Admin-only `private_client_summary()` feeds the "Hidden from staff" counts.
+  New table linked to a client? Add a "private clients: lock" policy for it in the same migration.
 - Tools (`/app/tools`, team only, `src/pages/admin/Tools.tsx`): a list of small utilities; add a tool = page under
   `src/pages/admin/tools/` + route in App.tsx + one entry in `TOOLS`. First tool: IVR voice prompts
   (`/app/tools/ivr-prompts`, `src/lib/tts.ts`) — Piper text-to-speech in the browser (onnxruntime-web + piper_phonemize from

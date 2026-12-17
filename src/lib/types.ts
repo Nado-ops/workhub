@@ -34,6 +34,8 @@ export interface Client {
   support_hours_per_month: number | null
   billing_details?: string | null
   notes: string | null
+  /** Private client (migration 029): only admins, and the client's own portal users, can see it or anything linked to it. */
+  is_private?: boolean
   created_at: string
 }
 

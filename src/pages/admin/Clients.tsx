@@ -3,10 +3,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Client } from '../../lib/types'
 import { rand } from '../../lib/format'
+import { useAuth } from '../../auth/AuthProvider'
 
 type Row = Client & { tickets: { count: number }[] }
 
 export default function Clients() {
+  const { profile } = useAuth()
+  const isAdmin = profile?.role === 'admin'
   const [rows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -23,18 +26,22 @@ export default function Clients() {
   useEffect(() => { load() }, [])
 
   const selected = rows.find((r) => r.id === pick) ?? null
+  const privateCount = rows.filter((r) => r.is_private).length
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <div>
           <h1 className="text-2xl font-semibold">Clients</h1>
-          <p className="mt-1 text-sm text-muted">{rows.length} {rows.length === 1 ? 'client' : 'clients'}</p>
+          <p className="mt-1 text-sm text-muted">
+            {rows.length} {rows.length === 1 ? 'client' : 'clients'}
+            {isAdmin && privateCount > 0 && ` · ${privateCount} private (hidden from staff)`}
+          </p>
         </div>
         <button className="btn-primary" onClick={() => setShowNew((v) => !v)}>{showNew ? 'Close' : '+ Add client'}</button>
       </div>
 
-      {showNew && <ClientForm onSaved={() => { setShowNew(false); load() }} />}
+      {showNew && <ClientForm isAdmin={isAdmin} onSaved={() => { setShowNew(false); load() }} />}
       {error && <p className="text-sm text-danger">{error}</p>}
 
       <div className="flex flex-wrap items-start gap-4">
@@ -49,6 +56,7 @@ export default function Clients() {
                   <tr key={c.id} onClick={() => setPick(c.id)} className={`cursor-pointer ${pick === c.id ? 'bg-hover' : 'hover:bg-hover'}`}>
                     <td className="td font-medium">
                       <button className="cursor-pointer text-left" aria-pressed={pick === c.id}>{c.name}</button>
+                      {c.is_private && <PrivateBadge />}
                     </td>
                     <td className="td text-soft">{c.plan || '—'}</td>
                     <td className="td text-soft">{c.monthly_fee ? rand(Number(c.monthly_fee)) : '—'}</td>
@@ -63,7 +71,8 @@ export default function Clients() {
         <aside aria-label="Client details" className="card flex min-w-0 flex-[1_1_320px] flex-col gap-4 p-5">
           {selected ? (
             <>
-              <ClientForm key={selected.id} client={selected} onSaved={load} />
+              <ClientForm key={selected.id} client={selected} isAdmin={isAdmin} onSaved={load} />
+              {isAdmin && <PrivacyPanel key={'v' + selected.id} client={selected} onChanged={load} />}
               <ClientPeople key={'p' + selected.id} clientId={selected.id} />
             </>
           ) : (
@@ -75,13 +84,14 @@ export default function Clients() {
   )
 }
 
-function ClientForm({ client, onSaved }: { client?: Client; onSaved: () => void }) {
+function ClientForm({ client, isAdmin, onSaved }: { client?: Client; isAdmin: boolean; onSaved: () => void }) {
   const [name, setName] = useState(client?.name ?? '')
   const [plan, setPlan] = useState(client?.plan ?? '')
   const [fee, setFee] = useState(String(client?.monthly_fee ?? ''))
   const [hours, setHours] = useState(String(client?.support_hours_per_month ?? ''))
   const [notes, setNotes] = useState(client?.notes ?? '')
   const [billing, setBilling] = useState(client?.billing_details ?? '')
+  const [makePrivate, setMakePrivate] = useState(false)   // new clients only; existing ones use the Privacy panel
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -98,7 +108,7 @@ function ClientForm({ client, onSaved }: { client?: Client; onSaved: () => void 
     }
     const { error } = client
       ? await supabase.from('clients').update(row).eq('id', client.id)
-      : await supabase.from('clients').insert(row)
+      : await supabase.from('clients').insert({ ...row, is_private: isAdmin && makePrivate })
     setBusy(false)
     setMsg(error ? error.message : 'Saved.')
     if (!error) onSaved()
@@ -125,6 +135,12 @@ function ClientForm({ client, onSaved }: { client?: Client; onSaved: () => void 
       <label className="label basis-full">Internal notes
         <textarea className="input h-20 py-2" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
+      {!client && isAdmin && (
+        <label className="flex basis-full items-center gap-2 text-sm">
+          <input type="checkbox" checked={makePrivate} onChange={(e) => setMakePrivate(e.target.checked)} />
+          Private: only admins can see this client and everything linked to it
+        </label>
+      )}
       <button className="btn-primary" disabled={busy}>{client ? 'Save changes' : 'Add client'}</button>
       {msg && <span className="text-sm text-muted">{msg}</span>}
       {client && <Link to={`/app/report?client=${client.id}`} className="btn-ghost no-underline">Monthly report</Link>}
@@ -135,6 +151,104 @@ function ClientForm({ client, onSaved }: { client?: Client; onSaved: () => void 
         </p>
       )}
     </form>
+  )
+}
+
+function PrivateBadge() {
+  return (
+    <span className="pill ml-2 bg-warn-soft text-warn" title="Only admins can see this client">
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="mr-1 h-3 w-3" fill="currentColor">
+        <path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z" />
+      </svg>
+      Private
+    </span>
+  )
+}
+
+/** What a private client hides from staff (counts come from private_client_summary, admin only). */
+type Summary = Record<'projects' | 'tickets' | 'deals' | 'contacts' | 'documents' | 'logins' | 'websites' | 'tasks' | 'events' | 'time_hours' | 'portal_users', number>
+
+const SUMMARY_LABELS: { key: keyof Summary; one: string; many: string }[] = [
+  { key: 'projects', one: 'project', many: 'projects' },
+  { key: 'tickets', one: 'ticket', many: 'tickets' },
+  { key: 'deals', one: 'CRM deal', many: 'CRM deals' },
+  { key: 'contacts', one: 'contact', many: 'contacts' },
+  { key: 'documents', one: 'quote or invoice', many: 'quotes and invoices' },
+  { key: 'logins', one: 'saved login', many: 'saved logins' },
+  { key: 'websites', one: 'website', many: 'websites' },
+  { key: 'tasks', one: 'task', many: 'tasks' },
+  { key: 'events', one: 'calendar event', many: 'calendar events' },
+  { key: 'portal_users', one: 'portal user', many: 'portal users' },
+]
+
+/**
+ * Admin only. Switch a client to private (migration 029) and see exactly what staff can't see.
+ * The hiding itself happens in the database, so it also holds if someone goes around this screen.
+ */
+function PrivacyPanel({ client, onChanged }: { client: Client; onChanged: () => void }) {
+  const isPrivate = !!client.is_private
+  const [summary, setSummary] = useState<Summary | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    supabase.rpc('private_client_summary', { p_client: client.id }).then(({ data, error }) => {
+      if (error) setError(error.message)
+      else setSummary(data as Summary)
+    })
+  }, [client.id])
+
+  async function toggle() {
+    setBusy(true)
+    setError(null)
+    const { error } = await supabase.from('clients').update({ is_private: !isPrivate }).eq('id', client.id)
+    setBusy(false)
+    if (error) setError(error.message)
+    else onChanged()
+  }
+
+  const items = summary
+    ? SUMMARY_LABELS.filter((l) => summary[l.key] > 0).map((l) => `${summary[l.key]} ${summary[l.key] === 1 ? l.one : l.many}`)
+    : []
+  if (summary && summary.time_hours > 0) items.push(`${summary.time_hours} h of logged time`)
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-semibold">Privacy {isPrivate && <PrivateBadge />}</h3>
+          <p className="mt-1 text-sm text-muted">
+            {isPrivate
+              ? 'Only admins can see this client. Staff won’t find it anywhere in Work Hub.'
+              : 'Everyone on the team can see this client.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isPrivate}
+          aria-label="Private client"
+          onClick={toggle}
+          disabled={busy}
+          className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition ${isPrivate ? 'bg-accent' : 'bg-line-2'}`}
+        >
+          <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-panel shadow transition-all ${isPrivate ? 'left-[22px]' : 'left-0.5'}`} />
+        </button>
+      </div>
+
+      <div className={`rounded-xl p-3 text-sm ${isPrivate ? 'bg-warn-soft' : 'bg-hover'}`}>
+        <p className="font-medium">{isPrivate ? 'Hidden from staff' : 'If you make it private, staff lose'}</p>
+        <p className="mt-1 text-soft">
+          {items.length > 0
+            ? `The client, ${items.join(', ')}, plus their messages, files and reports.`
+            : 'The client and anything you add for them later: projects, tickets, deals, quotes, logins, websites, tasks and files.'}
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          You and other admins still see everything. People who log in for {client.name} still see their own portal.
+        </p>
+      </div>
+      {error && <p className="text-sm text-danger">{error}</p>}
+    </div>
   )
 }
 
