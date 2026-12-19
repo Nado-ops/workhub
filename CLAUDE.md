@@ -148,3 +148,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   the router; forward: internet per VLAN, inter-VLAN blocked unless ticked, Management reaches all), NAT, SIP ALG off,
   services locked to the Management subnet, vlan-filtering switched on last. Site kept in localStorage (PPPoE password never
   saved). No database, no secrets. UniFi and Ruijie (Reyee) still to come — they're set up through their controllers.
+- Project library (migration 029, `/app/library`, `src/pages/admin/Library.tsx`): `library_projects` — one card per app/site/tool
+  we've built (screenshot, summary, write-up, `stack[]`, `reusable` one part per line, live link, repo). Admin manages; staff
+  read only; clients nothing. Screenshots in private bucket `project-previews` (`<project id>/<file>`, images ≤ 5 MB, shown with
+  1-hour signed links). Staff "Request this software" = an internal request (`tasks.kind='request'`, category 'Client work',
+  no assignee → admins notified). `live_url` must be http(s) (DB check + `safeUrl` before any href).
