@@ -104,6 +104,10 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - Workflow & training (migration 016): `workflow_steps` + `training_sessions` per project, shown by
   `src/components/ProjectWorkflow.tsx` (editable in the admin project editor, read-only on client My projects).
   Clients confirm training with `confirm_training()`.
+- Project checklist (migration 029): `project_items` (area, title, status todo/doing/waiting/done, owner, due, done_on,
+  link, notes, client_visible). A trigger sets `projects.progress` = done ÷ all items (projects with no items keep the
+  manual %). Team manages; clients read only items marked client_visible on their own projects.
+  UI `src/components/ProjectChecklist.tsx` in the admin project editor. One-off starter lists live in `supabase/seeds/`.
 - Work-done report (migration 016): `client_work_report(client, from, to)` → `src/pages/WorkReport.tsx` at
   `/app/work-report` and `/portal/work-report` (remote sessions, tickets, training, projects; internal tasks team-only).
 - Study library (migration 022, `/app/study/library`, owner only like study reminders): `study_courses` → `study_units`
