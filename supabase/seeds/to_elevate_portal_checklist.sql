@@ -38,7 +38,7 @@ begin
     (13, 'Set-up',        'Unlink Lovable from the repo',                     'todo',    null, 'GitHub → Settings → Applications'),
     (14, 'Emails',        'Add each webinar''s joining link',                 'todo',    null, null),
     (15, 'Emails',        'Turn on email sending (Resend key) on the Emails page', 'todo', null, null),
-    (16, 'Certificates',  'Certificate designer (layouts, logo, own background)', 'doing', null, null),
+    (16, 'Certificates',  'Certificate designer (layouts, colours, own background, signature pictures)', 'waiting', 'https://github.com/Nado-ops/nano-campus-hub/pull/46', 'Merge after #45'),
     (17, 'Website',       'SLP 03: Grant''s photo and bio',                   'waiting', null, 'Waiting on Mel'),
     (18, 'Website',       'SLP 04 details for the website card',              'waiting', null, 'Waiting on Mel'),
     (19, 'Website',       'Point the website Register buttons at the portal sign-up links', 'todo', null, null),
