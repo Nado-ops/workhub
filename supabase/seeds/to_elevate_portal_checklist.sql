@@ -44,7 +44,11 @@ begin
     (19, 'Website',       'Point the website Register buttons at the portal sign-up links', 'todo', null, null),
     (20, 'Later',         'Participant portal (learners log in)',             'todo',    null, null),
     (21, 'Later',         'School / company group registration',              'todo',    null, null),
-    (22, 'Demo',          'Demo the portal to Mel',                           'todo',    null, null)
+    (22, 'Demo',          'Demo the portal to Mel',                           'todo',    null, null),
+    (23, 'Certificates',  'Signature lines level + tidier designer page',      'waiting', 'https://github.com/Nado-ops/nano-campus-hub/pull/47', null),
+    (24, 'Help desk',     'Help desk: Get help form, tickets, email replies, role-based access', 'waiting', 'https://github.com/Nado-ops/nano-campus-hub/pull/48', 'Merge, then run elevate-update.sql'),
+    (25, 'Set-up',        'Users & Roles: deploy the Supabase functions',      'todo',    'https://github.com/Nado-ops/nano-campus-hub/pull/49', 'Add SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF secrets, then Run workflow'),
+    (26, 'Help desk',     'Link the website to the Get help page',             'todo',    null, null)
   ) as x(pos, area, title, status, link, notes)
   where not exists (
     select 1 from public.project_items i where i.project_id = v_project and i.title = x.title
