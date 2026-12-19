@@ -18,6 +18,7 @@ import Reports from './pages/admin/Reports'
 import HR from './pages/admin/HR'
 import Requests from './pages/admin/Requests'
 import Tools from './pages/admin/Tools'
+import Library from './pages/admin/Library'
 import IvrPrompts from './pages/admin/tools/IvrPrompts'
 import NetworkConfig from './pages/admin/tools/NetworkConfig'
 import Study from './pages/admin/Study'
@@ -85,6 +86,7 @@ export default function App() {
             <Route path="reports" element={<Reports />} />
             <Route path="hr" element={<HR />} />
             <Route path="requests" element={<Requests />} />
+            <Route path="library" element={<Library />} />
             <Route path="tools" element={<Tools />} />
             <Route path="tools/ivr-prompts" element={<IvrPrompts />} />
             <Route path="tools/network-config" element={<NetworkConfig />} />

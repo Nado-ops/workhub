@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 // Nobody gets a permanent public link: we ask for a link that works for
 // one minute each time someone opens a file.
 
-export type Bucket = 'receipts' | 'hr-docs' | 'ticket-files' | 'study-files'
+export type Bucket = 'receipts' | 'hr-docs' | 'ticket-files' | 'study-files' | 'project-previews'
 
 export const MAX_FILE_MB = 10
 export const ACCEPT = 'image/*,application/pdf'
