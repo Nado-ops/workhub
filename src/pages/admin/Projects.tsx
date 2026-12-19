@@ -5,6 +5,7 @@ import { PHASES, PHASE_LABEL, rand, shortDate, todayISO } from '../../lib/format
 import Tabs from '../../components/Tabs'
 import PhaseSteps from '../../components/PhaseSteps'
 import ProjectWorkflow from '../../components/ProjectWorkflow'
+import ProjectChecklist from '../../components/ProjectChecklist'
 
 type Row = Project & { client: { name: string } | null; extras: Extra[] }
 
@@ -131,6 +132,12 @@ function ProjectEditor({
   const [msg, setMsg] = useState<string | null>(null)
   const set = (k: keyof typeof f, v: string | boolean) => setF((cur) => ({ ...cur, [k]: v }))
 
+  // Ticking checklist items changes the progress in the database; show the new % here
+  // so "Save changes" doesn't put the old number back.
+  useEffect(() => {
+    if (project) setF((cur) => ({ ...cur, progress: String(project.progress) }))
+  }, [project?.progress])
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
@@ -182,7 +189,8 @@ function ProjectEditor({
           </select>
         </label>
         <label className="label flex-[1_1_110px]">Progress %
-          <input className="input" type="number" min={0} max={100} value={f.progress} onChange={(e) => set('progress', e.target.value)} />
+          <input className="input" type="number" min={0} max={100} value={f.progress} onChange={(e) => set('progress', e.target.value)}
+            title="Worked out from the checklist once the project has one" />
         </label>
         <label className="label flex-[1_1_130px]">Status
           <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}>
@@ -205,6 +213,16 @@ function ProjectEditor({
         <button className="btn-primary" disabled={busy}>{project ? 'Save changes' : 'Create project'}</button>
         {msg && <span className="text-sm text-muted">{msg}</span>}
       </form>
+
+      {project && (
+        <div className="border-t border-line pt-4">
+          <h3 className="font-semibold">Checklist</h3>
+          <p className="mb-3 mt-0.5 text-xs text-muted">
+            What's done and what's still to do. Ticking items updates the progress % for you.
+          </p>
+          <ProjectChecklist projectId={project.id} onChange={onSaved} />
+        </div>
+      )}
 
       {project?.client_id && <ExtrasEditor project={project} onChange={onSaved} />}
 
