@@ -50,6 +50,7 @@ export interface Ticket {
   due_at: string | null
   created_at: string
   updated_at: string
+  resolved_at?: string | null        // set when the ticket is solved (migration 009)
   external_source: 'freshdesk' | null // null = made in Work Hub (migration 025)
   external_id: string | null          // Freshdesk ticket number
   external_url: string | null         // open it in Freshdesk

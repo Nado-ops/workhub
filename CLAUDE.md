@@ -23,8 +23,8 @@ keep code readable, and add short comments where something isn't obvious.
   on Windows), ONE gold accent (no glows), amber count badges, sky blue as the second chart colour. Must look grown-up, never toy-like.
   Icons: Lucide only (`lucide-react`), thin strokes (1.75), never emojis or symbol characters (▶ ✓ ↗ ‹ ✕ etc.).
   Fonts are bundled (`@fontsource`, imported in `main.tsx`) — don't load them from Google.
-  Fonts: Plus Jakarta Sans for text; Instrument Serif for page titles (every `h1` inside `<main data-shell>`, automatic)
-  and for big headline numbers (`font-display`). Admin menu (`AdminLayout.tsx`): glossy navy panel (`ks-panel`) + warm-white
+  Font: Plus Jakarta Sans everywhere. Page titles (every `h1` inside `<main data-shell>`, automatic) and big numbers
+  (`font-display`) are bold and tight — no serif (Nadeem, Dec 2026: the tall serif looked stretched). Admin menu (`AdminLayout.tsx`): glossy navy panel (`ks-panel`) + warm-white
   rail with quick buttons; items are glass pills (`ks-pill`); top links then folding groups (Service, Clients, Money,
   Workspace, System — add new pages to `GROUPS`, with an icon from `ICONS`); sub-pages hang off a line with dots, the current
   one glows gold. The white notch (`ks-notch`) slides to the current page (or its group) and joins the rail. Amber badges =
@@ -130,7 +130,14 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - Not built yet: study reminder emails, direct WordPress publishing (WordPress sites use requests).
 - Leave (migration 023): types per SA law (BCEA) — annual, sick (3-year cycle from `started_on`), family responsibility,
   maternity, parental, unpaid. Allowances in `LEAVE_POLICY` (`src/lib/business.ts`); day counting and balances in
-  `src/lib/leave.ts` (skips SA public holidays). Balances show in `LeaveBalanceCard`.
+  `src/lib/leave.ts` (skips SA public holidays). Balances show in `LeaveBalanceCard` (HR) and `MyLeaveCard`
+  (Overview, everyone: all balances at once + links). Leave rules page (`/app/leave-rules`, `src/pages/admin/LeaveRules.tsx`, menu
+  System → Leave rules): plain-English BCEA guide (annual, sick, family responsibility, maternity/parental per the ConCourt
+  Van Wyk judgment of 3 Oct 2025, unpaid, public holidays), legal minimums, paid vs unpaid. Update its RULES list if the law changes.
+  Managers (admin or can('hr')) also get a "For managers" tab (DUTIES list: employer obligations) and, on Overview,
+  `WhosAwayCard` (approved leave today + next 7 days, requests waiting to approve).
+  Maternity + parental leave = ONE shared pool of 130 calendar days (4 months + 10 days) per birth (Van Wyk, Oct 2025):
+  `leaveBalances` shows a single "Parental leave (incl. maternity)" line counting both types.
 - Grievances (migration 029, `/app/grievances`, `src/pages/admin/Grievances.tsx`, menu System → Grievances, team only):
   `grievances` (GRV-0001 via identity `ref`; category, subject, details, optional `file_path` in `hr-docs/<user id>/grievances/`,
   `wants_meeting`, `level` 1 line manager → 2 senior manager → 3 HR/director, status open/in_discussion/resolved/withdrawn) +

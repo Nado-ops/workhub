@@ -10,6 +10,8 @@ import Rotator from '../../components/Rotator'
 import { Activity, CalendarDays, FolderKanban, Funnel, Plus, Ticket as TicketIcon, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import AreaChart from '../../components/charts/AreaChart'
 import { ChampionsCard, TeamPulse, useTeamPulse } from '../../components/TeamPulse'
+import MyLeaveCard from '../../components/MyLeaveCard'
+import WhosAwayCard from '../../components/WhosAwayCard'
 
 type Row = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null }
 type Flow = Pick<Ticket, 'id' | 'created_at' | 'updated_at' | 'status'> & { resolved_at: string | null }
@@ -178,7 +180,7 @@ export default function Overview() {
             <div>
               <p className="text-[11px] font-bold tracking-[0.12em] text-muted uppercase">{isAdmin && scope === 'all' ? 'Tickets' : 'My tickets'} {series} · last 8 weeks</p>
               <p className="mt-1 flex items-center gap-3">
-                <span className="font-display text-5xl leading-none md:text-6xl">{(series === 'solved' ? solvedTotal : openedTotal).toLocaleString('en-ZA')}</span>
+                <span className="font-display text-5xl leading-none">{(series === 'solved' ? solvedTotal : openedTotal).toLocaleString('en-ZA')}</span>
                 <Trend value={bigChange} goodWhenUp={series === 'solved'} />
               </p>
               <p className="mt-2 text-xs text-muted">{thisWeek[series]} this week · {series === 'solved' ? `${openedTotal} opened` : `${solvedTotal} solved`} over 8 weeks</p>
@@ -278,6 +280,14 @@ export default function Overview() {
           <p className="mt-3 text-[11px] text-muted">Worth {rand(pipelineValue)}</p>
         </Link>
       </div>
+
+      {/* Everyone: how much leave they have left. Managers (admin / HR power) also see who's away. */}
+      {canDo(profile, 'hr') ? (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <MyLeaveCard />
+          <WhosAwayCard />
+        </div>
+      ) : <MyLeaveCard />}
 
       {isAdmin && <TeamPulse rows={pulse.rows} />}
 

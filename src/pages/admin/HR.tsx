@@ -8,7 +8,7 @@ import { LEAVE_POLICY } from '../../lib/business'
 import LeaveBalanceCard from '../../components/LeaveBalanceCard'
 import Tabs from '../../components/Tabs'
 import { ACCEPT, openFile, uploadFile } from '../../lib/files'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, EyeOff, X } from 'lucide-react'
 
 interface Leave {
   id: string; user_id: string; type: LeaveType; start_date: string; end_date: string; days: number | null
@@ -83,6 +83,7 @@ function PeopleTab() {
   const [people, setPeople] = useState<(Profile & { started_on: string | null })[]>([])
   const [leave, setLeave] = useState<Record<string, LeaveRow[]>>({}) // each person's leave requests
   const [saved, setSaved] = useState<string | null>(null)
+  const [showRemoved, setShowRemoved] = useState(false) // removed people are hidden; their history stays
 
   async function load() {
     const { data } = await supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, started_on, access_blocked_until').in('role', ['admin', 'staff']).order('full_name')
@@ -101,10 +102,26 @@ function PeopleTab() {
     setSaved(error ? error.message : 'Saved.')
   }
 
+  // People whose access was removed on Team & settings drop off this list.
+  // Their leave, time and documents stay in the database; "Show removed people" brings them back into view.
+  const isRemoved = (p: { access_blocked_until?: string | null }) =>
+    !!p.access_blocked_until && new Date(p.access_blocked_until).getTime() > Date.now()
+  const removedCount = people.filter(isRemoved).length
+  const shown = showRemoved ? people : people.filter((p) => !isRemoved(p))
+
   return (
+    <div className="flex flex-col gap-3.5">
+      {removedCount > 0 && (
+        <div className="flex justify-end">
+          <button type="button" className="btn-ghost h-9 text-xs" aria-pressed={showRemoved} onClick={() => setShowRemoved((v) => !v)}>
+            {showRemoved ? <EyeOff size={14} strokeWidth={1.75} aria-hidden="true" /> : <Eye size={14} strokeWidth={1.75} aria-hidden="true" />}
+            {showRemoved ? 'Hide removed people' : `Show removed people (${removedCount})`}
+          </button>
+        </div>
+      )}
     <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3.5">
-      {people.map((p) => {
-        const blocked = !!p.access_blocked_until && new Date(p.access_blocked_until).getTime() > Date.now()
+      {shown.map((p) => {
+        const blocked = isRemoved(p)
         return (
           <article key={p.id} className="card flex flex-col gap-3 p-4">
             <div className="flex items-center gap-3">
@@ -114,7 +131,7 @@ function PeopleTab() {
               <div className="min-w-0">
                 <p className="font-semibold">{p.full_name || p.email}</p>
                 <p className="text-xs capitalize text-muted">{p.role}</p>
-                <span className={`pill mt-1 ${blocked ? 'text-danger' : 'text-success'}`}>{blocked ? 'Access blocked' : 'Active'}</span>
+                <span className={`pill mt-1 ${blocked ? 'text-danger' : 'text-success'}`}>{blocked ? 'Removed' : 'Active'}</span>
               </div>
             </div>
             <label className="label">Job title
@@ -127,7 +144,8 @@ function PeopleTab() {
           </article>
         )
       })}
-      {people.length === 0 && <p className="text-sm text-muted">No team members yet. Add people on Team &amp; roles.</p>}
+      {shown.length === 0 && <p className="text-sm text-muted">No team members yet. Add people on Team &amp; roles.</p>}
+    </div>
       {saved && <p className="text-sm text-muted">{saved}</p>}
     </div>
   )

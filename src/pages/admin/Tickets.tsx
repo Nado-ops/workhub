@@ -1,25 +1,33 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { serverApi } from '../../lib/api'
 import { useAuth } from '../../auth/AuthProvider'
 import type { Client, Priority, Ticket } from '../../lib/types'
 import { PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, STATUS_STYLE, slaClock, ticketRef, timeAgo } from '../../lib/format'
-import { Clock } from 'lucide-react'
+import { Clock, Search } from 'lucide-react'
 
 type Row = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null }
-type Tab = 'all' | 'action' | 'waiting' | 'escalated'
+type Tab = 'all' | 'action' | 'waiting' | 'escalated' | 'closed'
 
 /** The support ticket queue for admin and staff, sorted by deadline. */
 export default function Tickets() {
   const navigate = useNavigate()
   const [rows, setRows] = useState<Row[]>([])
   const [clients, setClients] = useState<Pick<Client, 'id' | 'name'>[]>([])
-  const [tab, setTab] = useState<Tab>('all')
+  const [params, setParams] = useSearchParams()
+  const [tab, setTabState] = useState<Tab>(params.get('view') === 'closed' ? 'closed' : 'all')
+  // Keep the address in step with the tab, so "Closed tickets" in the menu and the tab are the same page.
+  const setTab = (t: Tab) => { setTabState(t); setParams(t === 'closed' ? { view: 'closed' } : {}, { replace: true }) }
+  useEffect(() => { setTabState(params.get('view') === 'closed' ? 'closed' : (cur) => (cur === 'closed' ? 'all' : cur)) }, [params])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
   const [, setTick] = useState(0)
+  // Solved and closed tickets are kept forever; they load on the "Closed" tab (newest first).
+  const [closed, setClosed] = useState<Row[] | null>(null)
+  const [closedCount, setClosedCount] = useState(0)
+  const [q, setQ] = useState('')
 
   async function load() {
     const { data, error } = await supabase
@@ -35,9 +43,23 @@ export default function Tickets() {
   useEffect(() => {
     load()
     supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    supabase.from('tickets').select('id', { count: 'exact', head: true }).in('status', ['resolved', 'closed'])
+      .then(({ count }) => setClosedCount(count ?? 0))
     const t = setInterval(() => setTick((n) => n + 1), 60_000) // refresh the clocks every minute
     return () => clearInterval(t)
   }, [])
+
+  // Load the closed tickets the first time someone opens the Closed tab.
+  useEffect(() => {
+    if (tab !== 'closed' || closed) return
+    supabase.from('tickets')
+      .select('*, client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name)')
+      .in('status', ['resolved', 'closed'])
+      .order('resolved_at', { ascending: false, nullsFirst: false })
+      .order('updated_at', { ascending: false })
+      .limit(300)
+      .then(({ data, error }) => { if (error) setError(error.message); setClosed((data as Row[] | null) ?? []) })
+  }, [tab, closed])
 
   const withClock = rows.map((r) => ({ ...r, clock: slaClock(r.due_at, r.status) }))
   const counts = useMemo(() => {
@@ -49,7 +71,10 @@ export default function Tickets() {
   }, [withClock])
 
   const needsAction = (r: (typeof withClock)[number]) => ['breach', 'soon', 'today'].includes(r.clock.risk)
-  const filtered = withClock.filter((r) =>
+  const term = q.trim().toLowerCase()
+  const matches = (r: Row) => !term || [r.title, r.client?.name, r.assignee?.full_name, ticketRef(r.id)].some((x) => x?.toLowerCase().includes(term))
+  const closedRows = (closed ?? []).filter(matches).map((r) => ({ ...r, clock: slaClock(r.due_at, r.status) }))
+  const filtered = tab === 'closed' ? closedRows : withClock.filter(matches).filter((r) =>
     tab === 'all' ? true : tab === 'action' ? needsAction(r) : tab === 'waiting' ? r.status === 'waiting_on_client' : r.status === 'escalated',
   )
   const tabs: [Tab, string, number][] = [
@@ -57,6 +82,7 @@ export default function Tickets() {
     ['action', 'Needs action', withClock.filter(needsAction).length],
     ['waiting', 'Waiting on client', withClock.filter((r) => r.status === 'waiting_on_client').length],
     ['escalated', 'Escalated', withClock.filter((r) => r.status === 'escalated').length],
+    ['closed', 'Closed', closedCount],
   ]
   const atRisk = counts.breach + counts.soon
 
@@ -97,32 +123,41 @@ export default function Tickets() {
       </section>
 
       <section className="card overflow-hidden">
-        <div role="tablist" className="flex flex-wrap gap-1 border-b border-line px-4">
-          {tabs.map(([k, name, n]) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
-              className={`-mb-px h-11 cursor-pointer border-b-2 px-3 text-sm ${tab === k ? 'border-accent font-semibold text-text' : 'border-transparent text-muted'}`}
-            >
-              {name} <span className="ml-1 rounded-md bg-raised px-1.5 py-0.5 text-[11px] text-soft">{n}</span>
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
+          <div role="tablist" className="flex flex-wrap gap-1.5">
+            {tabs.map(([k, name, n]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={`h-9 cursor-pointer rounded-full px-4 text-sm transition-colors ${tab === k ? 'bg-gradient-to-b from-accent-hi to-accent font-semibold text-accent-ink' : 'text-muted hover:bg-white/[0.05] hover:text-text'}`}
+              >
+                {name} <span className="ml-1 rounded-full bg-black/15 px-1.5 py-0.5 text-[11px]">{n}</span>
+              </button>
+            ))}
+          </div>
+          {/* Search: title, client, person or ticket number. Works on every tab, including Closed. */}
+          <label className="relative block w-full max-w-64">
+            <span className="sr-only">Search tickets</span>
+            <Search size={15} strokeWidth={1.75} aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input className="input h-9 rounded-full pl-9 text-sm" placeholder="Search tickets" value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
         </div>
 
         {error && <p className="p-5 text-sm text-danger">{error}</p>}
-        {loading ? (
+        {tab === 'closed' && <p className="px-5 pt-4 text-xs text-muted">Solved and closed tickets, newest first. Open one to read its history or change its status to reopen it.</p>}
+        {loading || (tab === 'closed' && !closed) ? (
           <p className="p-5 text-sm text-muted">Loading tickets…</p>
         ) : filtered.length === 0 ? (
-          <p className="p-5 text-sm text-muted">No tickets here.</p>
+          <p className="p-5 text-sm text-muted">{term ? `No tickets match “${q}”.` : tab === 'closed' ? 'No closed tickets yet.' : 'No tickets here.'}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] border-collapse">
               <thead>
                 <tr>
                   <th className="th">Ticket</th><th className="th">Client</th><th className="th">Priority</th>
-                  <th className="th">Status</th><th className="th">Assignee</th><th className="th">Deadline</th>
+                  <th className="th">Status</th><th className="th">Assignee</th><th className="th">{tab === 'closed' ? 'Closed' : 'Deadline'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -138,9 +173,11 @@ export default function Tickets() {
                     </td>
                     <td className="td text-soft">{r.client?.name ?? '—'}</td>
                     <td className="td"><span className={`pill ${PRIORITY_STYLE[r.priority]}`}>{PRIORITY_LABEL[r.priority]}</span></td>
-                    <td className="td"><span className={`pill ${STATUS_STYLE[r.status]}`}>● {STATUS_LABEL[r.status]}</span></td>
+                    <td className="td"><span className={`pill gap-1.5 ${STATUS_STYLE[r.status]}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{STATUS_LABEL[r.status]}</span></td>
                     <td className="td text-soft">{r.assignee?.full_name || <span className="text-muted">Unassigned</span>}</td>
-                    <td className={`td ${r.clock.tone}`}>{r.clock.text}</td>
+                    {tab === 'closed'
+                      ? <td className="td text-soft">{new Date(r.resolved_at ?? r.updated_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                      : <td className={`td ${r.clock.tone}`}>{r.clock.text}</td>}
                   </tr>
                 ))}
               </tbody>
