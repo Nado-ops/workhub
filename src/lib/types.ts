@@ -125,6 +125,7 @@ export interface Doc {
   due_date: string | null
   include_vat: boolean
   vat_rate: number
+  deposit_percent?: number            // quotes: % to pay before work starts (migration 031)
   from_quote_id: string | null
   sent_at: string | null
   paid_at: string | null
