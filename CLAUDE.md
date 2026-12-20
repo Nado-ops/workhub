@@ -32,7 +32,11 @@ keep code readable, and add short comments where something isn't obvious.
   Top bar: breadcrumb, search, date/time, calendar, gold tasks button, bell, initials. Pages fade in (`page-in`); respect
   reduced motion. Charts: `AreaChart` (smooth gold line + soft fill), `ColumnChart` (one series = quiet navy
   bars with the latest in gold). Tabs (`Tabs.tsx`) are gold pills. Overview (admins): Today's champions + Team today (`TeamPulse.tsx`: per person open/late
-  tickets, solved today/this week, open tasks, projects via tasks.project_id with progress; flags "Carrying a lot" / "Free to help").
+  tickets, closed today / last 7 days, open tasks, projects via tasks.project_id with progress; flags "Carrying a lot" / "Free to help" / "On leave").
+  Fair-reporting rules (Nadeem, Dec 2026 — no false live displays): a solved ticket counts for who CLOSED it (`tickets.resolved_by`,
+  migration 030, trigger; falls back to assignee), champions = tickets closed + tasks done (today, else last 7 days), tickets and tasks
+  are judged separately and only "clearly above" (≥4 and ≥1.6× average) is flagged, people on approved leave are left out of averages.
+  Tasks can go to "Whole team" = one copy per person (no shared-task column).
   Trend pills show real differences ("+2 vs last week"), never percentages of tiny numbers. Client portal = dark frosted header with pill tabs.
   One look only: no theme switch. Login (`Login.css`) and reset password use the same navy glow, stars, glass and gold;
   paper pages (quotes, invoices, reports) stay white with `print-page`.
