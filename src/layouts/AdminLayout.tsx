@@ -80,7 +80,7 @@ const GROUPS: Group[] = [
   {
     // Everyone's own HR things live here (staff never see the admin-only System group).
     key: 'hr', label: 'HR', icon: 'person', items: [
-      { to: '/app/hr', label: 'HR & people', staffLabel: 'My leave & claims', roles: TEAM, icon: 'person' },
+      { to: '/app/hr', label: 'HR & people', staffLabel: 'My HR', roles: TEAM, icon: 'person' },
       { to: '/app/leave-rules', label: 'Leave rules', roles: TEAM, icon: 'scale' },
       { to: '/app/grievances', label: 'Grievances', roles: TEAM, icon: 'grievance' },
     ],
