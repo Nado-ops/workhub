@@ -108,25 +108,44 @@ export default function Overview() {
     }
   })
 
+  const dueToday = clocks.filter(({ c }) => ['breach', 'soon', 'today'].includes(c.risk)).length
+
   const kpis = [
-    { label: isAdmin ? 'Open tickets' : 'My open tickets', value: tickets.length, to: '/app/tickets' },
-    { label: 'Late or due within 4 h', value: urgent.length, to: '/app/tickets', risk: urgent.length > 0 },
-    { label: 'Clients', value: clientCount, to: '/app/clients' },
-    { label: 'Active projects', value: projectCount, to: '/app/projects' },
+    { label: isAdmin ? 'Open tickets' : 'My open tickets', sub: 'Not solved yet', value: tickets.length, to: '/app/tickets', icon: 'M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3ZM14 4v12' },
+    { label: 'Late or due within 4 h', sub: urgent.length ? 'Look at these first' : 'All on track', value: urgent.length, to: '/app/tickets', risk: urgent.length > 0, icon: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z' },
+    { label: 'Clients', sub: 'Companies you look after', value: clientCount, to: '/app/clients', icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6' },
+    { label: 'Active projects', sub: 'In progress now', value: projectCount, to: '/app/projects', icon: 'M3 7h7l2 2h9v11H3ZM3 7V4h7l2 3' },
   ]
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="pt-2">
-        <p className="text-sm text-muted">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1 className="mt-1 text-2xl font-semibold md:text-3xl">{greeting}{first ? `, ${first}` : ''}</h1>
+      {/* Greeting: small date line, big serif hello, a one-line summary and the two most-used shortcuts. */}
+      <div className="flex flex-wrap items-end justify-between gap-4 pt-1 pb-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="mt-2">{greeting}{first ? `, ${first}` : ''}</h1>
+          <p className="mt-2 text-sm text-muted">
+            {dueToday === 0 ? 'Nothing is due today' : `${dueToday} ${dueToday === 1 ? 'ticket needs' : 'tickets need'} you today`} · {tickets.length} open {tickets.length === 1 ? 'ticket' : 'tickets'}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link to="/app/calendar" className="btn-ghost no-underline">Calendar</Link>
+          <Link to="/app/my-work" className="btn-primary no-underline">My work →</Link>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
         {kpis.map((k) => (
-          <Link key={k.label} to={k.to} className={`card p-4 no-underline text-text ${k.risk ? 'border-danger/30' : ''}`}>
-            <p className="text-sm text-muted">{k.label}</p>
-            <p className={`mt-2 text-3xl font-semibold ${k.risk ? 'text-danger' : ''}`}>{k.value}</p>
+          <Link key={k.label} to={k.to} className={`card group p-4 no-underline text-text transition-colors hover:border-line-2 md:p-5 ${k.risk ? 'border-danger/40' : ''}`}>
+            <div className="flex items-start justify-between gap-2">
+              <span className={`grid size-9 place-items-center rounded-full ${k.risk ? 'bg-danger-soft text-danger' : 'bg-raised text-soft'}`}>
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={k.icon} /></svg>
+              </span>
+              <span aria-hidden="true" className="text-muted transition-transform group-hover:translate-x-0.5">→</span>
+            </div>
+            <p className={`mt-4 text-3xl font-semibold tabular-nums md:text-4xl ${k.risk ? 'text-danger' : ''}`}>{k.value}</p>
+            <p className="mt-1 text-sm font-medium">{k.label}</p>
+            <p className="text-xs text-muted">{k.sub}</p>
           </Link>
         ))}
       </div>

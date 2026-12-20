@@ -17,11 +17,16 @@ keep code readable, and add short comments where something isn't obvious.
 - Never put the service_role key or any secret in the repo.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
-- Look: Apple-style — soft grey page, white cards, one blue accent, system font (SF Pro on Apple, Segoe UI on Windows).
-  Admin menu = grey sidebar flush left (`bg-sidebar`); client portal = frosted sticky header. The app is LIGHT ONLY
-  (Nadeem's choice, Dec 2026: no dark mode, no theme switch — don't add one back). Login and reset password stay dark
-  (`theme-dark`); paper pages (quotes, invoices, reports) use `print-page`. Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
-  `th`, `td`) and the colour tokens there (`accent-text` for blue link text, `success`/`danger`/`warn`/`info` + `-soft`).
+- Look: "Keystone" dark plum (Nadeem's choice, 20 Dec 2026 — replaces the old light Apple look; don't switch back).
+  Deep plum page with a soft glow, wine-dark cards, ONE pink accent, white "pill" for the active menu item.
+  Fonts: Inter for text, Instrument Serif (light, 400) for page titles — every `h1` inside `<main data-shell>` is
+  styled automatically in `src/index.css`. Admin menu = floating rounded dark panel on the left with an icon per item
+  (`NAV_ICONS` in `AdminLayout.tsx` — add one when you add a menu item) plus a top bar (breadcrumb, date/time, bell).
+  Client portal = dark frosted header with pill tabs. One look only: no theme switch. Login and reset password keep
+  their own dark blue look (`theme-dark`); paper pages (quotes, invoices, reports) stay white with `print-page`.
+  No glowing focus ring on inputs (the border turns pink instead). Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
+  `th`, `td`) and the colour tokens there (`accent-text` for pink link text, `success`/`danger`/`warn`/`info` + `-soft`,
+  `caution` for "due today", `on-solid` for text on a solid coloured button).
   Every colour must be a token.
   Don't hard-code hex colours in pages.
 - Run `npm run build` before committing; it must pass.
@@ -129,7 +134,7 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.
-- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (blue) / `chart-2` (orange) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
+- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (pink) / `chart-2` (amber) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.
 - Requests page (`/app/requests`, migration 026, `src/pages/admin/Requests.tsx`, team only):
   • Purchase requisitions: `requisitions` (REQ-0001 via trigger, status waiting → approved/declined → ordered → received, or

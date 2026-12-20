@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
  * Plain SVG, no chart library. Hover a column for its numbers, or open the table view.
  * Colours: navy and gold, checked for colour-blind readers with the dataviz validator.
  */
-export const SERIES = ['var(--color-chart-1)', 'var(--color-chart-2)'] // navy, gold (src/index.css)
+export const SERIES = ['var(--color-chart-1)', 'var(--color-chart-2)'] // pink, amber (src/index.css)
 
 export interface Series { name: string; values: number[] }
 

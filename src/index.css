@@ -1,44 +1,48 @@
 @import "tailwindcss";
 
-/* Work Hub colours — a clean, Apple-style look: soft greys, white cards, one blue accent.
-   Blue = actions and highlights, green = done, orange = needs attention, red = real problems only.
+/* Work Hub colours — "Keystone" look (Dec 2026): deep plum background, wine-dark cards, one pink accent.
+   Pink = actions and highlights, green = done, amber/orange = needs attention, red = real problems only.
    Every colour is a token: change a value here and the whole app follows. */
 @theme {
-  /* Apple's own font on Macs/iPhones, Segoe UI on Windows, Inter as the fallback. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Inter", system-ui, sans-serif;
-  --color-ink: #F5F5F7;          /* page background (Apple light grey) */
-  --color-panel: #FFFFFF;        /* cards */
-  --color-well: #FFFFFF;         /* inputs */
-  --color-raised: #F5F5F7;       /* quiet grey boxes inside cards */
-  --color-hover: #EDEDF0;        /* hovered / selected rows */
-  --color-line: #E5E5EA;         /* borders */
-  --color-line-2: #D2D2D7;       /* input borders */
-  --color-text: #1D1D1F;
-  --color-soft: #424245;
-  --color-muted: #6E6E73;
-  --color-accent: #0071E3;       /* Apple blue: buttons, bars, focus */
-  --color-accent-ink: #FFFFFF;   /* text on blue */
-  --color-accent-text: #0066CC;  /* blue for links and highlighted text */
-  --color-accent-soft: #E8F1FD;
-  --color-success: #1E7A35;
-  --color-success-soft: #E6F6EA;
-  --color-danger: #C9302C;
-  --color-danger-soft: #FDECEC;
-  --color-warn: #A04800;
-  --color-warn-soft: #FFF1E0;
-  --color-info: #0058B0;
-  --color-info-soft: #E8F1FD;
-  --color-violet: #7A3FC2;
-  --color-violet-soft: #F3ECFB;
-  /* Side menu (admin) */
-  --color-sidebar: #ECECEF;
-  --color-sidebar-active: #FFFFFF;
-  /* Chart series: blue then orange (easy to tell apart, also for colour-blind readers). */
-  --color-chart-1: #0071E3;
-  --color-chart-2: #C76A00;
+  /* Body text: Inter (clean, very readable). Page titles: Instrument Serif (the elegant headline look). */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --color-ink: #140A11;          /* page background (deep plum, almost black) */
+  --color-panel: #1D0F19;        /* cards */
+  --color-well: #170B14;         /* inputs */
+  --color-raised: #28151F;       /* quiet boxes inside cards */
+  --color-hover: #321A29;        /* hovered / selected rows */
+  --color-line: #3A2132;         /* borders */
+  --color-line-2: #4E2D44;       /* input borders */
+  --color-text: #F7EEF4;
+  --color-soft: #D9C5D2;
+  --color-muted: #A88EA0;
+  --color-accent: #EE7BC4;       /* pink: buttons, bars, focus */
+  --color-accent-ink: #2A0A1F;   /* dark text on pink */
+  --color-accent-text: #F59ED6;  /* pink for links and highlighted text */
+  --color-accent-soft: #3E1932;
+  --color-on-solid: #1A0912;     /* text on any solid colour button (danger, info, success) */
+  --color-success: #6AD493;
+  --color-success-soft: #16301F;
+  --color-danger: #FF7D88;
+  --color-danger-soft: #3D1419;
+  --color-warn: #F7A955;
+  --color-warn-soft: #3A2410;
+  --color-caution: #EBCB5B;      /* yellow: "due today" */
+  --color-info: #8DB8FF;
+  --color-info-soft: #172743;
+  --color-violet: #C7A2FF;
+  --color-violet-soft: #2B1D42;
+  /* Side menu (admin): a floating dark panel; the page you're on is a white pill. */
+  --color-sidebar: #1A0C16;
+  --color-sidebar-active: #F7EEF4;
+  --color-sidebar-active-text: #1D0F19;
+  /* Chart series: pink then amber (easy to tell apart, also for colour-blind readers). */
+  --color-chart-1: #EE7BC4;
+  --color-chart-2: #F3B350;
 }
 
-/* Dark look for the login and reset-password pages only (the rest of Work Hub is always light). */
+/* Dark look for the login and reset-password pages only (blue accent, separate from the plum app look). */
 .theme-dark {
   --color-ink: #000000; --color-panel: #1C1C1E; --color-well: #2C2C2E; --color-raised: #2C2C2E; --color-hover: #3A3A3C;
   --color-line: #38383A; --color-line-2: #48484A;
@@ -58,25 +62,43 @@
   --color-success: #1E7A35; --color-success-soft: #E6F6EA; --color-danger: #C9302C; --color-danger-soft: #FDECEC;
   --color-warn: #A04800; --color-warn-soft: #FFF1E0; --color-info: #0058B0; --color-info-soft: #E8F1FD;
   --color-chart-1: #0071E3; --color-chart-2: #C76A00;
+  --color-ink: #F5F5F7; --color-well: #FFFFFF; --color-accent-ink: #FFFFFF; --color-on-solid: #FFFFFF; --color-caution: #A16207;
   color: var(--color-text);
 }
 
 html, body, #root { min-height: 100%; }
 body {
   margin: 0;
-  background: var(--color-ink);
+  /* Soft plum glow at the top of every page, fading into the dark background. */
+  background:
+    radial-gradient(1100px 520px at 15% -8%, rgba(120, 36, 96, 0.38), transparent 65%),
+    radial-gradient(900px 480px at 100% -5%, rgba(88, 26, 72, 0.30), transparent 60%)
+    var(--color-ink) fixed;
   color: var(--color-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
+/* Page titles: big, light serif — the signature of this look. Applies inside the app shells only
+   (login and paper pages are outside <main data-shell>). */
+main[data-shell] h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
 /* Small shared building blocks, so pages stay short.
    Each one can still be overridden by a normal class (e.g. "input h-9"). */
 @utility card {
-  @apply bg-panel border border-line rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04)];
+  /* A faint light sheen at the top makes the dark cards feel lifted off the page. */
+  @apply bg-panel border border-line rounded-2xl shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)];
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%);
 }
 @utility input {
-  @apply h-11 w-full rounded-xl border border-line-2 bg-well px-3 text-sm text-text outline-none focus:border-accent focus:ring-4 focus:ring-accent/15;
+  @apply h-11 w-full rounded-xl border border-line-2 bg-well px-3 text-sm text-text outline-none focus:border-accent/70 focus:bg-raised;
+  /* No glowing ring on click (Nadeem's choice); the border turns pink instead. */
 }
 @utility label {
   @apply flex flex-col gap-1.5 text-xs text-muted;
@@ -85,10 +107,10 @@ body {
   @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
 }
 @utility btn-primary {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-accent text-accent-ink hover:brightness-110;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-full bg-accent text-accent-ink shadow-[0_6px_18px_-6px_var(--color-accent)] hover:brightness-110;
 }
 @utility btn-ghost {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-line bg-transparent font-normal text-soft hover:text-text;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-full border border-line bg-panel/60 font-medium text-soft hover:bg-hover hover:text-text;
 }
 @utility pill {
   @apply inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold;
