@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabase'
 import type { Permission, Profile, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
 import {
-  Activity, BookOpen, CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Download, FolderKanban, Funnel,
-  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, Plus,
+  Activity, Archive, BookOpen, CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Download, FolderKanban, Funnel,
+  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, MessageSquareWarning, Plus,
   ReceiptText, Scale, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles as SparklesIcon, SquareCheckBig, Store, Ticket, UserRound,
   Users, Wallet, Wrench, type LucideIcon,
 } from 'lucide-react'
@@ -46,6 +46,7 @@ const GROUPS: Group[] = [
   {
     key: 'service', label: 'Service', icon: 'ticket', items: [
       { to: '/app/tickets', label: 'Support tickets', roles: TEAM, icon: 'ticket', badge: 'tickets' },
+      { to: '/app/tickets?view=closed', label: 'Closed tickets', roles: TEAM, icon: 'archive' },
       { to: '/app/tasks', label: 'Tasks', roles: TEAM, icon: 'tasks' },
       { to: '/app/requests', label: 'Requests', roles: TEAM, icon: 'requests' },
     ],
@@ -80,6 +81,7 @@ const GROUPS: Group[] = [
     key: 'system', label: 'System', icon: 'sliders', items: [
       { to: '/app/hr', label: 'HR & people', staffLabel: 'My HR', roles: TEAM, icon: 'person' },
       { to: '/app/leave-rules', label: 'Leave rules', roles: TEAM, icon: 'scale' },
+      { to: '/app/grievances', label: 'Grievances', roles: TEAM, icon: 'grievance' },
       { to: '/app/team', label: 'Team & settings', roles: ['admin'], icon: 'gear' },
       { to: '/app/activity', label: 'Activity log', roles: ['admin'], icon: 'pulse' },
     ],
@@ -87,8 +89,12 @@ const GROUPS: Group[] = [
 ]
 
 /** Is this menu link the page we're on? "/app" and "/app/study" must match exactly. */
-function matches(to: string, pathname: string) {
+function matches(to: string, pathname: string, search = '') {
+  // Links with a ?query (like Closed tickets) match only when the address has that same query.
+  const [path, query] = to.split('?')
+  if (query) return pathname === path && new URLSearchParams(search).toString() === new URLSearchParams(query).toString()
   if (to === '/app' || to === '/app/study') return pathname === to
+  if (to === '/app/tickets' && new URLSearchParams(search).get('view') === 'closed' && pathname === to) return false
   return pathname === to || pathname.startsWith(to + '/')
 }
 
@@ -121,7 +127,7 @@ function useBadges(profile: Profile | null, pathname: string) {
 
 export default function AdminLayout() {
   const { profile, signOut } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const role = profile?.role ?? 'staff'
   const badges = useBadges(profile, pathname)
@@ -165,7 +171,7 @@ export default function AdminLayout() {
   const labelOf = (i: Item) => (role === 'staff' && i.staffLabel && !canDo(profile, 'hr') ? i.staffLabel : i.label)
 
   // The group holding the page we're on is always open; others open when you click them.
-  const activeGroup = groups.find((g) => g.items.some((i) => matches(i.to, pathname)))?.key
+  const activeGroup = groups.find((g) => g.items.some((i) => matches(i.to, pathname, search)))?.key
   const [opened, setOpened] = useState<Record<string, boolean>>({})
   const isOpen = (key: string) => opened[key] ?? key === activeGroup
   useEffect(() => {
@@ -173,7 +179,7 @@ export default function AdminLayout() {
   }, [activeGroup])
 
   // Where you are, for the breadcrumb: "Work Hub › Money › Finance".
-  const currentItem = flat.filter((i) => matches(i.to, pathname)).sort((a, b) => b.to.length - a.to.length)[0]
+  const currentItem = flat.filter((i) => matches(i.to, pathname, search)).sort((a, b) => b.to.length - a.to.length)[0]
   const currentGroup = groups.find((g) => currentItem && g.items.includes(currentItem))
 
   const initials = (profile?.full_name || profile?.email || '?')
@@ -190,7 +196,7 @@ export default function AdminLayout() {
     if (!box || !target) { setNotch(null); return }
     setNotch({ top: target.offsetTop, height: target.offsetHeight })
   }, [])
-  useLayoutEffect(measure, [measure, pathname, opened, folded, menuOpen, groups])
+  useLayoutEffect(measure, [measure, pathname, search, opened, folded, menuOpen, groups])
   useEffect(() => {
     // Groups fold open with an animation, so keep following the item while things move.
     const box = list.current
@@ -270,7 +276,7 @@ export default function AdminLayout() {
             {notch && <span aria-hidden="true" className="ks-notch left-0" style={{ top: notch.top, height: notch.height }} />}
 
             {top.map((i) => {
-              const active = matches(i.to, pathname)
+              const active = matches(i.to, pathname, search)
               return (
                 <NavLink key={i.to} to={i.to} end={i.to === '/app'} onClick={closeMenu} data-notch={active ? 'on' : undefined}
                   className={`ks-pill relative z-10 mr-3 flex min-h-12 items-center gap-3.5 rounded-full px-4 text-[15px] font-semibold no-underline ${active ? 'mr-0 rounded-r-none' : 'text-text'}`}>
@@ -301,7 +307,7 @@ export default function AdminLayout() {
                       <div className="relative mt-1.5 mr-3 ml-5 flex flex-col gap-0.5 pb-1 pl-4">
                         <span aria-hidden="true" className="absolute top-2 bottom-3 left-[3px] w-px bg-white/15" />
                         {g.items.map((i) => {
-                          const here = matches(i.to, pathname)
+                          const here = matches(i.to, pathname, search)
                           return (
                             <NavLink key={i.to} to={i.to} end={i.to === '/app/study'} onClick={closeMenu} tabIndex={open ? 0 : -1}
                               className={`relative flex min-h-10 items-center rounded-full px-3 text-sm no-underline transition-colors ${here ? 'bg-white/[0.07] font-semibold text-text' : 'text-muted hover:text-text'}`}>
@@ -497,7 +503,9 @@ const ICONS = {
   sliders: SlidersHorizontal,
   gear: Settings,
   pulse: Activity,
+  archive: Archive,
   scale: Scale,
+  grievance: MessageSquareWarning,
   search: Search,
   plus: Plus,
   download: Download,
