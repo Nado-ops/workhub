@@ -237,7 +237,7 @@ export default function AdminLayout() {
       </header>
       {menuOpen && <button type="button" aria-label="Close navigation backdrop" onClick={closeMenu} className="fixed inset-0 z-40 bg-ink/70 backdrop-blur-sm md:hidden" />}
 
-      {/* The side panel: glossy plum column + white rail. Floats with a gap on desktop and stays put while you scroll. */}
+      {/* The side panel: glossy navy column + warm-white rail. Floats with a gap on desktop and stays put while you scroll. */}
       <nav id="workhub-menu" aria-label="Main"
         className={`${menuOpen ? 'flex' : 'hidden'} fixed inset-y-2 left-2 z-50 w-[min(88%,340px)] overflow-hidden rounded-[30px] border border-white/10 md:sticky md:top-3 md:z-10 md:m-3 md:mr-0 md:flex md:h-[calc(100dvh-1.5rem)] ${folded ? 'md:w-[58px]' : 'md:w-[300px]'}`}>
         <div className={`ks-panel relative flex min-w-0 flex-1 flex-col py-3 pl-3 ${folded ? 'md:hidden' : ''}`}>
@@ -327,7 +327,7 @@ export default function AdminLayout() {
               <p className="truncate text-sm font-bold">{profile?.full_name || profile?.email}</p>
               <p className="truncate text-[11px] text-soft/75 capitalize">{role}{role === 'staff' && profile?.custom_role ? ` · ${profile.custom_role.name}` : ''}</p>
             </div>
-            <button type="button" onClick={signOut} className="h-8 shrink-0 cursor-pointer rounded-full bg-gradient-to-b from-[#F8D57A] to-gold px-3 text-xs font-bold text-badge-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] hover:brightness-105">
+            <button type="button" onClick={signOut} className="h-8 shrink-0 cursor-pointer rounded-full bg-gradient-to-b from-[#F1DA9E] to-gold px-3 text-xs font-bold text-badge-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] hover:brightness-105">
               Sign out
             </button>
           </div>
@@ -392,7 +392,7 @@ function RailButton({ to, label, icon, strong }: { to: string; label: string; ic
   return (
     <NavLink to={to} aria-label={label} title={label}
       className={`grid size-10 place-items-center rounded-xl no-underline transition-transform hover:-translate-y-0.5 ${strong
-        ? 'bg-gradient-to-b from-[#B76A92] to-accent-2 text-white shadow-[0_6px_14px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.3)]'
+        ? 'bg-gradient-to-b from-[#D6B26E] to-accent-2 text-accent-ink shadow-[0_6px_14px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.3)]'
         : 'bg-rail-btn text-rail-ink'}`}>
       <Icon name={icon} size={17} />
     </NavLink>

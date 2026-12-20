@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 /**
  * Column chart for one or two series (e.g. opened vs solved).
  * Plain SVG, no chart library. Hover a column for its numbers, or open the table view.
- * Colours: pink and amber (one series: quiet plum with the latest column in pink).
+ * Colours: gold and sky blue (one series: quiet navy with the latest column in gold).
  */
 export const SERIES = ['var(--color-chart-1)', 'var(--color-chart-2)'] // pink, amber (src/index.css)
 
@@ -105,7 +105,7 @@ export default function ColumnChart({ labels, series, unit = '', format = (n: nu
                 {series.map((s, si) => {
                   const v = s.values[i]
                   const h = Math.max(v > 0 ? 2 : 0, y(0) - y(v))
-                  // With one series, older columns are quiet plum and the latest one is bright pink.
+                  // With one series, older columns are quiet navy and the latest one is gold.
                   const fill = series.length === 1 && i < labels.length - 1 ? 'var(--color-chart-quiet)' : SERIES[si]
                   return <path key={s.name} d={column(x0 + si * (barW + gap), y(0) - h, barW, h)} fill={fill} />
                 })}
