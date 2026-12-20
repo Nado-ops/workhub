@@ -88,18 +88,18 @@ export default function Login() {
             <svg viewBox="0 0 680 360" className="wh-login-orbits">
               <defs>
                 <radialGradient id="wh-sphere">
-                  <stop offset="0%" stopColor="#7A3B66" stopOpacity=".85"/>
-                  <stop offset="62%" stopColor="#3A1231"/>
-                  <stop offset="100%" stopColor="#160812"/>
+                  <stop offset="0%" stopColor="#2F5590" stopOpacity=".85"/>
+                  <stop offset="62%" stopColor="#16294A"/>
+                  <stop offset="100%" stopColor="#0F1A2C"/>
                 </radialGradient>
                 <linearGradient id="wh-orbit" x1="0" y1="0" x2="1" y2="1">
-                  <stop stopColor="#D59AB8" stopOpacity=".05"/>
-                  <stop offset=".48" stopColor="#D59AB8" stopOpacity=".9"/>
+                  <stop stopColor="#D4AF6A" stopOpacity=".05"/>
+                  <stop offset=".48" stopColor="#D4AF6A" stopOpacity=".9"/>
                   <stop offset="1" stopColor="#F2C14E" stopOpacity=".25"/>
                 </linearGradient>
                 <radialGradient id="wh-halo">
-                  <stop stopColor="#9C4E78" stopOpacity=".35"/>
-                  <stop offset="1" stopColor="#9C4E78" stopOpacity="0"/>
+                  <stop stopColor="#3F6CB0" stopOpacity=".35"/>
+                  <stop offset="1" stopColor="#3F6CB0" stopOpacity="0"/>
                 </radialGradient>
               </defs>
               <ellipse cx="340" cy="176" rx="240" ry="170" fill="url(#wh-halo)" />
@@ -110,17 +110,17 @@ export default function Login() {
                 <ellipse cx="340" cy="176" rx="202" ry="66" transform="rotate(10 340 176)" opacity=".45"/>
                 <ellipse cx="340" cy="176" rx="305" ry="130" transform="rotate(-8 340 176)" strokeDasharray="2 9" opacity=".35"/>
               </g>
-              <g className="wh-login-traces" fill="none" stroke="#E6B4CD" strokeWidth="1.2" strokeLinecap="round">
+              <g className="wh-login-traces" fill="none" stroke="#E3C58A" strokeWidth="1.2" strokeLinecap="round">
                 <path d="M340 176 C270 100 190 90 104 75" />
                 <path d="M340 176 C405 70 490 65 573 60" />
                 <path d="M340 176 C450 150 530 210 610 240" />
                 <path d="M340 176 C280 245 200 280 94 282" />
                 <path d="M340 176 C340 240 378 289 427 311" />
               </g>
-              <circle cx="340" cy="176" r="99" fill="url(#wh-sphere)" stroke="#D59AB8" strokeOpacity=".6"/>
-              <circle cx="340" cy="176" r="113" fill="none" stroke="#E6B4CD" strokeOpacity=".18"/>
-              <circle cx="340" cy="176" r="120" fill="none" stroke="#E6B4CD" strokeOpacity=".25" strokeDasharray="2 8"/>
-              <g className="wh-login-points" fill="#EBCADB">
+              <circle cx="340" cy="176" r="99" fill="url(#wh-sphere)" stroke="#D4AF6A" strokeOpacity=".6"/>
+              <circle cx="340" cy="176" r="113" fill="none" stroke="#E3C58A" strokeOpacity=".18"/>
+              <circle cx="340" cy="176" r="120" fill="none" stroke="#E3C58A" strokeOpacity=".25" strokeDasharray="2 8"/>
+              <g className="wh-login-points" fill="#EFDDB4">
                 <circle cx="104" cy="75" r="3"/><circle cx="573" cy="60" r="3"/><circle cx="610" cy="240" r="3"/><circle cx="94" cy="282" r="3"/><circle cx="427" cy="311" r="3"/>
                 <circle cx="232" cy="51" r="2"/><circle cx="476" cy="155" r="2"/><circle cx="163" cy="186" r="2.4"/><circle cx="548" cy="288" r="2.4"/>
               </g>
