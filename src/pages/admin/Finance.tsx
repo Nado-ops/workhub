@@ -318,7 +318,9 @@ function DocBuilder({
     const { error: depErr } = await supabase.from('documents')
       .update({ deposit_percent: kind === 'quote' ? deposit : 0 }).eq('id', (savedId as string | null) ?? documentId)
     setBusy(false)
-    if (depErr) { setError(`Saved, but the deposit couldn't be stored: ${depErr.message}`); return }
+    // Until migration 031 is run the column doesn't exist yet: the quote is still saved, just without a deposit.
+    const notSetUpYet = depErr?.message.includes('deposit_percent')
+    if (depErr && !notSetUpYet) { setError(`Saved, but the deposit couldn't be stored: ${depErr.message}`); return }
     onDone()
   }
 
