@@ -74,7 +74,7 @@ export default function Login() {
         ))}
       </div>
       <header className="wh-login-header">
-        <img src="/logo-light.png" alt="Work Hub — Small steps. Real progress." />
+        <img src="/logo-light-sm.png" alt="Work Hub — Small steps. Real progress." />
         <span className="wh-login-edition">YOUR CONNECTED WORKSPACE</span>
       </header>
       <div className="wh-login-layout">
@@ -124,7 +124,7 @@ export default function Login() {
                 <circle cx="104" cy="75" r="3"/><circle cx="573" cy="60" r="3"/><circle cx="610" cy="240" r="3"/><circle cx="94" cy="282" r="3"/><circle cx="427" cy="311" r="3"/>
                 <circle cx="232" cy="51" r="2"/><circle cx="476" cy="155" r="2"/><circle cx="163" cy="186" r="2.4"/><circle cx="548" cy="288" r="2.4"/>
               </g>
-              <image href="/logo-mark-light.png" x="294" y="132" width="92" height="88" />
+              <image href="/logo-mark-light-md.png" x="294" y="132" width="92" height="88" />
             </svg>
             <span className="wh-login-node wh-node-projects"><b>01</b> Projects</span>
             <span className="wh-login-node wh-node-clients"><b>02</b> Clients</span>
