@@ -159,3 +159,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   the router; forward: internet per VLAN, inter-VLAN blocked unless ticked, Management reaches all), NAT, SIP ALG off,
   services locked to the Management subnet, vlan-filtering switched on last. Site kept in localStorage (PPPoE password never
   saved). No database, no secrets. UniFi and Ruijie (Reyee) still to come — they're set up through their controllers.
+  Third tool: Design styles (`/app/tools/design-styles`) — Nadeem's library of looks for future apps and sites. Data in
+  `src/lib/designStyles.ts` (name, palette, fonts, shapes, motion, a copy-paste design brief); live previews in
+  `src/components/DesignPreviews.tsx` (the ONE place hex colours are allowed — they're each style's own colours) with
+  animations in `src/index.css` (`ds-` classes, only while the preview's play button is on). Add a style = one entry in
+  each file. When Nadeem asks for a new design, offer the styles from this library first.
