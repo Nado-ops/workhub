@@ -8,6 +8,7 @@ import type { Client, Priority, Profile, RemoteSession, Ticket, TicketMessage, T
 import {
   CLIENT_STATUS_LABEL, PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, formatDuration, slaClock, ticketRef, timeAgo,
 } from '../../lib/format'
+import { ArrowUpRight, ChevronLeft, Clock, Play, ScreenShare, Square } from 'lucide-react'
 
 type FullTicket = Ticket & { client: { id: string; name: string; support_hours_per_month: number | null } | null }
 type Msg = TicketMessage & { author: { full_name: string; role: string } | null }
@@ -82,7 +83,7 @@ export default function TicketDetail() {
   return (
     <div className="flex flex-col gap-4">
       <div className="pt-2">
-        <Link to="/app/tickets" className="text-sm text-accent-text no-underline">‹ Support tickets</Link>
+        <Link to="/app/tickets" className="inline-flex items-center gap-1 text-sm text-accent-text no-underline"><ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" />Support tickets</Link>
         <div className="mt-2 flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold">{ticket.title}</h1>
           <span className={`pill ${PRIORITY_STYLE[ticket.priority]}`}>{PRIORITY_LABEL[ticket.priority]}</span>
@@ -90,7 +91,7 @@ export default function TicketDetail() {
         <p className="mt-1 text-sm text-muted">
           {ticketRef(ticket.id)} · {ticket.client?.name} · opened {timeAgo(ticket.created_at)}
           {ticket.external_url?.startsWith('https://') && (
-            <> · <a href={ticket.external_url} target="_blank" rel="noreferrer" className="text-accent-text">Freshdesk #{ticket.external_id} ↗</a></>
+            <> · <a href={ticket.external_url} target="_blank" rel="noreferrer" className="text-accent-text">Freshdesk #{ticket.external_id}<ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" className="ml-0.5 inline" /></a></>
           )}
         </p>
       </div>
@@ -100,7 +101,7 @@ export default function TicketDetail() {
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
           <section aria-label="Deadline" className={`card p-4 ${clock.risk === 'breach' ? 'border-danger/30 bg-danger-soft' : ''}`}>
-            <p className="text-[11px] tracking-widest text-muted">◷ RESPONSE DEADLINE</p>
+            <p className="flex items-center gap-1.5 text-[11px] tracking-widest text-muted"><Clock size={12} strokeWidth={1.75} aria-hidden="true" />RESPONSE DEADLINE</p>
             <p className={`mt-1 text-xl ${clock.tone}`}>{clock.text}</p>
           </section>
 
@@ -281,7 +282,7 @@ function RemoteSessionCard({
   return (
     <section aria-label="Remote session" className={`card p-4 ${live ? 'border-info/40 bg-info-soft' : ''}`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] tracking-widest text-info">⧉ REMOTE SESSION</p>
+        <p className="flex items-center gap-1.5 text-[11px] tracking-widest text-info"><ScreenShare size={12} strokeWidth={1.75} aria-hidden="true" />REMOTE SESSION</p>
         <span className="text-xs text-muted">{planHours > 0 ? `Plan: ${usedHours} of ${planHours} h used` : `${usedHours} h this month`}</span>
       </div>
 
@@ -293,7 +294,7 @@ function RemoteSessionCard({
                 <option>AnyDesk</option><option>TeamViewer</option><option>Other</option>
               </select>
             </label>
-            <button className="btn h-11 bg-info text-on-solid" onClick={start}>▶ Start session</button>
+            <button className="btn h-11 bg-info text-on-solid" onClick={start}><Play size={14} strokeWidth={2} aria-hidden="true" />Start session</button>
           </div>
           <p className="mt-2 text-xs text-muted">Press start before you connect to the client's computer.</p>
         </>
@@ -305,7 +306,7 @@ function RemoteSessionCard({
             <p className="text-2xl font-semibold tabular-nums">{elapsed}</p>
             <p className="text-xs text-soft">● Live on {live.tool}</p>
           </div>
-          <button className="btn bg-danger text-on-solid" onClick={() => setEnding(true)}>■ End</button>
+          <button className="btn bg-danger text-on-solid" onClick={() => setEnding(true)}><Square size={12} strokeWidth={2.25} aria-hidden="true" />End</button>
         </div>
       )}
 

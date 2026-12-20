@@ -7,6 +7,7 @@ import FieldEditor, { ValueView } from '../../components/cms/FieldEditor'
 import { summary } from '../client/MyWebsite'
 import Tabs from '../../components/Tabs'
 import SiteFiles from '../../components/cms/SiteFiles'
+import { ArrowUpRight } from 'lucide-react'
 
 const KIND_LABEL: Record<Site['kind'], string> = {
   github: 'GitHub + Cloudflare', cloudflare: 'Cloudflare Pages upload', wordpress: 'WordPress (requests)', other: 'Requests only',
@@ -132,7 +133,7 @@ function SitePanel({ site, isAdmin, connected, onChange }: { site: Site; isAdmin
           <p className="text-sm text-muted">
             {[
               site.client?.name,
-              site.url && <a key="url" href={site.url} target="_blank" rel="noopener" className="text-accent-text">{site.url.replace(/^https?:\/\//, '')} ↗</a>,
+              site.url && <a key="url" href={site.url} target="_blank" rel="noopener" className="text-accent-text">{site.url.replace(/^https?:\/\//, '')}<ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" className="ml-0.5 inline" /></a>,
               isGit && `${site.repo} (${site.branch}${site.folder ? `, /${site.folder}` : ''})`,
               site.kind === 'cloudflare' && `Pages project ${site.cf_project}`,
             ].filter(Boolean).map((part, i) => <span key={i}>{i > 0 && ' · '}{part}</span>)}

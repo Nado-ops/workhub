@@ -35,20 +35,20 @@ const Keystone: Preview = ({ play }) => (
         <span className="ds-notch absolute top-[18%] right-0 left-[8%] h-[12%] rounded-l-full bg-[#F8EEF4]" />
       </div>
       <div className="w-[22%] bg-[#F8EEF4] pt-[10%]">
-        <span className="mx-auto block size-[60%] rounded-md bg-gradient-to-b from-[#E2639F] to-[#C0408E]" />
+        <span className="mx-auto block size-[60%] rounded-md bg-gradient-to-b from-[#B76A92] to-[#9C4E78]" />
       </div>
     </div>
     {/* serif title + glass cards */}
     <p className="absolute top-[9%] left-[38%] text-[clamp(10px,2.4vw,20px)] leading-none text-[#F8EEF4]" style={{ fontFamily: 'var(--font-display)' }}>Good afternoon</p>
     <div className="ds-rise absolute top-[24%] left-[38%] h-[44%] w-[37%] rounded-[10px] border border-white/10 bg-[#180814]/70 backdrop-blur">
       <svg viewBox="0 0 100 50" className="absolute inset-x-[6%] bottom-[8%] w-[88%]" aria-hidden="true">
-        <path className="ds-line" d="M0,40 C15,38 20,30 35,32 S55,18 70,20 S90,12 100,14" fill="none" stroke="#EE84C6" strokeWidth="2" />
+        <path className="ds-line" d="M0,40 C15,38 20,30 35,32 S55,18 70,20 S90,12 100,14" fill="none" stroke="#D59AB8" strokeWidth="2" />
       </svg>
     </div>
     <div className="ds-rise absolute top-[24%] right-[4%] h-[44%] w-[19%] rounded-[10px] border border-white/10 bg-[#180814]/70 [animation-delay:.15s]">
       <svg viewBox="0 0 40 24" className="absolute inset-x-[10%] top-[25%] w-[80%]" aria-hidden="true">
         <path d="M5,20 A15,15 0 0 1 35,20" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4" strokeLinecap="round" />
-        <path className="ds-line" d="M5,20 A15,15 0 0 1 30,9" fill="none" stroke="#EE84C6" strokeWidth="4" strokeLinecap="round" />
+        <path className="ds-line" d="M5,20 A15,15 0 0 1 30,9" fill="none" stroke="#D59AB8" strokeWidth="4" strokeLinecap="round" />
       </svg>
     </div>
     <div className="ds-rise absolute right-[4%] bottom-[8%] left-[38%] h-[18%] rounded-[10px] border border-white/10 bg-[#180814]/70 [animation-delay:.3s]" />

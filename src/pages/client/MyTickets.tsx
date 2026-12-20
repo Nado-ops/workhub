@@ -5,6 +5,7 @@ import { ACCEPT, uploadFile } from '../../lib/files'
 import { useAuth } from '../../auth/AuthProvider'
 import { CLIENT_STATUS_LABEL, STATUS_STYLE, ticketRef, timeAgo } from '../../lib/format'
 import type { Priority, Ticket } from '../../lib/types'
+import { Check } from 'lucide-react'
 
 const LEVELS: [Priority, string, string][] = [
   ['normal', 'Normal', 'Reply within 1 working day'],
@@ -60,7 +61,7 @@ export default function MyTickets() {
 
       {sent && (
         <p role="status" className="card border-success/30 bg-success-soft p-4 text-sm">
-          <b className="text-accent-text">✓ Ticket {sent} received.</b> We'll be in touch soon.
+          <b className="text-accent-text"><Check size={14} strokeWidth={2} aria-hidden="true" className="mr-1 inline" />Ticket {sent} received.</b> We'll be in touch soon.
         </p>
       )}
 

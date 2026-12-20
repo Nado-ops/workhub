@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { Bell, CalendarDays, Globe, Megaphone, MessageCircle, Palmtree, Receipt, ReceiptText, SquareCheckBig, Ticket, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { timeAgo } from '../lib/format'
 
 interface Note { id: string; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string }
 
-const ICON: Record<string, string> = { website: '🌐', event: '📅', task: '✅', ticket: '🎫', message: '💬', announcement: '📣', leave: '🌴', claim: '🧾' }
+// One thin line icon per kind of notification (no emojis).
+const ICON: Record<string, LucideIcon> = { website: Globe, event: CalendarDays, task: SquareCheckBig, ticket: Ticket, message: MessageCircle, announcement: Megaphone, leave: Palmtree, claim: Receipt, requisition: ReceiptText }
 
 /** The bell in the menu. Notifications are made by the database (migration 008); this shows yours. */
 export default function NotificationBell() {
@@ -73,9 +75,7 @@ export default function NotificationBell() {
         aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
         className="relative grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-line bg-panel/70 text-soft hover:bg-hover hover:text-text"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-        </svg>
+        <Bell size={17} strokeWidth={1.75} aria-hidden="true" />
         {unread > 0 && (
           <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-ink">
             {unread > 9 ? '9+' : unread}
@@ -97,7 +97,7 @@ export default function NotificationBell() {
             {notes.map((n) => (
               <li key={n.id}>
                 <button onClick={() => openNote(n)} className={`flex w-full cursor-pointer gap-3 border-b border-line px-4 py-3 text-left hover:bg-hover ${n.read_at ? '' : 'bg-accent-soft/60'}`}>
-                  <span aria-hidden>{ICON[n.kind] ?? '🔔'}</span>
+                  <NoteIcon kind={n.kind} />
                   <span className="min-w-0 flex-1">
                     <span className={`block text-sm ${n.read_at ? '' : 'font-semibold'}`}>{n.title}</span>
                     {n.body && <span className="block truncate text-xs text-muted">{n.body}</span>}
@@ -117,5 +117,15 @@ export default function NotificationBell() {
         </div>
       )}
     </div>
+  )
+}
+
+/** The small round icon at the start of a notification. */
+function NoteIcon({ kind }: { kind: string }) {
+  const C = ICON[kind] ?? Bell
+  return (
+    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.06] text-soft">
+      <C size={15} strokeWidth={1.75} />
+    </span>
   )
 }

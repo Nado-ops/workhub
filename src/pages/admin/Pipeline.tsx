@@ -6,6 +6,7 @@ import { rand, shortDate, timeAgo, todayISO } from '../../lib/format'
 import Tabs from '../../components/Tabs'
 import LeadForms from '../../components/LeadForms'
 import { useTeam } from '../../lib/team'
+import { Check, ChevronDown, ChevronRight, Handshake, Mail, NotebookPen, Phone, UserRound, type LucideIcon } from 'lucide-react'
 
 type Stage = 'lead' | 'contacted' | 'proposal_sent' | 'negotiation' | 'won' | 'lost'
 type Source = 'referral' | 'website' | 'social_media' | 'cold_outreach' | 'event' | 'existing_client' | 'other'
@@ -72,11 +73,11 @@ const SOURCES: { key: Source; label: string }[] = [
 ]
 const sourceLabel = (s: Source | null) => SOURCES.find((x) => x.key === s)?.label ?? null
 
-const KINDS: { key: Kind; label: string; icon: string }[] = [
-  { key: 'call', label: 'Call', icon: '📞' },
-  { key: 'email', label: 'Email', icon: '✉️' },
-  { key: 'meeting', label: 'Meeting', icon: '🤝' },
-  { key: 'note', label: 'Note', icon: '📝' },
+const KINDS: { key: Kind; label: string; icon: LucideIcon }[] = [
+  { key: 'call', label: 'Call', icon: Phone },
+  { key: 'email', label: 'Email', icon: Mail },
+  { key: 'meeting', label: 'Meeting', icon: Handshake },
+  { key: 'note', label: 'Note', icon: NotebookPen },
 ]
 
 /** The CRM pipeline: deals in columns by stage. Click a deal to see its details, people and history. */
@@ -174,10 +175,10 @@ export default function Pipeline() {
                     <article key={d.id} className={`flex flex-col gap-2 rounded-xl border bg-panel p-3 ${openId === d.id ? 'border-accent' : 'border-line'}`}>
                       <button className="cursor-pointer text-left font-semibold hover:text-accent-text" onClick={() => setOpenId(d.id)}>{d.company}</button>
                       {d.description && <p className="text-xs text-muted">{d.description}</p>}
-                      {main && <p className="text-xs text-soft">👤 {main.full_name}{d.contacts.length > 1 ? ` +${d.contacts.length - 1}` : ''}</p>}
+                      {main && <p className="flex items-center gap-1 text-xs text-soft"><UserRound size={12} strokeWidth={1.75} aria-hidden="true" />{main.full_name}{d.contacts.length > 1 ? ` +${d.contacts.length - 1}` : ''}</p>}
                       <div className="flex items-center justify-between gap-2">
                         <b className="whitespace-nowrap">{rand(Number(d.amount))}</b>
-                        <span className="min-w-0 truncate text-[11px] text-muted" title={d.lead_source?.name}>{d.lead_source ? `🌐 ${d.lead_source.name}` : sourceLabel(d.source) ?? d.owner?.full_name?.split(' ')[0] ?? ''}</span>
+                        <span className="min-w-0 truncate text-[11px] text-muted" title={d.lead_source?.name}>{d.lead_source ? d.lead_source.name : sourceLabel(d.source) ?? d.owner?.full_name?.split(' ')[0] ?? ''}</span>
                       </div>
                       {d.next_step && (
                         <p className={`rounded-lg px-2 py-1.5 text-xs ${due ? 'bg-warn-soft text-warn' : 'bg-raised text-soft'}`}>
@@ -186,7 +187,7 @@ export default function Pipeline() {
                       )}
                       {d.expected_close_on && <p className="text-xs text-muted">Expected close {shortDate(d.expected_close_on)}</p>}
                       {s.key === 'won' && (d.client_id
-                        ? <Link to="/app/clients" className="text-xs text-accent-text">✓ Client</Link>
+                        ? <Link to="/app/clients" className="inline-flex items-center gap-1 text-xs text-accent-text"><Check size={12} strokeWidth={2} aria-hidden="true" />Client</Link>
                         : <button className="text-left text-xs text-accent-text hover:underline" onClick={() => setOpenId(d.id)}>Make them a client →</button>)}
                       {si < STAGES.length - 1 && (
                         <div className="flex gap-1.5">
@@ -208,7 +209,7 @@ export default function Pipeline() {
       {lost.length > 0 && (
         <section className="card p-4">
           <button className="cursor-pointer text-sm text-soft" onClick={() => setShowLost((v) => !v)} aria-expanded={showLost}>
-            {showLost ? '▾' : '▸'} {lost.length} lost {lost.length === 1 ? 'deal' : 'deals'}
+            {showLost ? <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" className="inline" /> : <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="inline" />} {lost.length} lost {lost.length === 1 ? 'deal' : 'deals'}
           </button>
           {showLost && lost.map((d) => (
             <div key={d.id} className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2 text-sm">
@@ -278,13 +279,13 @@ function ConvertBar({ deal, onDone }: { deal: Deal; onDone: () => void }) {
   }
 
   if (deal.client_id && !result) {
-    return <p className="mx-5 mb-3 rounded-xl bg-accent-soft px-3 py-2 text-sm text-soft">✓ This deal is a client now. <Link to="/app/clients" className="text-accent-text">Open Clients</Link></p>
+    return <p className="mx-5 mb-3 rounded-xl bg-accent-soft px-3 py-2 text-sm text-soft"><Check size={14} strokeWidth={2} aria-hidden="true" className="mr-1 inline text-success" />This deal is a client now. <Link to="/app/clients" className="text-accent-text">Open Clients</Link></p>
   }
   return (
     <div className="mx-5 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/50 bg-accent-soft px-4 py-3">
       {result ? (
         <p className="text-sm">
-          ✓ Done. <Link to="/app/clients" className="text-accent-text">See the new client</Link>
+          <Check size={14} strokeWidth={2} aria-hidden="true" className="mr-1 inline text-success" />Done. <Link to="/app/clients" className="text-accent-text">See the new client</Link>
           {result.quote && <> · <Link to="/app/finance" className="text-accent-text">Open the draft quote in Finance</Link></>}
         </p>
       ) : (
@@ -345,7 +346,7 @@ function ActivityTab({ dealId }: { dealId: string }) {
           {KINDS.map((k) => (
             <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} onClick={() => setKind(k.key)}
               className={`h-11 rounded-xl border px-3 text-sm ${kind === k.key ? 'border-accent text-text' : 'border-line text-muted'}`}>
-              {k.icon} {k.label}
+              <k.icon size={15} strokeWidth={1.75} aria-hidden="true" className="mr-1.5 inline -translate-y-px" />{k.label}
             </button>
           ))}
         </div>
@@ -364,7 +365,7 @@ function ActivityTab({ dealId }: { dealId: string }) {
       <ol className="flex flex-col">
         {items.map((a) => (
           <li key={a.id} className="flex gap-3 border-t border-line py-3 first:border-t-0">
-            <span className="text-lg" aria-hidden>{KINDS.find((k) => k.key === a.kind)?.icon}</span>
+            <KindIcon kind={a.kind} />
             <div className="flex-1">
               <p className="text-sm">{a.summary}</p>
               <p className="mt-0.5 text-xs text-muted">{KINDS.find((k) => k.key === a.kind)?.label} · {a.person?.full_name ?? 'Someone'} · {timeAgo(a.happened_at)}</p>
@@ -529,4 +530,14 @@ function DealForm({ deal, onSaved, onDeleted, bare }: { deal: Deal | null; onSav
 // A plain browser "are you sure?" before deleting a deal and its history.
 function confirmDelete(company: string) {
   return window.confirm(`Delete the deal with ${company}? Its activity history goes too.`)
+}
+
+/** The thin icon next to a logged call, email, meeting or note. */
+function KindIcon({ kind }: { kind: string }) {
+  const C = KINDS.find((k) => k.key === kind)?.icon ?? NotebookPen
+  return (
+    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.06] text-soft">
+      <C size={15} strokeWidth={1.75} />
+    </span>
+  )
 }

@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { useTeam } from '../../lib/team'
 import { timeAgo } from '../../lib/format'
+import { Lock } from 'lucide-react'
 
 // Passwords live encrypted in Supabase Vault (migration 016). The browser never reads them
 // from a table: it calls credential_reveal(), which checks access and logs every view.
@@ -161,7 +162,7 @@ function LoginRow({ login, open, isAdmin, onEdit, onDeleted }: {
         <div className="flex gap-2">
           {secret
             ? <button className="btn-ghost h-9" onClick={() => setSecret(null)}>Hide</button>
-            : <button className="btn-ghost h-9" disabled={!open} onClick={reveal} title={open ? '' : 'Locked'}>{open ? 'Show' : '🔒 Locked'}</button>}
+            : <button className="btn-ghost h-9" disabled={!open} onClick={reveal} title={open ? '' : 'Locked'}>{open ? 'Show' : <><Lock size={13} strokeWidth={1.75} aria-hidden="true" />Locked</>}</button>}
           {open && <button className="btn-ghost h-9" onClick={onEdit}>Edit</button>}
           {isAdmin && <button className="btn-ghost h-9 text-danger" onClick={remove}>Delete</button>}
         </div>

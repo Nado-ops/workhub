@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import TicketFiles from '../../components/TicketFiles'
 import { CLIENT_STATUS_LABEL, STATUS_STYLE, ticketRef, timeAgo } from '../../lib/format'
 import type { Ticket, TicketMessage } from '../../lib/types'
+import { ChevronLeft } from 'lucide-react'
 
 type Msg = TicketMessage & { author: { full_name: string; role: string } | null }
 
@@ -44,7 +45,7 @@ export default function ClientTicket() {
   return (
     <div className="flex flex-col gap-4">
       <div className="pt-2">
-        <Link to="/portal/tickets" className="text-sm text-accent-text no-underline">‹ My tickets</Link>
+        <Link to="/portal/tickets" className="inline-flex items-center gap-1 text-sm text-accent-text no-underline"><ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" />My tickets</Link>
         <div className="mt-2 flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold">{ticket.title}</h1>
           <span className={`pill ${STATUS_STYLE[ticket.status]}`}>● {CLIENT_STATUS_LABEL[ticket.status]}</span>

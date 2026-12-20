@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DESIGN_STYLES, type DesignStyle } from '../../../lib/designStyles'
 import { PREVIEWS } from '../../../components/DesignPreviews'
+import { Check, Pause, Play } from 'lucide-react'
 
 /**
  * Design styles (Tools → Design styles): a library of looks we can reuse.
@@ -26,7 +27,7 @@ export default function DesignStyles() {
           </p>
         </div>
         <button type="button" className="btn-ghost h-11 px-5" aria-pressed={playAll} onClick={() => setPlayAll((p) => !p)}>
-          {playAll ? '❚❚ Pause all' : '▶ Play all'}
+          {playAll ? <><Pause size={15} strokeWidth={2} aria-hidden="true" />Pause all</> : <><Play size={15} strokeWidth={2} aria-hidden="true" />Play all</>}
         </button>
       </div>
 
@@ -71,7 +72,7 @@ function StyleCard({ style: s, playAll }: { style: DesignStyle; playAll: boolean
         <button type="button" onClick={() => setPlaying((p) => !p)} aria-pressed={play}
           aria-label={play ? `Pause the ${s.name} preview` : `Play the ${s.name} preview`}
           className="absolute bottom-3 left-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-black/55 pr-4 pl-3 text-xs font-semibold text-white backdrop-blur-md hover:bg-black/70">
-          <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-white text-[9px] text-black">{play ? '❚❚' : '▶'}</span>
+          <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-white text-[9px] text-black">{play ? <Pause size={10} strokeWidth={2.5} /> : <Play size={10} strokeWidth={2.5} className="translate-x-px" />}</span>
           {play ? 'Pause' : 'Play'}
         </button>
       </div>
@@ -119,7 +120,7 @@ function StyleCard({ style: s, playAll }: { style: DesignStyle; playAll: boolean
 
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <button type="button" className="btn-primary h-9 px-4 text-xs" onClick={copy}>
-            {copied === 'yes' ? 'Copied ✓' : 'Copy design brief'}
+            {copied === 'yes' ? <><Check size={14} strokeWidth={2} aria-hidden="true" />Copied</> : 'Copy design brief'}
           </button>
           <button type="button" className="btn-ghost h-9 px-4 text-xs" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             {open ? 'Hide details' : 'Details'}

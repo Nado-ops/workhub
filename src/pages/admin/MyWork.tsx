@@ -5,6 +5,7 @@ import { useAuth, useCan } from '../../auth/AuthProvider'
 import { shortDate, slaClock, ticketRef, todayISO, timeAgo } from '../../lib/format'
 import type { Ticket } from '../../lib/types'
 import { TASK_SELECT, TaskCard, TaskForm, type Task } from './Tasks'
+import { Megaphone } from 'lucide-react'
 
 type TicketRow = Ticket & { client: { name: string } | null }
 interface DealStep { id: string; company: string; next_step: string | null; next_step_on: string | null }
@@ -67,7 +68,7 @@ export default function MyWork() {
 
       {news && (
         <Link to="/app/announcements" className="card flex items-start gap-3 border-accent/50 bg-accent-soft p-4 no-underline text-text">
-          <span aria-hidden className="text-lg">📣</span>
+          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.07] text-accent-text"><Megaphone size={15} strokeWidth={1.75} /></span>
           <span className="min-w-0">
             <span className="block text-sm font-semibold">{news.title}</span>
             {news.body && <span className="line-clamp-2 block text-sm text-soft">{news.body}</span>}

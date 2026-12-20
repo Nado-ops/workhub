@@ -5,6 +5,7 @@ import { PHASES, PHASE_LABEL, rand, shortDate, todayISO } from '../../lib/format
 import Tabs from '../../components/Tabs'
 import PhaseSteps from '../../components/PhaseSteps'
 import ProjectWorkflow from '../../components/ProjectWorkflow'
+import { Clock } from 'lucide-react'
 
 type Row = Project & { client: { name: string } | null; extras: Extra[] }
 
@@ -100,7 +101,7 @@ function ProjectCard({ p, onOpen }: { p: Row; onOpen: () => void }) {
       </div>
       <PhaseSteps phase={p.phase} done={p.status === 'done'} />
       <div className="flex items-center justify-between border-t border-line pt-3 text-xs">
-        <span className={soon ? 'text-warn' : 'text-soft'}>◷ {p.due_date ? `Due ${shortDate(p.due_date)}` : 'No due date'}</span>
+        <span className={`inline-flex items-center gap-1.5 ${soon ? 'text-warn' : 'text-soft'}`}><Clock size={13} strokeWidth={1.75} aria-hidden="true" />{p.due_date ? `Due ${shortDate(p.due_date)}` : 'No due date'}</span>
         <span className="text-muted">
           {p.budget ? rand(Number(p.budget) + approvedExtras) : ''}
           {approvedExtras > 0 && ' incl. extras'}

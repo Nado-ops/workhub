@@ -7,6 +7,7 @@ import { useBusiness } from '../../lib/business'
 import Tabs from '../../components/Tabs'
 import { STATUS_TEXT, STATUS_TONE, docStatus } from '../../lib/finance'
 import { openFile } from '../../lib/files'
+import { X } from 'lucide-react'
 
 type DocRow = Doc & { client: { name: string } | null }
 type ClaimRow = Claim & {
@@ -356,7 +357,7 @@ function DocBuilder({
             <input aria-label="Quantity" className="input h-10 min-w-0 px-2" inputMode="decimal" value={l.qty} onChange={(e) => setLine(l.key, 'qty', e.target.value)} />
             <input aria-label="Price" className="input h-10 min-w-0 px-2" inputMode="decimal" value={l.unit_price} onChange={(e) => setLine(l.key, 'unit_price', e.target.value)} />
             <span className="text-right text-sm font-semibold">{rand(num(l.qty) * num(l.unit_price))}</span>
-            <button aria-label="Remove item" className="h-9 w-9 cursor-pointer rounded-lg text-muted hover:text-text" onClick={() => setLines((cur) => cur.filter((x) => x.key !== l.key))}>✕</button>
+            <button aria-label="Remove item" className="h-9 w-9 cursor-pointer rounded-lg text-muted hover:text-text" onClick={() => setLines((cur) => cur.filter((x) => x.key !== l.key))}><X size={15} strokeWidth={1.75} aria-hidden="true" className="mx-auto" /></button>
           </div>
         ))}
         <button
