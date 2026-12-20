@@ -134,6 +134,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   (Overview, everyone: all balances at once + links). Leave rules page (`/app/leave-rules`, `src/pages/admin/LeaveRules.tsx`, menu
   System → Leave rules): plain-English BCEA guide (annual, sick, family responsibility, maternity/parental per the ConCourt
   Van Wyk judgment of 3 Oct 2025, unpaid, public holidays), legal minimums, paid vs unpaid. Update its RULES list if the law changes.
+  Managers (admin or can('hr')) also get a "For managers" tab (DUTIES list: employer obligations) and, on Overview,
+  `WhosAwayCard` (approved leave today + next 7 days, requests waiting to approve).
   Note: LEAVE_POLICY still counts maternity (120 days) and parental (10 days) separately — the old split.
 - Claims: everyone on the team (admins and HR managers too) submits their own on HR → My claims (filtered to `user_id`).
   Finance → Claims approves/pays back; "Add to invoice" calls `bill_claim_to_invoice()` (migration 024), which adds the claim

@@ -1,6 +1,8 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { canDo, useAuth } from '../../auth/AuthProvider'
 import {
-  Baby, CalendarCheck, CalendarOff, HeartHandshake, Info, Palmtree, Stethoscope, type LucideIcon,
+  Baby, BriefcaseBusiness, CalendarCheck, CalendarOff, HeartHandshake, Info, Palmtree, Stethoscope, type LucideIcon,
 } from 'lucide-react'
 
 /**
@@ -108,6 +110,50 @@ const RULES: Rule[] = [
   },
 ]
 
+/** What the law asks of managers (the employer). Shown to admins and people with the HR power. */
+const DUTIES: { title: string; points: string[] }[] = [
+  {
+    title: 'Annual leave',
+    points: [
+      'Grant each person’s full annual leave no later than 6 months after their leave cycle ends.',
+      'Agree the dates with the person. If you can’t agree, the employer decides when it’s taken.',
+      'Pay leave at their normal rate, before the leave starts (or on the usual pay day if you’ve agreed that).',
+      'Don’t let anyone work during their annual leave, and don’t pay money instead of leave. Only leave still owed when someone leaves gets paid out.',
+    ],
+  },
+  {
+    title: 'Sick leave',
+    points: [
+      'Pay sick leave up to the person’s entitlement.',
+      'You may only insist on a medical certificate if they’re off for more than 2 days in a row, or more than twice in 8 weeks.',
+      'In someone’s first 6 months, they earn 1 day for every 26 days worked.',
+    ],
+  },
+  {
+    title: 'Family responsibility leave',
+    points: [
+      'Give the 3 days a year to everyone who qualifies, separate from annual leave. Never take it off their annual leave.',
+      'You may ask for reasonable proof, such as a doctor’s note or death certificate. Apply the same standard to everyone.',
+    ],
+  },
+  {
+    title: 'Maternity and parental leave',
+    points: [
+      'Parents share 4 months and 10 days. You can’t refuse it, and you can’t make a birth mother work in the 6 weeks after the birth unless a doctor or midwife clears her.',
+      'Never treat someone worse for being pregnant or taking parental leave. Dismissing someone for that is automatically unfair under the Labour Relations Act.',
+      'Help them claim from the UIF: they’ll need the employer’s UI-19 and salary details.',
+    ],
+  },
+  {
+    title: 'Records and openness',
+    points: [
+      'Keep records of time worked and pay for 3 years. Work Hub keeps every leave request, even for people whose access you’ve removed, so don’t delete people to “clean up”.',
+      'Display the official summary of employees’ rights at the workplace. Sharing this page helps, but doesn’t replace it.',
+      'Decide leave requests promptly in HR & people, and add each person’s start date so their sick leave cycle counts correctly.',
+    ],
+  },
+]
+
 const PAID_STYLE: Record<Rule['paid'], string> = {
   'Paid by your employer': 'bg-success-soft text-success',
   'Unpaid by employer, claim from UIF': 'bg-warn-soft text-warn',
@@ -115,6 +161,12 @@ const PAID_STYLE: Record<Rule['paid'], string> = {
 }
 
 export default function LeaveRules() {
+  const { profile } = useAuth()
+  const manager = canDo(profile, 'hr') // admins, and staff with the HR power
+  const { hash } = useLocation()
+  const [view, setView] = useState<'staff' | 'managers'>(hash === '#managers' && manager ? 'managers' : 'staff')
+  useEffect(() => { if (hash === '#managers' && manager) setView('managers') }, [hash, manager])
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -129,6 +181,18 @@ export default function LeaveRules() {
         <Link to="/app/hr" className="btn-primary h-11 px-5 no-underline">See my leave and request time off</Link>
       </div>
 
+      {manager && (
+        <div role="tablist" aria-label="Who is this for" className="flex w-fit rounded-full border border-white/10 bg-white/[0.04] p-1">
+          {([['staff', 'For everyone'], ['managers', 'For managers']] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
+              className={`h-9 cursor-pointer rounded-full px-5 text-sm font-semibold transition-colors ${view === k ? 'bg-gradient-to-b from-accent-hi to-accent text-accent-ink' : 'text-muted hover:text-text'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {view === 'managers' ? <ManagerDuties /> : <>
       {/* At a glance: one row per leave type */}
       <section className="card overflow-hidden p-0">
         <div className="border-b border-white/[0.06] px-6 pt-5 pb-3">
@@ -175,6 +239,8 @@ export default function LeaveRules() {
         ))}
       </div>
 
+      </>}
+
       <section className="card flex gap-3 p-5 text-sm text-soft">
         <Info size={18} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-accent-text" />
         <p>
@@ -183,6 +249,41 @@ export default function LeaveRules() {
           <a href="https://www.labour.gov.za/" target="_blank" rel="noreferrer" className="text-accent-text">Department of Employment and Labour</a> website.
         </p>
       </section>
+    </div>
+  )
+}
+
+/** The managers' view: what the employer must do, grouped by leave type. */
+function ManagerDuties() {
+  return (
+    <div className="flex flex-col gap-5" id="managers">
+      <section className="card flex gap-4 p-6">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/[0.06] text-accent-text">
+          <BriefcaseBusiness size={20} strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="font-display text-2xl leading-tight">Your duties as a manager</h2>
+          <p className="mt-1 text-sm text-muted">
+            What the law expects of us as the employer. Getting these right keeps the team treated fairly and keeps the
+            company out of trouble at the CCMA or with a labour inspector.
+          </p>
+        </div>
+      </section>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {DUTIES.map((d) => (
+          <section key={d.title} className="card p-6">
+            <h3 className="font-semibold">{d.title}</h3>
+            <ul className="mt-3 flex flex-col gap-2">
+              {d.points.map((p) => (
+                <li key={p} className="flex gap-2.5 text-sm text-soft">
+                  <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   )
 }
