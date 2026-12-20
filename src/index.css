@@ -8,16 +8,16 @@
   /* Body text: Plus Jakarta Sans (round, friendly). Page titles and big numbers: Instrument Serif. */
   --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --color-ink: #160812;          /* page background (deep plum) */
-  --color-panel: #1D0B18;        /* solid cards, menus and pop-ups */
-  --color-well: #1A0915;         /* inputs */
-  --color-raised: #2A1425;       /* quiet boxes inside cards */
-  --color-hover: #36192F;        /* hovered / selected rows */
-  --color-line: #3B1F35;         /* borders */
-  --color-line-2: #54304B;       /* input borders */
+  --color-ink: #22101D;          /* page background (plum, lifted a few shades so it is not too dark) */
+  --color-panel: #2A1525;        /* solid cards, menus and pop-ups */
+  --color-well: #25121F;         /* inputs */
+  --color-raised: #35192E;       /* quiet boxes inside cards */
+  --color-hover: #3F2037;        /* hovered / selected rows */
+  --color-line: #47283F;         /* borders */
+  --color-line-2: #5E3954;       /* input borders */
   --color-text: #F8EEF5;
   --color-soft: #DDC8D5;
-  --color-muted: #AA8EA1;
+  --color-muted: #B59BAC;
   --color-eyebrow: #F0B8A6;      /* small capitals above a page title (peach) */
   --color-accent: #D59AB8;       /* dusty rose: buttons, bars, focus (muted on purpose, not bright pink) */
   --color-accent-hi: #E8C0D3;    /* lighter top of the rose buttons */
@@ -72,7 +72,7 @@ body {
   text-rendering: optimizeLegibility;
   /* The magenta glow across the top of every page, fading into deep plum. */
   background:
-    radial-gradient(1400px 700px at 55% -12%, rgba(150, 58, 120, 0.5), transparent 62%),
+    radial-gradient(1400px 700px at 55% -12%, rgba(140, 62, 116, 0.42), transparent 62%),
     radial-gradient(900px 600px at 0% 0%, rgba(110, 34, 92, 0.45), transparent 60%),
     radial-gradient(1000px 700px at 100% 100%, rgba(70, 20, 60, 0.35), transparent 60%)
     var(--color-ink) fixed;
@@ -99,7 +99,7 @@ main[data-shell] h1 {
   border: 1px solid rgba(255, 255, 255, 0.07);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.008) 40%),
-    rgba(26, 9, 22, 0.78);
+    rgba(44, 20, 38, 0.74);
   /* No backdrop blur here on purpose: on Windows it makes text inside the card less sharp.
      The page behind is already a soft glow, so a slightly more solid fill looks the same. */
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -28px rgba(0, 0, 0, 0.85);
@@ -163,7 +163,7 @@ main[data-shell] h1 {
 
 /* The glossy plum side panel (lighter at the top, like light falling on it). */
 .ks-panel {
-  background: linear-gradient(180deg, #6B2B5C 0%, #4E1D44 32%, #2C1027 70%, #1E0A1B 100%);
+  background: linear-gradient(180deg, #6E3060 0%, #542349 32%, #36162F 70%, #2A1225 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
 }
 
