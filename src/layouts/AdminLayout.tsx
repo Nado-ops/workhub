@@ -238,7 +238,7 @@ export default function AdminLayout() {
           {/* Brand card */}
           <div className="mr-3 flex items-center gap-3 rounded-full py-1 pl-1">
             <span className="ks-pill grid size-12 shrink-0 place-items-center rounded-full">
-              <img src="/logo-mark-light.png" alt="" className="h-6 w-auto" />
+              <img src="/logo-mark-light-sm.png" alt="" className="h-6 w-auto" />
             </span>
             <NavLink to="/app" end onClick={closeMenu} className="min-w-0 flex-1 no-underline text-text">
               <span className="block truncate text-[15px] font-bold">Work Hub</span>

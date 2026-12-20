@@ -30,7 +30,7 @@ export default function ClientLayout() {
       <header className="sticky top-0 z-40 border-b border-line bg-sidebar/80 backdrop-blur-xl backdrop-saturate-150">
        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent/30 to-accent/5 ring-1 ring-accent/25"><img src="/logo-mark-light.png" alt="Work Hub" className="h-6 w-auto" /></span>
+          <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent/30 to-accent/5 ring-1 ring-accent/25"><img src="/logo-mark-light-sm.png" alt="Work Hub" className="h-6 w-auto" /></span>
           <div>
             <p className="text-sm font-semibold">{company || 'Your company'}</p>
             <p className="text-xs text-muted">Support portal</p>

@@ -29,7 +29,7 @@ export default function ResetPassword() {
     // Same plum glow (from the page background) and frosted glass card as the rest of Work Hub.
     <div className="grid min-h-screen place-items-center p-6">
       <form onSubmit={handleSubmit} className="card page-in flex w-full max-w-sm flex-col gap-5 rounded-[30px] p-8">
-        <img src="/logo-mark-light.png" alt="Work Hub" className="h-9 w-auto self-start" />
+        <img src="/logo-mark-light-sm.png" alt="Work Hub" className="h-9 w-auto self-start" />
         <div>
           <h1 className="font-display text-4xl font-normal leading-tight">Choose a new password</h1>
           <p className="mt-1 text-sm text-muted">Use at least 8 characters, something you'll remember.</p>
