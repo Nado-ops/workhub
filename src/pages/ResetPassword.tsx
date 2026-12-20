@@ -26,7 +26,7 @@ export default function ResetPassword() {
   }
 
   return (
-    // Same plum glow (from the page background) and frosted glass card as the rest of Work Hub.
+    // Same navy glow (from the page background) and frosted glass card as the rest of Work Hub.
     <div className="grid min-h-screen place-items-center p-6">
       <form onSubmit={handleSubmit} className="card page-in flex w-full max-w-sm flex-col gap-5 rounded-[30px] p-8">
         <img src="/logo-mark-light-sm.png" alt="Work Hub" className="h-9 w-auto self-start" />

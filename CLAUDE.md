@@ -17,27 +17,28 @@ keep code readable, and add short comments where something isn't obvious.
 - Never put the service_role key or any secret in the repo.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
-- Look: "Keystone" (Nadeem's choice, 20 Dec 2026, copied from a reference video — keep it exactly; don't switch back to light).
-  Glowing magenta-plum page with twinkling sparkles, glass cards (`card`, no backdrop blur so text stays sharp on Windows),
-  ONE muted dusty-rose accent (never bright pink, no pink glows), amber count badges. Must look grown-up, never toy-like.
+- Look: Keystone layout in NAVY & GOLD (Nadeem's choice, 20 Dec 2026 — business-professional, matches the logo; the earlier
+  plum/pink version was "too pink, too toy-like". Don't switch back to plum or pink, and don't add a light theme).
+  Midnight-navy page with a soft blue glow and faint twinkling stars, glass cards (`card`, no backdrop blur so text stays sharp
+  on Windows), ONE gold accent (no glows), amber count badges, sky blue as the second chart colour. Must look grown-up, never toy-like.
   Icons: Lucide only (`lucide-react`), thin strokes (1.75), never emojis or symbol characters (▶ ✓ ↗ ‹ ✕ etc.).
   Fonts are bundled (`@fontsource`, imported in `main.tsx`) — don't load them from Google.
   Fonts: Plus Jakarta Sans for text; Instrument Serif for page titles (every `h1` inside `<main data-shell>`, automatic)
-  and for big headline numbers (`font-display`). Admin menu (`AdminLayout.tsx`): glossy plum panel (`ks-panel`) + white
+  and for big headline numbers (`font-display`). Admin menu (`AdminLayout.tsx`): glossy navy panel (`ks-panel`) + warm-white
   rail with quick buttons; items are glass pills (`ks-pill`); top links then folding groups (Service, Clients, Money,
   Workspace, System — add new pages to `GROUPS`, with an icon from `ICONS`); sub-pages hang off a line with dots, the current
-  one glows pink. The white notch (`ks-notch`) slides to the current page (or its group) and joins the rail. Amber badges =
+  one glows gold. The white notch (`ks-notch`) slides to the current page (or its group) and joins the rail. Amber badges =
   live counts (open tickets, my open tasks, events today). ⌘K / Ctrl+K opens page search. The menu folds to the rail on desktop.
-  Top bar: breadcrumb, search, date/time, calendar, pink tasks button, bell, initials. Pages fade in (`page-in`); respect
-  reduced motion. Charts: `AreaChart` (smooth line + soft rose fill), `ColumnChart` (one series = quiet plum
-  bars with the latest in pink). Tabs (`Tabs.tsx`) are rose pills. Overview (admins): Today's champions + Team today (`TeamPulse.tsx`: per person open/late
+  Top bar: breadcrumb, search, date/time, calendar, gold tasks button, bell, initials. Pages fade in (`page-in`); respect
+  reduced motion. Charts: `AreaChart` (smooth gold line + soft fill), `ColumnChart` (one series = quiet navy
+  bars with the latest in gold). Tabs (`Tabs.tsx`) are gold pills. Overview (admins): Today's champions + Team today (`TeamPulse.tsx`: per person open/late
   tickets, solved today/this week, open tasks, projects via tasks.project_id with progress; flags "Carrying a lot" / "Free to help").
   Trend pills show real differences ("+2 vs last week"), never percentages of tiny numbers. Client portal = dark frosted header with pill tabs.
-  One look only: no theme switch. Login (`Login.css`) and reset password use the same plum glow, stars, glass and rose;
+  One look only: no theme switch. Login (`Login.css`) and reset password use the same navy glow, stars, glass and gold;
   paper pages (quotes, invoices, reports) stay white with `print-page`.
-  No glowing focus ring on inputs (the border turns pink instead). Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
-  `th`, `td`) and the colour tokens there (`accent-text` for rose link text, `accent-hi` for the light top of rose buttons, `success`/`danger`/`warn`/`info` + `-soft`,
-  `caution` for "due today", `on-solid` for text on a solid coloured button, `eyebrow` for the peach date line).
+  No glowing focus ring on inputs (the border turns gold instead). Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
+  `th`, `td`) and the colour tokens there (`accent-text` for gold link text, `accent-hi` for the light top of gold buttons, `success`/`danger`/`warn`/`info` + `-soft`,
+  `caution` for "due today", `on-solid` for text on a solid coloured button, `eyebrow` for the soft-gold date line).
   Every colour must be a token.
   Don't hard-code hex colours in pages.
 - Run `npm run build` before committing; it must pass.
@@ -145,7 +146,7 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.
-- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (pink) / `chart-2` (amber) / `chart-quiet` (plum) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
+- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (gold) / `chart-2` (sky blue) / `chart-quiet` (navy) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.
 - Requests page (`/app/requests`, migration 026, `src/pages/admin/Requests.tsx`, team only):
   • Purchase requisitions: `requisitions` (REQ-0001 via trigger, status waiting → approved/declined → ordered → received, or
@@ -164,7 +165,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   the router; forward: internet per VLAN, inter-VLAN blocked unless ticked, Management reaches all), NAT, SIP ALG off,
   services locked to the Management subnet, vlan-filtering switched on last. Site kept in localStorage (PPPoE password never
   saved). No database, no secrets. UniFi and Ruijie (Reyee) still to come — they're set up through their controllers.
-  Third tool: Design styles (`/app/tools/design-styles`) — Nadeem's library of looks for future apps and sites. Data in
+  Third tool: Design styles (`/app/tools/design-styles`) — Nadeem's library of looks for future apps and sites (wow styles
+  only — he cut the plain ones: Navy glass (current), Keystone plum, Liquid glass, Midnight beam, Aurora, Bento grid, Dark luxury). Data in
   `src/lib/designStyles.ts` (name, palette, fonts, shapes, motion, a copy-paste design brief); live previews in
   `src/components/DesignPreviews.tsx` (the ONE place hex colours are allowed — they're each style's own colours) with
   animations in `src/index.css` (`ds-` classes, only while the preview's play button is on). Add a style = one entry in

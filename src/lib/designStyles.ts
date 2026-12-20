@@ -32,13 +32,44 @@ export interface DesignStyle {
 
 export const DESIGN_STYLES: DesignStyle[] = [
   {
+    key: 'navy',
+    name: 'Navy glass',
+    aka: 'Keystone layout in navy and gold, executive dashboard',
+    tone: 'dark',
+    mood: 'Calm, confident and expensive. A private bank’s dashboard: midnight navy, warm gold, soft glass.',
+    bestFor: 'Business dashboards, client portals, CRMs and internal tools that must look professional.',
+    current: true,
+    palette: [
+      { name: 'Midnight navy', hex: '#0F1A2C' },
+      { name: 'Panel top', hex: '#2A4A7A' },
+      { name: 'Blue glow', hex: '#4068AA' },
+      { name: 'Gold accent', hex: '#D4AF6A' },
+      { name: 'Warm-white rail', hex: '#F3EFE6' },
+      { name: 'Amber badge', hex: '#E9B95C' },
+      { name: 'Sky blue', hex: '#6FA8DC' },
+    ],
+    fonts: 'Plus Jakarta Sans for text and buttons; Instrument Serif (regular) for page titles and big headline numbers.',
+    shapes: 'Rounded pills and 20px cards, a 30px floating side panel, hair-thin light edges, soft deep shadows. No glows.',
+    motion: 'White notch slides to the active menu item; menu groups fold open; pages fade up; cards arrive one by one; charts draw in; faint stars twinkle.',
+    brief: `Design this in the "Navy glass" style (executive glass dashboard):
+- Background: midnight navy #0F1A2C with a soft blue glow (rgba(64,104,170,.38)) across the top and a faint warm gold glow bottom-right; a few tiny white stars that slowly twinkle.
+- Cards: glass — rgba(22,36,58,.74), 1px rgba(255,255,255,.07) border, a faint white shine at the top, deep soft shadow, 20px radius. No backdrop blur on cards (keeps text sharp).
+- Side menu: floating rounded panel (30px radius), glossy navy gradient (#2A4A7A at the top to #111F3A at the bottom), with a warm-white rail (#F3EFE6) down its right edge holding square quick-action buttons (the first one a gold gradient).
+- Menu items are glass pills with a thin line icon, label and amber (#E9B95C) count bubbles. The active item becomes a warm-white pill that joins the rail with curved "scoops" above and below, and it SLIDES to the new item when you navigate. Groups fold open; sub-items hang off a thin line with dots, the current one has a gold dot.
+- Top bar: breadcrumb, a wide glass search pill with ⌘K, a date/time pill with a green dot, round icon buttons, a gold button, initials avatar.
+- Page header: small soft-gold (#D9BC82) capital date line, a big Instrument Serif title, muted subtitle; on the right a dark glass pill button and a gold gradient pill button (#E9CF98 → #D4AF6A, dark text, no glow).
+- Big numbers in Instrument Serif; trend pills show real differences ("+2 vs last week").
+- Charts: smooth gold line with a soft gold fill; bar charts in quiet navy (#34496B) with the latest bar gold; second series sky blue (#6FA8DC).
+- Icons: thin Lucide line icons only, never emojis. Text font Plus Jakarta Sans. No glowing focus rings.
+- Motion: pages fade up, cards stagger in, charts draw in. Respect reduced motion. Must feel grown-up, never toy-like.`,
+  },
+  {
     key: 'keystone',
-    name: 'Keystone glass',
-    aka: 'Dark glassmorphism, plum dashboard, "Admin Dashboard V40"',
+    name: 'Keystone plum',
+    aka: 'Dark glassmorphism, plum dashboard, "Admin Dashboard V40" (Work Hub before navy)',
     tone: 'dark',
     mood: 'Rich, calm and premium: frosted glass floating on a glowing magenta night sky.',
     bestFor: 'Dashboards, admin panels, CRMs and internal tools you look at all day.',
-    current: true,
     palette: [
       { name: 'Night plum', hex: '#160812' },
       { name: 'Panel top', hex: '#6B2B5C' },
@@ -66,30 +97,54 @@ export const DESIGN_STYLES: DesignStyle[] = [
 - Text font Plus Jakarta Sans. No glowing focus rings; borders turn pink on focus.
 - Motion: pages fade up from a slight blur, cards stagger in, charts draw in. Respect reduced motion.`,
   },
+
   {
-    key: 'apple',
-    name: 'Apple clean',
-    aka: 'Minimal light, iOS / macOS style, "Work Hub classic"',
+    key: 'liquid',
+    name: 'Liquid glass',
+    aka: 'iOS 26 / visionOS glass, refraction, light-bending panels',
     tone: 'light',
-    mood: 'Quiet, tidy and trustworthy. Lots of white space, nothing shouting.',
-    bestFor: 'Client portals, forms, settings and anything people must read quickly.',
+    mood: 'Futuristic and premium: thick, clear glass panels that catch light and bend the colours behind them.',
+    bestFor: 'Product launches, app landing pages, media players, premium mobile apps.',
     palette: [
-      { name: 'Page grey', hex: '#F5F5F7' },
-      { name: 'Card white', hex: '#FFFFFF' },
-      { name: 'Ink', hex: '#1D1D1F' },
-      { name: 'Muted', hex: '#6E6E73' },
-      { name: 'Apple blue', hex: '#0071E3' },
-      { name: 'Line', hex: '#E5E5EA' },
+      { name: 'Deep blue', hex: '#1B3A8A' },
+      { name: 'Coral', hex: '#FF7A59' },
+      { name: 'Lilac', hex: '#B59CFF' },
+      { name: 'Glass white', hex: '#FFFFFF' },
+      { name: 'Ink', hex: '#0B1020' },
     ],
-    fonts: 'SF Pro (system font) on Apple, Segoe UI on Windows, Inter as the fallback.',
-    shapes: '16px cards, 12px buttons, hairline borders, almost no shadow. Grey sidebar flush to the left.',
-    motion: 'Very little: gentle fades and smooth scrolling only.',
-    brief: `Design this in an "Apple clean" style:
-- Page background soft grey #F5F5F7, white cards (#FFFFFF) with a 1px #E5E5EA border, 16px radius and almost no shadow.
-- One blue accent (#0071E3) for buttons, links and selected states; text #1D1D1F, secondary #6E6E73.
-- System font (-apple-system, SF Pro, Segoe UI, Inter). Medium weights, generous spacing, short labels.
-- Grey sidebar flush left, the active item a white rounded rectangle; or a frosted sticky header for simple sites.
-- Calm motion only: short fades. No gradients, no glow.`,
+    fonts: 'SF Pro Display or Inter Display, semibold headings with tight letter spacing.',
+    shapes: 'Very round (28–36px) clear panels with a bright top-left edge, a darker bottom-right edge, strong blur and a little saturation boost. Pill controls.',
+    motion: 'A light sheen sweeps across the glass; panels gently float; controls press in with a soft squish.',
+    brief: `Design this in a "Liquid glass" style:
+- Behind everything, a rich, colourful backdrop (deep blue #1B3A8A, coral #FF7A59 and lilac #B59CFF shapes or a photo) so the glass has something to bend.
+- Panels are thick clear glass: white 14–18% fill, 28–36px radius, backdrop blur 24px with saturation 180%, a bright 1px top-left inner highlight and a soft darker bottom-right edge, plus a gentle drop shadow.
+- White, crisp text (SF Pro Display / Inter Display). Pill buttons and segmented controls, also glass.
+- Motion: a slow diagonal light sheen across panels, subtle float, soft press-in on tap. Keep text contrast high; respect reduced motion.`,
+  },
+  {
+    key: 'beam',
+    name: 'Midnight beam',
+    aka: 'Linear / Vercel style, gradient borders, light beams, dot grid',
+    tone: 'dark',
+    mood: 'Sharp, technical and very premium: near-black, hairline grids and a beam of light tracing the edges.',
+    bestFor: 'SaaS dashboards, developer tools, network and IT tools, product sites.',
+    palette: [
+      { name: 'Near black', hex: '#07080C' },
+      { name: 'Card', hex: '#0E1016' },
+      { name: 'Hairline', hex: '#23262F' },
+      { name: 'Indigo', hex: '#7C83FF' },
+      { name: 'Cyan', hex: '#5EEAD4' },
+      { name: 'Text', hex: '#EDEEF2' },
+    ],
+    fonts: 'Inter or Geist; headings with a soft white-to-grey gradient; Geist Mono for numbers and code.',
+    shapes: 'Slightly rounded (12–16px) cards with 1px hairline borders, a faint dot grid behind, gradient borders on the hero card.',
+    motion: 'A beam of indigo-to-cyan light travels around the hero card’s border; cards lift slightly on hover; a spotlight follows the mouse.',
+    brief: `Design this in a "Midnight beam" style:
+- Near-black background (#07080C) with a very faint dot grid and a soft indigo glow at the top centre.
+- Cards #0E1016 with 1px hairline borders (#23262F), 12–16px radius. The main card has an animated gradient border: a beam of indigo (#7C83FF) to cyan (#5EEAD4) light that travels around it.
+- Headings in Inter/Geist with a white-to-grey text gradient; numbers in Geist Mono.
+- Subtle hover: card lifts 2px and a radial spotlight follows the cursor. No bright fills — colour only in light.
+- Respect reduced motion.`,
   },
   {
     key: 'aurora',
@@ -114,52 +169,8 @@ export const DESIGN_STYLES: DesignStyle[] = [
 - Big bold headline with tight letter spacing (Inter/Satoshi), short subtitle, a white pill primary button and an outline pill secondary button.
 - Keep text crisp white; let the colour live only in the background. Respect reduced motion.`,
   },
-  {
-    key: 'neumorphism',
-    name: 'Soft UI',
-    aka: 'Neumorphism, soft extruded buttons',
-    tone: 'light',
-    mood: 'Soft, tactile and gentle, like buttons pressed out of the same clay.',
-    bestFor: 'Small control panels, music or smart-home apps, calculators.',
-    palette: [
-      { name: 'Base grey', hex: '#E6E9EF' },
-      { name: 'Light shadow', hex: '#FFFFFF' },
-      { name: 'Dark shadow', hex: '#B8BEC9' },
-      { name: 'Text', hex: '#4A5468' },
-      { name: 'Accent', hex: '#6C7BFF' },
-    ],
-    fonts: 'Nunito or Poppins, rounded and friendly.',
-    shapes: 'Same colour for page and controls; depth comes from two shadows (light top-left, dark bottom-right). Pressed state = inset shadows.',
-    motion: 'Buttons sink in when pressed (shadow flips to inset).',
-    brief: `Design this in a "Soft UI" (neumorphism) style:
-- Page and controls share one colour (#E6E9EF). Raised elements use two shadows: -6px -6px 14px #FFFFFF and 6px 6px 14px #B8BEC9. Pressed/active elements use the same shadows inset.
-- Rounded corners (16–24px), round icon buttons, a single accent (#6C7BFF) used sparingly.
-- Rounded font (Nunito/Poppins), text #4A5468.
-- Make sure text contrast still passes; add a clear focus style.`,
-  },
-  {
-    key: 'brutal',
-    name: 'Neo-brutalism',
-    aka: 'Neubrutalism, bold flat, Gumroad style',
-    tone: 'light',
-    mood: 'Loud, playful and confident. Thick black outlines and hard shadows.',
-    bestFor: 'Creative brands, campaigns, student or youth sites, portfolios.',
-    palette: [
-      { name: 'Cream', hex: '#FFF7E6' },
-      { name: 'Black', hex: '#111111' },
-      { name: 'Yellow', hex: '#FFD23F' },
-      { name: 'Pink', hex: '#FF6FB5' },
-      { name: 'Blue', hex: '#4D96FF' },
-    ],
-    fonts: 'Space Grotesk or Archivo Black for headings; plain sans for text.',
-    shapes: '3px black borders on everything, hard offset shadows (6px 6px 0 #111), small radius, flat bright fills.',
-    motion: 'Buttons jump on hover and squash flat on click (shadow disappears).',
-    brief: `Design this in a "Neo-brutalism" style:
-- Cream background (#FFF7E6). Every card and button has a 3px solid #111 border and a hard offset shadow (6px 6px 0 #111), 8px radius.
-- Flat bright fills: yellow #FFD23F, pink #FF6FB5, blue #4D96FF. No gradients, no blur.
-- Chunky headings (Space Grotesk / Archivo Black), simple sans for body.
-- Hover: element moves up-left 2px; click: moves down-right so the shadow disappears.`,
-  },
+
+
   {
     key: 'bento',
     name: 'Bento grid',
@@ -183,29 +194,7 @@ export const DESIGN_STYLES: DesignStyle[] = [
 - Soft fills (sage #C9D6B8, sand #EAD7B7, coral #F28B66) with one dark charcoal (#1F1F1F) hero tile.
 - Font Inter Tight / Geist. Tiles stagger in on load and lift slightly on hover.`,
   },
-  {
-    key: 'clay',
-    name: 'Claymorphism',
-    aka: 'Clay UI, puffy 3D, toy-like',
-    tone: 'light',
-    mood: 'Friendly and fun, like soft plasticine shapes.',
-    bestFor: 'Kids and learning apps, onboarding screens, playful brands.',
-    palette: [
-      { name: 'Lilac bg', hex: '#EDE7FF' },
-      { name: 'Peach', hex: '#FFB4A2' },
-      { name: 'Mint', hex: '#A0E7C8' },
-      { name: 'Sky', hex: '#9ED2FF' },
-      { name: 'Ink', hex: '#3B2F63' },
-    ],
-    fonts: 'Baloo 2 or Fredoka, round and chunky.',
-    shapes: 'Very round (28–40px) pastel shapes with an inner light highlight, inner dark edge and a soft outer shadow.',
-    motion: 'Bouncy springs: things squish on tap and bounce in.',
-    brief: `Design this in a "Claymorphism" style:
-- Light lilac background (#EDE7FF). Cards and buttons are puffy pastel shapes (peach #FFB4A2, mint #A0E7C8, sky #9ED2FF) with 28–40px radius.
-- Each shape has an inner white highlight at the top-left, an inner darker edge at the bottom-right and a soft outer drop shadow, so it looks like clay.
-- Round chunky font (Baloo 2 / Fredoka), dark violet text (#3B2F63).
-- Springy, bouncy motion: squish on tap, bounce in on load.`,
-  },
+
   {
     key: 'luxury',
     name: 'Dark luxury',
@@ -229,26 +218,5 @@ export const DESIGN_STYLES: DesignStyle[] = [
 - Little to no rounding, generous empty space, one gold outline button.
 - Slow motion: gold rules draw across, text fades up.`,
   },
-  {
-    key: 'terminal',
-    name: 'Terminal',
-    aka: 'Hacker, retro computer, cyber',
-    tone: 'dark',
-    mood: 'Technical and nerdy: green text on black, like a server console.',
-    bestFor: 'Network tools, developer pages, IT status boards.',
-    palette: [
-      { name: 'Black', hex: '#05080A' },
-      { name: 'Green', hex: '#39FF88' },
-      { name: 'Dim green', hex: '#1F7A4A' },
-      { name: 'Amber', hex: '#FFB000' },
-    ],
-    fonts: 'JetBrains Mono or IBM Plex Mono everywhere.',
-    shapes: 'Square boxes drawn with thin lines, no shadows, scan-line texture.',
-    motion: 'Text types itself out with a blinking cursor.',
-    brief: `Design this in a "Terminal" style:
-- Black background (#05080A) with a very faint scan-line texture. All text in a monospace font (JetBrains Mono / IBM Plex Mono).
-- Bright green (#39FF88) for main text, dim green (#1F7A4A) for borders and secondary text, amber (#FFB000) for warnings.
-- Square boxes with thin lines, a prompt symbol (>) before headings.
-- Text types itself out with a blinking block cursor.`,
-  },
+
 ]
