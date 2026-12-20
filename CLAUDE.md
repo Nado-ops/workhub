@@ -131,6 +131,15 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - Leave (migration 023): types per SA law (BCEA) — annual, sick (3-year cycle from `started_on`), family responsibility,
   maternity, parental, unpaid. Allowances in `LEAVE_POLICY` (`src/lib/business.ts`); day counting and balances in
   `src/lib/leave.ts` (skips SA public holidays). Balances show in `LeaveBalanceCard`.
+- Grievances (migration 029, `/app/grievances`, `src/pages/admin/Grievances.tsx`, menu System → Grievances, team only):
+  `grievances` (GRV-0001 via identity `ref`; category, subject, details, optional `file_path` in `hr-docs/<user id>/grievances/`,
+  `wants_meeting`, `level` 1 line manager → 2 senior manager → 3 HR/director, status open/in_discussion/resolved/withdrawn) +
+  `grievance_updates` (timeline: response/reply/escalated/resolved/withdrawn, who, level). RLS: employee reads own; admins +
+  `can('hr')` read all; employee may only INSERT their own at level 1/open; no UPDATE/DELETE policies. Changes only via SECURITY
+  DEFINER `grievance_reply`, `grievance_escalate`, `grievance_withdraw` (employee, own) and `grievance_respond(id, text,
+  'discuss'|'resolve'|'escalate')` (handlers). Bell only (kind 'grievance', no email, no audit trigger): new/escalated/replies →
+  admins + HR people (`notify_grievance_handlers`, subject only); responses/outcomes → the employee. "Tools & equipment I need"
+  shows a link to raise a purchase requisition on Requests first. Confidential — never surface grievances anywhere else.
 - Claims: everyone on the team (admins and HR managers too) submits their own on HR → My claims (filtered to `user_id`).
   Finance → Claims approves/pays back; "Add to invoice" calls `bill_claim_to_invoice()` (migration 024), which adds the claim
   to the client's newest draft invoice (or a new one) and sets `claims.billed_invoice_id` so it can't be billed twice.

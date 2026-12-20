@@ -6,7 +6,7 @@ import type { Permission, Profile, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
 import {
   Activity, BookOpen, CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Download, FolderKanban, Funnel,
-  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, Plus,
+  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, MessageSquareWarning, Plus,
   ReceiptText, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles as SparklesIcon, SquareCheckBig, Store, Ticket, UserRound,
   Users, Wallet, Wrench, type LucideIcon,
 } from 'lucide-react'
@@ -79,6 +79,7 @@ const GROUPS: Group[] = [
   {
     key: 'system', label: 'System', icon: 'sliders', items: [
       { to: '/app/hr', label: 'HR & people', staffLabel: 'My HR', roles: TEAM, icon: 'person' },
+      { to: '/app/grievances', label: 'Grievances', roles: TEAM, icon: 'grievance' },
       { to: '/app/team', label: 'Team & settings', roles: ['admin'], icon: 'gear' },
       { to: '/app/activity', label: 'Activity log', roles: ['admin'], icon: 'pulse' },
     ],
@@ -496,6 +497,7 @@ const ICONS = {
   sliders: SlidersHorizontal,
   gear: Settings,
   pulse: Activity,
+  grievance: MessageSquareWarning,
   search: Search,
   plus: Plus,
   download: Download,
