@@ -153,6 +153,9 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   'discuss'|'resolve'|'escalate')` (handlers). Bell only (kind 'grievance', no email, no audit trigger): new/escalated/replies →
   admins + HR people (`notify_grievance_handlers`, subject only); responses/outcomes → the employee. "Tools & equipment I need"
   shows a link to raise a purchase requisition on Requests first. Confidential — never surface grievances anywhere else.
+- Quote deposits (migration 031): `documents.deposit_percent` (0/25/50/100; new quotes default 50 — Nadeem's rule: no work before
+  50% is paid). Set in the Finance editor (saved right after `save_document`), shown on the preview and the printed quote with
+  "Work starts only once the deposit of R… has been paid", balance due on completion, EFT reference + bank details. Invoices: always 0.
 - Claims: everyone on the team (admins and HR managers too) submits their own on HR → My claims (filtered to `user_id`).
   Finance → Claims approves/pays back; "Add to invoice" calls `bill_claim_to_invoice()` (migration 024), which adds the claim
   to the client's newest draft invoice (or a new one) and sets `claims.billed_invoice_id` so it can't be billed twice.
