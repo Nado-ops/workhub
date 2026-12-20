@@ -7,7 +7,7 @@ import type { Client, Priority, Ticket } from '../../lib/types'
 import { PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, STATUS_STYLE, slaClock, ticketRef, timeAgo } from '../../lib/format'
 import { Clock, Search } from 'lucide-react'
 
-type Row = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null }
+type Row = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null; closer?: { full_name: string } | null }
 type Tab = 'all' | 'action' | 'waiting' | 'escalated' | 'closed'
 
 /** The support ticket queue for admin and staff, sorted by deadline. */
@@ -53,7 +53,8 @@ export default function Tickets() {
   useEffect(() => {
     if (tab !== 'closed' || closed) return
     supabase.from('tickets')
-      .select('*, client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name)')
+      // closer = who closed it (migration 030); older tickets fall back to the assignee.
+      .select('*, client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name), closer:profiles!tickets_resolved_by_fkey(full_name)')
       .in('status', ['resolved', 'closed'])
       .order('resolved_at', { ascending: false, nullsFirst: false })
       .order('updated_at', { ascending: false })
@@ -72,7 +73,7 @@ export default function Tickets() {
 
   const needsAction = (r: (typeof withClock)[number]) => ['breach', 'soon', 'today'].includes(r.clock.risk)
   const term = q.trim().toLowerCase()
-  const matches = (r: Row) => !term || [r.title, r.client?.name, r.assignee?.full_name, ticketRef(r.id)].some((x) => x?.toLowerCase().includes(term))
+  const matches = (r: Row) => !term || [r.title, r.client?.name, r.assignee?.full_name, r.closer?.full_name, ticketRef(r.id)].some((x) => x?.toLowerCase().includes(term))
   const closedRows = (closed ?? []).filter(matches).map((r) => ({ ...r, clock: slaClock(r.due_at, r.status) }))
   const filtered = tab === 'closed' ? closedRows : withClock.filter(matches).filter((r) =>
     tab === 'all' ? true : tab === 'action' ? needsAction(r) : tab === 'waiting' ? r.status === 'waiting_on_client' : r.status === 'escalated',
@@ -157,7 +158,7 @@ export default function Tickets() {
               <thead>
                 <tr>
                   <th className="th">Ticket</th><th className="th">Client</th><th className="th">Priority</th>
-                  <th className="th">Status</th><th className="th">Assignee</th><th className="th">{tab === 'closed' ? 'Closed' : 'Deadline'}</th>
+                  <th className="th">Status</th><th className="th">{tab === 'closed' ? 'Closed by' : 'Assignee'}</th><th className="th">{tab === 'closed' ? 'Closed' : 'Deadline'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -174,7 +175,7 @@ export default function Tickets() {
                     <td className="td text-soft">{r.client?.name ?? '—'}</td>
                     <td className="td"><span className={`pill ${PRIORITY_STYLE[r.priority]}`}>{PRIORITY_LABEL[r.priority]}</span></td>
                     <td className="td"><span className={`pill gap-1.5 ${STATUS_STYLE[r.status]}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{STATUS_LABEL[r.status]}</span></td>
-                    <td className="td text-soft">{r.assignee?.full_name || <span className="text-muted">Unassigned</span>}</td>
+                    <td className="td text-soft">{(tab === 'closed' ? r.closer?.full_name ?? r.assignee?.full_name : r.assignee?.full_name) || <span className="text-muted">Unassigned</span>}</td>
                     {tab === 'closed'
                       ? <td className="td text-soft">{new Date(r.resolved_at ?? r.updated_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                       : <td className={`td ${r.clock.tone}`}>{r.clock.text}</td>}
