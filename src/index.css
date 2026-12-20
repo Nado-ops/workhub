@@ -218,3 +218,37 @@ main[data-shell] h1 {
   .ks-notch, .ks-fold, .ks-pill { transition: none; }
   .ks-spark, .page-in, .page-in .card, .ks-draw, .ks-fade { animation: none; }
 }
+
+/* ---------- Design style previews (Tools → Design styles) ----------
+   Animations only run while a preview's play button is on: [data-play="true"]. */
+.ds-frame[data-play="true"] .ds-notch { animation: ds-notch 4.8s cubic-bezier(.2, .8, .2, 1) infinite; }
+.ds-frame[data-play="true"] .ds-star { animation: twinkle 2.6s ease-in-out infinite; }
+.ds-frame[data-play="true"] .ds-rise { animation: ds-rise 4.8s cubic-bezier(.2, .8, .2, 1) infinite; }
+.ds-frame[data-play="true"] .ds-line { stroke-dasharray: 200; animation: ds-line 4.8s ease infinite; }
+.ds-frame[data-play="true"] .ds-fade { animation: ds-rise 4s ease infinite; }
+.ds-frame[data-play="true"] .ds-pop { animation: ds-pop 4s cubic-bezier(.3, 1.4, .5, 1) infinite; }
+.ds-frame[data-play="true"] .ds-press { animation: ds-press 1.6s ease-in-out infinite; }
+.ds-frame[data-play="true"] .ds-jump { animation: ds-jump 1.2s steps(1) infinite; }
+.ds-frame[data-play="true"] .ds-bounce { animation: ds-bounce 1.6s cubic-bezier(.3, 1.6, .5, 1) infinite; }
+.ds-frame[data-play="true"] .ds-blob-a { animation: ds-drift 7s ease-in-out infinite alternate; }
+.ds-frame[data-play="true"] .ds-blob-b { animation: ds-drift 9s ease-in-out infinite alternate-reverse; }
+.ds-frame[data-play="true"] .ds-blob-c { animation: ds-drift 8s ease-in-out infinite alternate; }
+.ds-frame[data-play="true"] .ds-rule { animation: ds-rule 4s ease infinite; }
+.ds-frame[data-play="true"] .ds-type { animation: ds-type 5s steps(26) infinite; }
+.ds-frame[data-play="true"] .ds-cursor { animation: ds-blink 1s steps(1) infinite; }
+
+@keyframes ds-notch { 0%, 22% { top: 18%; } 33%, 55% { top: 36%; } 66%, 88% { top: 54%; } 100% { top: 18%; } }
+@keyframes ds-rise { 0% { opacity: 0; transform: translateY(10px); filter: blur(4px); } 18%, 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes ds-line { 0% { stroke-dashoffset: 200; } 45%, 100% { stroke-dashoffset: 0; } }
+@keyframes ds-pop { 0% { opacity: 0; transform: scale(.8); } 20%, 100% { opacity: 1; transform: none; } }
+@keyframes ds-press { 0%, 40%, 100% { transform: scale(1); } 55%, 70% { transform: scale(.93); filter: brightness(.97); } }
+@keyframes ds-jump { 0% { transform: none; } 33% { transform: translate(-3px, -3px); } 66% { transform: translate(5px, 5px); box-shadow: 0 0 0 #111; } }
+@keyframes ds-bounce { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-14%) scale(1.03, .97); } 55% { transform: translateY(0) scale(1.08, .92); } }
+@keyframes ds-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(18%, 12%) scale(1.15); } }
+@keyframes ds-rule { 0% { transform: scaleX(0); } 45%, 100% { transform: scaleX(1); } }
+@keyframes ds-type { 0% { clip-path: inset(0 100% 0 0); } 40%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes ds-blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-frame[data-play="true"] * { animation: none !important; }
+}

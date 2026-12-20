@@ -18,6 +18,12 @@ const TOOLS = [
     what: 'Set up a site\'s VLANs, DHCP and firewall, then download one script that configures the whole router.',
     tag: 'Networking',
   },
+  {
+    to: '/app/tools/design-styles',
+    name: 'Design styles',
+    what: 'A library of looks with live previews and a play button. Copy a style\'s brief to design the next app the same way.',
+    tag: 'Design',
+  },
 ]
 
 export default function Tools() {
@@ -30,7 +36,7 @@ export default function Tools() {
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
         {TOOLS.map((t) => (
-          <Link key={t.to} to={t.to} className="card flex flex-col gap-2 p-5 hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent">
+          <Link key={t.to} to={t.to} className="card flex flex-col gap-2 p-5 no-underline text-text transition-colors hover:border-white/15 focus-visible:outline-2 focus-visible:outline-accent">
             <span className="pill self-start bg-accent-soft text-accent-text">{t.tag}</span>
             <span className="text-lg font-semibold">{t.name}</span>
             <span className="text-sm text-muted">{t.what}</span>
