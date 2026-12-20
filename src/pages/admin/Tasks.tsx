@@ -123,6 +123,9 @@ export function TaskCard({ task: t, showAssignee, onOpen, onChange }: { task: Ta
   )
 }
 
+/** Special "Who" value: give the task to everyone on the team. */
+const WHOLE_TEAM = 'whole-team'
+
 /** Add or edit a task. */
 export function TaskForm({ task, onDone, defaultAssignee }: { task: Task | null; onDone: () => void; defaultAssignee?: string }) {
   const { profile } = useAuth()
@@ -144,7 +147,16 @@ export function TaskForm({ task, onDone, defaultAssignee }: { task: Task | null;
   async function submit(e: FormEvent) {
     e.preventDefault()
     const row = { title: title.trim(), description: description.trim() || null, assignee_id: assignee || null, due_on: due || null, priority, status, client_id: client || null }
-    const { error } = task ? await supabase.from('tasks').update(row).eq('id', task.id) : await supabase.from('tasks').insert(row)
+    let error
+    if (task) {
+      ({ error } = await supabase.from('tasks').update(row).eq('id', task.id))
+    } else if (assignee === WHOLE_TEAM) {
+      // "Whole team": everyone gets their own copy, so each person ticks off their own
+      // and nobody's workload looks bigger than anyone else's.
+      ({ error } = await supabase.from('tasks').insert(team.map((m) => ({ ...row, assignee_id: m.id }))))
+    } else {
+      ({ error } = await supabase.from('tasks').insert(row))
+    }
     if (error) setError(error.message)
     else onDone()
   }
@@ -164,6 +176,7 @@ export function TaskForm({ task, onDone, defaultAssignee }: { task: Task | null;
       <label className="label flex-[1_1_170px]">Who
         <select className="input" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
           <option value="">Nobody yet</option>
+          {!task && team.length > 1 && <option value={WHOLE_TEAM}>Whole team ({team.length} people)</option>}
           {team.map((m) => <option key={m.id} value={m.id}>{m.id === profile?.id ? `Me (${personName(m)})` : personName(m)}</option>)}
         </select>
       </label>
@@ -191,7 +204,11 @@ export function TaskForm({ task, onDone, defaultAssignee }: { task: Task | null;
       <button type="button" className="btn-ghost" onClick={onDone}>Cancel</button>
       {canDelete && <button type="button" className="btn-ghost text-danger" onClick={remove}>Delete</button>}
       {error && <p className="basis-full text-sm text-danger">{error}</p>}
-      {!task && <p className="basis-full text-xs text-muted">The person gets a notification in their bell.</p>}
+      {!task && (
+        <p className="basis-full text-xs text-muted">
+          {assignee === WHOLE_TEAM ? 'Everyone gets their own copy to tick off, and a notification in their bell.' : 'The person gets a notification in their bell.'}
+        </p>
+      )}
     </form>
   )
 }

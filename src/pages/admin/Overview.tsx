@@ -209,7 +209,7 @@ export default function Overview() {
         </section>
 
         {/* Admins: today's champions and who needs a hand. Staff: their own tickets by priority. */}
-        {isAdmin ? <ChampionsCard rows={pulse.rows} unassigned={pulse.unassigned} /> : (
+        {isAdmin ? <ChampionsCard rows={pulse.rows} unassigned={pulse.unassigned} looseTasks={pulse.looseTasks} /> : (
         <section className="card flex min-w-0 flex-[1_1_300px] flex-col p-6">
           <h2 className="font-semibold">My tickets by priority</h2>
           <p className="text-xs text-muted">Your open tickets right now</p>
