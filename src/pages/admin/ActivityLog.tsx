@@ -228,7 +228,7 @@ function ClearLogs({ onCleared, onClose }: { onCleared: () => void; onClose: () 
       <p className="mt-2 text-xs text-muted">A note that you cleared the logs stays in the activity log.</p>
       {msg && <p className="mt-2 text-sm text-soft" role="status">{msg}</p>}
       <div className="mt-3 flex gap-2">
-        <button className="btn h-10 bg-danger px-4 font-semibold text-white" onClick={clear} disabled={busy || logs.size === 0}>{busy ? 'Clearing…' : 'Clear'}</button>
+        <button className="btn h-10 bg-danger px-4 font-semibold text-on-solid" onClick={clear} disabled={busy || logs.size === 0}>{busy ? 'Clearing…' : 'Clear'}</button>
         <button className="btn-ghost h-10" onClick={onClose}>Close</button>
       </div>
     </div>

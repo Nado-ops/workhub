@@ -1,52 +1,55 @@
 @import "tailwindcss";
 
-/* Work Hub colours — a clean, Apple-style look: soft greys, white cards, one blue accent.
-   Blue = actions and highlights, green = done, orange = needs attention, red = real problems only.
+/* Work Hub colours — "Keystone" look (Dec 2026): glowing magenta-plum page, frosted glass cards,
+   a glossy plum side panel with a white rail, ONE pink accent and amber count badges.
+   Pink = actions and highlights, green = done, amber/orange = needs attention, red = real problems only.
    Every colour is a token: change a value here and the whole app follows. */
 @theme {
-  /* Apple's own font on Macs/iPhones, Segoe UI on Windows, Inter as the fallback. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Inter", system-ui, sans-serif;
-  --color-ink: #F5F5F7;          /* page background (Apple light grey) */
-  --color-panel: #FFFFFF;        /* cards */
-  --color-well: #FFFFFF;         /* inputs */
-  --color-raised: #F5F5F7;       /* quiet grey boxes inside cards */
-  --color-hover: #EDEDF0;        /* hovered / selected rows */
-  --color-line: #E5E5EA;         /* borders */
-  --color-line-2: #D2D2D7;       /* input borders */
-  --color-text: #1D1D1F;
-  --color-soft: #424245;
-  --color-muted: #6E6E73;
-  --color-accent: #0071E3;       /* Apple blue: buttons, bars, focus */
-  --color-accent-ink: #FFFFFF;   /* text on blue */
-  --color-accent-text: #0066CC;  /* blue for links and highlighted text */
-  --color-accent-soft: #E8F1FD;
-  --color-success: #1E7A35;
-  --color-success-soft: #E6F6EA;
-  --color-danger: #C9302C;
-  --color-danger-soft: #FDECEC;
-  --color-warn: #A04800;
-  --color-warn-soft: #FFF1E0;
-  --color-info: #0058B0;
-  --color-info-soft: #E8F1FD;
-  --color-violet: #7A3FC2;
-  --color-violet-soft: #F3ECFB;
-  /* Side menu (admin) */
-  --color-sidebar: #ECECEF;
-  --color-sidebar-active: #FFFFFF;
-  /* Chart series: blue then orange (easy to tell apart, also for colour-blind readers). */
-  --color-chart-1: #0071E3;
-  --color-chart-2: #C76A00;
-}
-
-/* Dark look for the login and reset-password pages only (the rest of Work Hub is always light). */
-.theme-dark {
-  --color-ink: #000000; --color-panel: #1C1C1E; --color-well: #2C2C2E; --color-raised: #2C2C2E; --color-hover: #3A3A3C;
-  --color-line: #38383A; --color-line-2: #48484A;
-  --color-text: #F5F5F7; --color-soft: #D1D1D6; --color-muted: #98989D;
-  --color-accent: #4DA3FF; --color-accent-text: #4DA3FF; --color-accent-ink: #00142B; --color-accent-soft: #0B2A4A;
-  --color-danger: #FF6B63; --color-danger-soft: #3A1716; --color-warn: #FFA733; --color-info: #64A8FF;
-  color: var(--color-text);
-  background: radial-gradient(1200px 500px at 50% -10%, #1C1C1E 0%, #000000 60%) fixed, #000000;
+  /* Body text: Plus Jakarta Sans (round, friendly). Page titles and big numbers: Instrument Serif. */
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --color-ink: #160812;          /* page background (deep plum) */
+  --color-panel: #1D0B18;        /* solid cards, menus and pop-ups */
+  --color-well: #1A0915;         /* inputs */
+  --color-raised: #2A1425;       /* quiet boxes inside cards */
+  --color-hover: #36192F;        /* hovered / selected rows */
+  --color-line: #3B1F35;         /* borders */
+  --color-line-2: #54304B;       /* input borders */
+  --color-text: #F8EEF5;
+  --color-soft: #DDC8D5;
+  --color-muted: #AA8EA1;
+  --color-eyebrow: #F0B8A6;      /* small capitals above a page title (peach) */
+  --color-accent: #EE84C6;       /* pink: buttons, bars, focus */
+  --color-accent-2: #C0408E;     /* deeper magenta for the glossy rail button */
+  --color-accent-ink: #2E0A22;   /* dark text on pink */
+  --color-accent-text: #F6A6D8;  /* pink for links and highlighted text */
+  --color-accent-soft: #43193A;
+  --color-on-solid: #1A0912;     /* text on any solid colour button (danger, info, success) */
+  --color-badge: #F4AA4C;        /* amber count bubbles in the menu */
+  --color-badge-ink: #2B1400;
+  --color-gold: #F2C14E;         /* the gold pill at the bottom of the menu */
+  --color-success: #6AD493;
+  --color-success-soft: #15301F;
+  --color-danger: #FF7D88;
+  --color-danger-soft: #3D1419;
+  --color-warn: #F7A955;
+  --color-warn-soft: #3A2410;
+  --color-caution: #EBCB5B;      /* yellow: "due today" */
+  --color-info: #8DB8FF;
+  --color-info-soft: #172743;
+  --color-violet: #C7A2FF;
+  --color-violet-soft: #2B1D42;
+  /* Side menu: glossy plum panel; the white rail on its right; the page you're on is a white notch joined to the rail. */
+  --color-sidebar: #2A0F25;
+  --color-rail: #F8EEF4;
+  --color-rail-btn: #EEDCE7;
+  --color-rail-ink: #3A1631;
+  --color-sidebar-active: #F8EEF4;
+  --color-sidebar-active-text: #1A0914;
+  /* Charts: pink then amber; quiet plum for "other" columns so the latest one stands out. */
+  --color-chart-1: #EE84C6;
+  --color-chart-2: #F3B350;
+  --color-chart-quiet: #6E3463;
 }
 
 /* Paper pages (quotes, invoices, reports): plain light colours so they print correctly. */
@@ -58,25 +61,50 @@
   --color-success: #1E7A35; --color-success-soft: #E6F6EA; --color-danger: #C9302C; --color-danger-soft: #FDECEC;
   --color-warn: #A04800; --color-warn-soft: #FFF1E0; --color-info: #0058B0; --color-info-soft: #E8F1FD;
   --color-chart-1: #0071E3; --color-chart-2: #C76A00;
+  --color-ink: #F5F5F7; --color-well: #FFFFFF; --color-accent-ink: #FFFFFF; --color-on-solid: #FFFFFF; --color-caution: #A16207;
   color: var(--color-text);
 }
 
 html, body, #root { min-height: 100%; }
 body {
   margin: 0;
-  background: var(--color-ink);
+  /* The magenta glow across the top of every page, fading into deep plum. */
+  background:
+    radial-gradient(1400px 700px at 55% -12%, rgba(176, 62, 140, 0.55), transparent 62%),
+    radial-gradient(900px 600px at 0% 0%, rgba(110, 34, 92, 0.45), transparent 60%),
+    radial-gradient(1000px 700px at 100% 100%, rgba(70, 20, 60, 0.35), transparent 60%)
+    var(--color-ink) fixed;
   color: var(--color-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
+/* Page titles: big, light serif — the signature of this look. Applies inside the app shells only
+   (login and paper pages are outside <main data-shell>). */
+main[data-shell] h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 1.5rem + 2vw, 3.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
 /* Small shared building blocks, so pages stay short.
    Each one can still be overridden by a normal class (e.g. "input h-9"). */
 @utility card {
-  @apply bg-panel border border-line rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04)];
+  /* Frosted glass: see-through dark plum with blur, a hair-thin light edge and a soft shine at the top. */
+  border-radius: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.008) 40%),
+    rgba(24, 8, 20, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -28px rgba(0, 0, 0, 0.85);
 }
 @utility input {
-  @apply h-11 w-full rounded-xl border border-line-2 bg-well px-3 text-sm text-text outline-none focus:border-accent focus:ring-4 focus:ring-accent/15;
+  @apply h-11 w-full rounded-xl border border-line-2 bg-well px-3 text-sm text-text outline-none focus:border-accent/70 focus:bg-raised;
+  /* No glowing ring on click (Nadeem's choice); the border turns pink instead. */
 }
 @utility label {
   @apply flex flex-col gap-1.5 text-xs text-muted;
@@ -85,10 +113,10 @@ body {
   @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
 }
 @utility btn-primary {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-accent text-accent-ink hover:brightness-110;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-full bg-gradient-to-b from-[#F8B2DD] to-accent text-accent-ink shadow-[0_8px_24px_-8px_var(--color-accent),inset_0_1px_0_rgba(255,255,255,0.45)] hover:brightness-105;
 }
 @utility btn-ghost {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-line bg-transparent font-normal text-soft hover:text-text;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-full border border-white/10 bg-white/[0.04] font-medium text-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md hover:bg-white/[0.08] hover:text-text;
 }
 @utility pill {
   @apply inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold;
@@ -128,3 +156,99 @@ body {
 
 /* Thin, quiet scrollbar for the side menu when it's taller than the window. */
 .nav-scroll { scrollbar-width: thin; scrollbar-color: var(--color-line-2) transparent; }
+
+/* ---------- Keystone shell: side panel, glass pills, sparkles, page fade-in ---------- */
+
+/* The glossy plum side panel (lighter at the top, like light falling on it). */
+.ks-panel {
+  background: linear-gradient(180deg, #6B2B5C 0%, #4E1D44 32%, #2C1027 70%, #1E0A1B 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+}
+
+/* A glass pill: menu items, the search box, the brand card. */
+.ks-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+  transition: background-color .25s ease, color .25s ease, box-shadow .25s ease, opacity .25s ease;
+}
+.ks-pill:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)); }
+/* The item under the white notch: no glass of its own, dark text on white. */
+.ks-pill[data-notch="on"] { background: transparent; box-shadow: none; color: var(--color-sidebar-active-text); }
+
+/* The white notch that slides to the page you're on and joins the rail.
+   The two little squares above and below draw the curved "scoops" where the dark panel meets it. */
+.ks-notch {
+  position: absolute; right: 0; z-index: 0;
+  background: var(--color-rail);
+  border-radius: 999px 0 0 999px;
+  transition: top .45s cubic-bezier(.2, .8, .2, 1), height .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease;
+  pointer-events: none;
+}
+.ks-notch::before, .ks-notch::after {
+  content: ""; position: absolute; right: 0; width: 22px; height: 22px;
+}
+.ks-notch::before { top: -22px; background: radial-gradient(circle at 0 0, transparent 21.5px, var(--color-rail) 22px); }
+.ks-notch::after { bottom: -22px; background: radial-gradient(circle at 0 100%, transparent 21.5px, var(--color-rail) 22px); }
+
+/* Groups (Money, Clients…) fold open smoothly. */
+.ks-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.2, .8, .2, 1); }
+.ks-fold[data-open="true"] { grid-template-rows: 1fr; }
+.ks-fold > div { overflow: hidden; }
+
+/* Tiny stars twinkling over the background. */
+@keyframes twinkle { 0%, 100% { opacity: .1; transform: scale(.7); } 50% { opacity: .85; transform: scale(1); } }
+.ks-spark { position: absolute; border-radius: 999px; background: #fff; animation: twinkle ease-in-out infinite; }
+
+/* Each page fades and rises in, slightly out of focus first, like the reference. */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.page-in { animation: page-in .55s cubic-bezier(.2, .8, .2, 1) both; }
+/* Cards on a page arrive one after another. */
+.page-in .card { animation: page-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.page-in .card:nth-child(2) { animation-delay: .05s; }
+.page-in .card:nth-child(3) { animation-delay: .1s; }
+.page-in .card:nth-child(4) { animation-delay: .15s; }
+
+/* Gauge needle and area line draw in. */
+@keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+.ks-draw { stroke-dasharray: var(--len); animation: draw 1.2s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes fade-up { from { opacity: 0; } to { opacity: 1; } }
+.ks-fade { animation: fade-up 1.2s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-notch, .ks-fold, .ks-pill { transition: none; }
+  .ks-spark, .page-in, .page-in .card, .ks-draw, .ks-fade { animation: none; }
+}
+
+/* ---------- Design style previews (Tools → Design styles) ----------
+   Animations only run while a preview's play button is on: [data-play="true"]. */
+.ds-frame[data-play="true"] .ds-notch { animation: ds-notch 4.8s cubic-bezier(.2, .8, .2, 1) infinite; }
+.ds-frame[data-play="true"] .ds-star { animation: twinkle 2.6s ease-in-out infinite; }
+.ds-frame[data-play="true"] .ds-rise { animation: ds-rise 4.8s cubic-bezier(.2, .8, .2, 1) infinite; }
+.ds-frame[data-play="true"] .ds-line { stroke-dasharray: 200; animation: ds-line 4.8s ease infinite; }
+.ds-frame[data-play="true"] .ds-fade { animation: ds-rise 4s ease infinite; }
+.ds-frame[data-play="true"] .ds-pop { animation: ds-pop 4s cubic-bezier(.3, 1.4, .5, 1) infinite; }
+.ds-frame[data-play="true"] .ds-press { animation: ds-press 1.6s ease-in-out infinite; }
+.ds-frame[data-play="true"] .ds-jump { animation: ds-jump 1.2s steps(1) infinite; }
+.ds-frame[data-play="true"] .ds-bounce { animation: ds-bounce 1.6s cubic-bezier(.3, 1.6, .5, 1) infinite; }
+.ds-frame[data-play="true"] .ds-blob-a { animation: ds-drift 7s ease-in-out infinite alternate; }
+.ds-frame[data-play="true"] .ds-blob-b { animation: ds-drift 9s ease-in-out infinite alternate-reverse; }
+.ds-frame[data-play="true"] .ds-blob-c { animation: ds-drift 8s ease-in-out infinite alternate; }
+.ds-frame[data-play="true"] .ds-rule { animation: ds-rule 4s ease infinite; }
+.ds-frame[data-play="true"] .ds-type { animation: ds-type 5s steps(26) infinite; }
+.ds-frame[data-play="true"] .ds-cursor { animation: ds-blink 1s steps(1) infinite; }
+
+@keyframes ds-notch { 0%, 22% { top: 18%; } 33%, 55% { top: 36%; } 66%, 88% { top: 54%; } 100% { top: 18%; } }
+@keyframes ds-rise { 0% { opacity: 0; transform: translateY(10px); filter: blur(4px); } 18%, 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes ds-line { 0% { stroke-dashoffset: 200; } 45%, 100% { stroke-dashoffset: 0; } }
+@keyframes ds-pop { 0% { opacity: 0; transform: scale(.8); } 20%, 100% { opacity: 1; transform: none; } }
+@keyframes ds-press { 0%, 40%, 100% { transform: scale(1); } 55%, 70% { transform: scale(.93); filter: brightness(.97); } }
+@keyframes ds-jump { 0% { transform: none; } 33% { transform: translate(-3px, -3px); } 66% { transform: translate(5px, 5px); box-shadow: 0 0 0 #111; } }
+@keyframes ds-bounce { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-14%) scale(1.03, .97); } 55% { transform: translateY(0) scale(1.08, .92); } }
+@keyframes ds-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(18%, 12%) scale(1.15); } }
+@keyframes ds-rule { 0% { transform: scaleX(0); } 45%, 100% { transform: scaleX(1); } }
+@keyframes ds-type { 0% { clip-path: inset(0 100% 0 0); } 40%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes ds-blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-frame[data-play="true"] * { animation: none !important; }
+}

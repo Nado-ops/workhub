@@ -17,11 +17,22 @@ keep code readable, and add short comments where something isn't obvious.
 - Never put the service_role key or any secret in the repo.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
-- Look: Apple-style — soft grey page, white cards, one blue accent, system font (SF Pro on Apple, Segoe UI on Windows).
-  Admin menu = grey sidebar flush left (`bg-sidebar`); client portal = frosted sticky header. The app is LIGHT ONLY
-  (Nadeem's choice, Dec 2026: no dark mode, no theme switch — don't add one back). Login and reset password stay dark
-  (`theme-dark`); paper pages (quotes, invoices, reports) use `print-page`. Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
-  `th`, `td`) and the colour tokens there (`accent-text` for blue link text, `success`/`danger`/`warn`/`info` + `-soft`).
+- Look: "Keystone" (Nadeem's choice, 20 Dec 2026, copied from a reference video — keep it exactly; don't switch back to light).
+  Glowing magenta-plum page with twinkling sparkles, frosted-glass cards (`card`), ONE pink accent, amber count badges.
+  Fonts: Plus Jakarta Sans for text; Instrument Serif for page titles (every `h1` inside `<main data-shell>`, automatic)
+  and for big headline numbers (`font-display`). Admin menu (`AdminLayout.tsx`): glossy plum panel (`ks-panel`) + white
+  rail with quick buttons; items are glass pills (`ks-pill`); top links then folding groups (Service, Clients, Money,
+  Workspace, System — add new pages to `GROUPS`, with an icon from `ICONS`); sub-pages hang off a line with dots, the current
+  one glows pink. The white notch (`ks-notch`) slides to the current page (or its group) and joins the rail. Amber badges =
+  live counts (open tickets, my open tasks, events today). ⌘K / Ctrl+K opens page search. The menu folds to the rail on desktop.
+  Top bar: breadcrumb, search, date/time, calendar, pink tasks button, bell, initials. Pages fade in (`page-in`); respect
+  reduced motion. Charts: `AreaChart` (smooth line + pink glow), `Gauge` (dial), `ColumnChart` (one series = quiet plum
+  bars with the latest in pink). Tabs (`Tabs.tsx`) are pink pills. Client portal = dark frosted header with pill tabs.
+  One look only: no theme switch. Login (`Login.css`) and reset password use the same plum glow, stars, glass and pink;
+  paper pages (quotes, invoices, reports) stay white with `print-page`.
+  No glowing focus ring on inputs (the border turns pink instead). Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
+  `th`, `td`) and the colour tokens there (`accent-text` for pink link text, `success`/`danger`/`warn`/`info` + `-soft`,
+  `caution` for "due today", `on-solid` for text on a solid coloured button, `eyebrow` for the peach date line).
   Every colour must be a token.
   Don't hard-code hex colours in pages.
 - Run `npm run build` before committing; it must pass.
@@ -129,7 +140,7 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.
-- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (blue) / `chart-2` (orange) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
+- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (pink) / `chart-2` (amber) / `chart-quiet` (plum) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.
 - Requests page (`/app/requests`, migration 026, `src/pages/admin/Requests.tsx`, team only):
   • Purchase requisitions: `requisitions` (REQ-0001 via trigger, status waiting → approved/declined → ordered → received, or
@@ -143,3 +154,13 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   (`/app/tools/ivr-prompts`, `src/lib/tts.ts`) — Piper text-to-speech in the browser (onnxruntime-web + piper_phonemize from
   jsDelivr, voice models from Hugging Face `rhasspy/piper-voices` v1.0.0, kept in the Cache API), resampled to 8/16 kHz mono
   WAV (16-bit PCM, A-law or µ-law). No database, no secrets; prompts live in localStorage only.
+  Second tool: Network config (`/app/tools/network-config`, `src/lib/mikrotik.ts`) — builds a RouterOS 7 `.rsc` for a
+  MikroTik site: VLAN-aware bridge, VLAN interfaces + IP + DHCP, trunk/access ports, firewall (input: only MGMT list manages
+  the router; forward: internet per VLAN, inter-VLAN blocked unless ticked, Management reaches all), NAT, SIP ALG off,
+  services locked to the Management subnet, vlan-filtering switched on last. Site kept in localStorage (PPPoE password never
+  saved). No database, no secrets. UniFi and Ruijie (Reyee) still to come — they're set up through their controllers.
+  Third tool: Design styles (`/app/tools/design-styles`) — Nadeem's library of looks for future apps and sites. Data in
+  `src/lib/designStyles.ts` (name, palette, fonts, shapes, motion, a copy-paste design brief); live previews in
+  `src/components/DesignPreviews.tsx` (the ONE place hex colours are allowed — they're each style's own colours) with
+  animations in `src/index.css` (`ds-` classes, only while the preview's play button is on). Add a style = one entry in
+  each file. When Nadeem asks for a new design, offer the styles from this library first.

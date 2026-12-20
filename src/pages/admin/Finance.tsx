@@ -96,7 +96,7 @@ export default function Finance() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
         <Kpi label="Waiting to be paid" value={rand(sum(unpaid))} sub={`${unpaid.length} invoices`} />
         <Kpi label="Overdue" value={rand(sum(overdue))} sub={overdue.map((d) => d.client?.name).filter(Boolean).slice(0, 2).join(', ') || 'None'} danger={overdue.length > 0} />
         <Kpi label="Quotes waiting for a yes" value={rand(sum(openQuotes))} sub={`${openQuotes.length} sent`} />
@@ -174,12 +174,24 @@ export default function Finance() {
   )
 }
 
+/** A figure card like the reference: icon in a dark circle, a big number, then what it means. */
 function Kpi({ label, value, sub, danger }: { label: string; value: string; sub: string; danger?: boolean }) {
+  // Pick a small icon from the card's wording.
+  const icon = /overdue/i.test(label) ? 'M12 8v5M12 16h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'
+    : /quote/i.test(label) ? 'M7 3h7l5 5v13H7ZM14 3v5h5M10 13h6M10 17h4'
+    : /paid|waiting/i.test(label) ? 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z'
+    : 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9M12 6v2M12 16v2'
   return (
-    <div className={`card p-4 ${danger ? 'border-danger/30 bg-danger-soft' : ''}`}>
-      <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-1.5 text-2xl font-semibold ${danger ? 'text-danger' : ''}`}>{value}</p>
-      <p className="mt-1 text-xs text-soft">{sub}</p>
+    <div className={`card p-5 ${danger ? 'border-danger/40' : ''}`}>
+      <div className="flex items-start justify-between">
+        <span className={`grid size-9 place-items-center rounded-full ${danger ? 'bg-danger-soft text-danger' : 'bg-white/[0.07] text-soft'}`}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
+        </span>
+        {danger && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold text-danger">Needs action</span>}
+      </div>
+      <p className={`mt-4 text-3xl font-bold tracking-tight tabular-nums ${danger ? 'text-danger' : ''}`}>{value}</p>
+      <p className="mt-1 text-sm font-semibold">{label}</p>
+      <p className="mt-0.5 text-xs text-muted">{sub}</p>
     </div>
   )
 }

@@ -19,6 +19,8 @@ import HR from './pages/admin/HR'
 import Requests from './pages/admin/Requests'
 import Tools from './pages/admin/Tools'
 import IvrPrompts from './pages/admin/tools/IvrPrompts'
+import NetworkConfig from './pages/admin/tools/NetworkConfig'
+import DesignStyles from './pages/admin/tools/DesignStyles'
 import Study from './pages/admin/Study'
 import StudyLibrary from './pages/admin/StudyLibrary'
 import Vendors from './pages/admin/Vendors'
@@ -86,6 +88,8 @@ export default function App() {
             <Route path="requests" element={<Requests />} />
             <Route path="tools" element={<Tools />} />
             <Route path="tools/ivr-prompts" element={<IvrPrompts />} />
+            <Route path="tools/network-config" element={<NetworkConfig />} />
+            <Route path="tools/design-styles" element={<DesignStyles />} />
             <Route path="finance" element={<RequireRole roles={['admin', 'staff']} perm="finance"><Finance /></RequireRole>} />
             <Route path="study" element={<RequireRole roles={['admin']}><Study /></RequireRole>} />
             <Route path="study/library" element={<RequireRole roles={['admin']}><StudyLibrary /></RequireRole>} />

@@ -14,6 +14,12 @@ const LINES = [
   { text: 'Progress beats perfect. Ship it, then make it better.', tag: 'Momentum' },
 ]
 
+// Fixed star positions (repeatable "random"), so they don't jump around.
+const STARS = Array.from({ length: 40 }, (_, i) => {
+  const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1
+  return { left: r(1) * 100, top: r(2) * 100, size: 1 + r(3) * 1.6, delay: r(4) * 6, dur: 3 + r(5) * 5 }
+})
+
 export default function Login() {
   const { session, loading } = useAuth()
   const [email, setEmail] = useState('')
@@ -60,10 +66,15 @@ export default function Login() {
   const current = LINES[line]
 
   return (
-    <div className="theme-dark wh-login" data-paused={paused}>
-      <div className="wh-login-ambient" aria-hidden="true" />
+    <div className="wh-login" data-paused={paused}>
+      <div className="wh-login-ambient" aria-hidden="true">
+        {/* tiny twinkling stars, same as inside the app */}
+        {STARS.map((st, i) => (
+          <span key={i} className="ks-spark" style={{ left: `${st.left}%`, top: `${st.top}%`, width: st.size, height: st.size, animationDelay: `${st.delay}s`, animationDuration: `${st.dur}s` }} />
+        ))}
+      </div>
       <header className="wh-login-header">
-        <img src="/logo-light.png" alt="Work Hub — Small steps. Real progress." />
+        <img src="/logo-light-sm.png" alt="Work Hub — Small steps. Real progress." />
         <span className="wh-login-edition">YOUR CONNECTED WORKSPACE</span>
       </header>
       <div className="wh-login-layout">
@@ -77,18 +88,18 @@ export default function Login() {
             <svg viewBox="0 0 680 360" className="wh-login-orbits">
               <defs>
                 <radialGradient id="wh-sphere">
-                  <stop offset="0%" stopColor="#1b559a" stopOpacity=".8"/>
-                  <stop offset="62%" stopColor="#132743"/>
-                  <stop offset="100%" stopColor="#070e20"/>
+                  <stop offset="0%" stopColor="#8E3B78" stopOpacity=".85"/>
+                  <stop offset="62%" stopColor="#3A1231"/>
+                  <stop offset="100%" stopColor="#160812"/>
                 </radialGradient>
                 <linearGradient id="wh-orbit" x1="0" y1="0" x2="1" y2="1">
-                  <stop stopColor="#75bcff" stopOpacity=".05"/>
-                  <stop offset=".48" stopColor="#71beff" stopOpacity=".9"/>
-                  <stop offset="1" stopColor="#caa66b" stopOpacity=".2"/>
+                  <stop stopColor="#EE84C6" stopOpacity=".05"/>
+                  <stop offset=".48" stopColor="#EE84C6" stopOpacity=".9"/>
+                  <stop offset="1" stopColor="#F2C14E" stopOpacity=".25"/>
                 </linearGradient>
                 <radialGradient id="wh-halo">
-                  <stop stopColor="#4497ff" stopOpacity=".27"/>
-                  <stop offset="1" stopColor="#4497ff" stopOpacity="0"/>
+                  <stop stopColor="#C0408E" stopOpacity=".35"/>
+                  <stop offset="1" stopColor="#C0408E" stopOpacity="0"/>
                 </radialGradient>
               </defs>
               <ellipse cx="340" cy="176" rx="240" ry="170" fill="url(#wh-halo)" />
@@ -99,21 +110,21 @@ export default function Login() {
                 <ellipse cx="340" cy="176" rx="202" ry="66" transform="rotate(10 340 176)" opacity=".45"/>
                 <ellipse cx="340" cy="176" rx="305" ry="130" transform="rotate(-8 340 176)" strokeDasharray="2 9" opacity=".35"/>
               </g>
-              <g className="wh-login-traces" fill="none" stroke="#8ac8ff" strokeWidth="1.2" strokeLinecap="round">
+              <g className="wh-login-traces" fill="none" stroke="#F6A6D8" strokeWidth="1.2" strokeLinecap="round">
                 <path d="M340 176 C270 100 190 90 104 75" />
                 <path d="M340 176 C405 70 490 65 573 60" />
                 <path d="M340 176 C450 150 530 210 610 240" />
                 <path d="M340 176 C280 245 200 280 94 282" />
                 <path d="M340 176 C340 240 378 289 427 311" />
               </g>
-              <circle cx="340" cy="176" r="99" fill="url(#wh-sphere)" stroke="#6cbaff" strokeOpacity=".6"/>
-              <circle cx="340" cy="176" r="113" fill="none" stroke="#83caff" strokeOpacity=".18"/>
-              <circle cx="340" cy="176" r="120" fill="none" stroke="#83caff" strokeOpacity=".25" strokeDasharray="2 8"/>
-              <g className="wh-login-points" fill="#9cd5ff">
+              <circle cx="340" cy="176" r="99" fill="url(#wh-sphere)" stroke="#EE84C6" strokeOpacity=".6"/>
+              <circle cx="340" cy="176" r="113" fill="none" stroke="#F6A6D8" strokeOpacity=".18"/>
+              <circle cx="340" cy="176" r="120" fill="none" stroke="#F6A6D8" strokeOpacity=".25" strokeDasharray="2 8"/>
+              <g className="wh-login-points" fill="#F8C8E6">
                 <circle cx="104" cy="75" r="3"/><circle cx="573" cy="60" r="3"/><circle cx="610" cy="240" r="3"/><circle cx="94" cy="282" r="3"/><circle cx="427" cy="311" r="3"/>
                 <circle cx="232" cy="51" r="2"/><circle cx="476" cy="155" r="2"/><circle cx="163" cy="186" r="2.4"/><circle cx="548" cy="288" r="2.4"/>
               </g>
-              <image href="/logo-mark-light.png" x="294" y="132" width="92" height="88" />
+              <image href="/logo-mark-light-md.png" x="294" y="132" width="92" height="88" />
             </svg>
             <span className="wh-login-node wh-node-projects"><b>01</b> Projects</span>
             <span className="wh-login-node wh-node-clients"><b>02</b> Clients</span>
@@ -156,13 +167,13 @@ export default function Login() {
           <label className="label wh-login-label">
             <span className="flex items-center justify-between">
               Password
-              <button type="button" onClick={handleForgot} className="cursor-pointer text-xs text-accent hover:underline">Forgot password?</button>
+              <button type="button" onClick={handleForgot} className="cursor-pointer text-xs text-accent-text hover:underline">Forgot password?</button>
             </span>
             <input className="input wh-login-input" type="password" placeholder="Enter your password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
 
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          {notice && <p role="status" className="text-sm text-accent">{notice}</p>}
+          {notice && <p role="status" className="text-sm text-accent-text">{notice}</p>}
 
           <button className="btn-primary wh-login-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} {!busy && <span aria-hidden="true">→</span>}</button>
             <p className="wh-login-invite">Need access? Ask your Work Hub admin to invite you.</p>
