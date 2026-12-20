@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth, useCan } from '../../auth/AuthProvider'
@@ -41,6 +41,28 @@ export default function Calendar() {
   const [selected, setSelected] = useState(dateKey(new Date()))
   const [form, setForm] = useState<CalEvent | 'new' | null>(null)
   const [reload, setReload] = useState(0)
+  const formRef = useRef<HTMLDivElement>(null)
+  const dayRef = useRef<HTMLElement>(null)
+
+  /**
+   * Clicking a date:
+   *  - an empty day opens "New event" already set to that date;
+   *  - a day with things on it shows them (and "+ Add an event on this day").
+   * Either way we scroll to it, so on a phone you see what happened.
+   */
+  function pickDay(k: string, hasItems: boolean) {
+    setSelected(k)
+    if (hasItems) {
+      if (form === 'new') setForm(null)
+      setTimeout(() => dayRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 0)
+    } else {
+      openNew()
+    }
+  }
+  function openNew() {
+    setForm('new')
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 0)
+  }
 
   // The grid shows whole weeks (Monday first), so it starts a little before the 1st.
   const gridStart = useMemo(() => {
@@ -121,10 +143,13 @@ export default function Calendar() {
           <h1 className="text-2xl font-semibold">Calendar</h1>
           <p className="mt-1 text-sm text-muted">Meetings, leave, deadlines and follow-ups in one place.</p>
         </div>
-        <button className="btn-primary" onClick={() => setForm('new')}>+ New event</button>
+        <button className="btn-primary" onClick={openNew}>+ New event</button>
       </div>
 
-      {form && <EventForm key={form === 'new' ? 'new' : form.id} event={form === 'new' ? null : form} day={selected} onDone={() => { setForm(null); setReload((r) => r + 1) }} />}
+      {/* The key includes the day, so picking another date while the form is open moves the form to that date. */}
+      <div ref={formRef} className="scroll-mt-4">
+        {form && <EventForm key={form === 'new' ? `new-${selected}` : form.id} event={form === 'new' ? null : form} day={selected} onDone={() => { setForm(null); setReload((r) => r + 1) }} />}
+      </div>
 
       <div className="flex flex-wrap items-start gap-4">
         <section className="card min-w-0 flex-[3_1_560px] overflow-hidden">
@@ -150,7 +175,7 @@ export default function Calendar() {
               const holiday = list.some((i) => i.kind === 'holiday')
               return (
                 <button
-                  key={k} onClick={() => setSelected(k)} aria-label={`${d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })}, ${list.length} items`}
+                  key={k} onClick={() => pickDay(k, list.length > 0)} aria-label={`${d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })}, ${list.length} items`}
                   className={`flex min-h-16 cursor-pointer flex-col gap-1 border-r border-b border-line p-1.5 text-left align-top last:border-r-0 sm:min-h-24 ${out ? 'bg-raised/60' : ''} ${selected === k ? 'outline-2 -outline-offset-2 outline-accent' : 'hover:bg-hover'}`}
                 >
                   <span className={`grid h-6 w-6 place-items-center rounded-full text-xs ${k === today ? 'bg-text font-semibold text-panel' : out ? 'text-muted' : holiday ? 'font-semibold text-danger' : ''}`}>{d.getDate()}</span>
@@ -167,7 +192,7 @@ export default function Calendar() {
         </section>
 
         <aside className="flex w-full flex-col gap-4 lg:w-80">
-          <section className="card p-4" aria-label="Selected day">
+          <section ref={dayRef} className="card scroll-mt-4 p-4" aria-label="Selected day">
             <h2 className="font-semibold">{selectedLabel}</h2>
             {dayItems.length === 0 && <p className="mt-2 text-sm text-muted">Nothing on this day.</p>}
             <ul className="mt-2 flex flex-col gap-2">
@@ -186,7 +211,7 @@ export default function Calendar() {
                 </li>
               ))}
             </ul>
-            <button className="mt-3 text-sm text-accent-text hover:underline" onClick={() => setForm('new')}>+ Add an event on this day</button>
+            <button className="mt-3 text-sm text-accent-text hover:underline" onClick={openNew}>+ Add an event on this day</button>
           </section>
 
           <section className="card p-4" aria-label="Show on calendar">
