@@ -66,7 +66,8 @@ const RULES: Rule[] = [
       'You can take a whole day or part of a day.',
       'Your employer may ask for reasonable proof, for example a doctor’s note or a death certificate.',
       'Unused days don’t carry over to next year and aren’t paid out.',
-      'The birth of a child is now covered by parental leave, not family responsibility leave.',
+      'It is NOT for your own illness: that’s sick leave.',
+      'It is NOT for the birth of your child: that’s maternity or parental leave.',
     ],
   },
   {
@@ -134,6 +135,7 @@ const DUTIES: { title: string; points: string[] }[] = [
     points: [
       'Give the 3 days a year to everyone who qualifies, separate from annual leave. Never take it off their annual leave.',
       'You may ask for reasonable proof, such as a doctor’s note or death certificate. Apply the same standard to everyone.',
+      'It covers a sick child under 18 and the death of close family only. The employee’s own illness is sick leave, and the birth of a child is maternity or parental leave.',
     ],
   },
   {
@@ -153,6 +155,38 @@ const DUTIES: { title: string; points: string[] }[] = [
     ],
   },
 ]
+
+/** Paid or unpaid, in one place. Shown on both the staff and the managers tab. */
+const PAY_SUMMARY: { type: string; pay: string; paid: boolean | 'uif' }[] = [
+  { type: 'Annual leave', pay: 'Paid by the employer at your normal rate, before the leave starts.', paid: true },
+  { type: 'Sick leave', pay: 'Paid by the employer, up to your entitlement. After that, any extra days are unpaid.', paid: true },
+  { type: 'Family responsibility leave', pay: 'Paid by the employer, up to 3 days a year.', paid: true },
+  { type: 'Public holidays', pay: 'Paid day off. Working on one = double pay or time off by agreement.', paid: true },
+  { type: 'Maternity and parental leave', pay: 'Not paid by the employer by law. Claim from the UIF (unless your contract tops it up).', paid: 'uif' },
+  { type: 'Unpaid leave', pay: 'Not paid. Only by agreement with your employer.', paid: false },
+]
+
+function PaySummary({ forManagers }: { forManagers: boolean }) {
+  return (
+    <section className="card overflow-hidden p-0">
+      <div className="border-b border-white/[0.06] px-6 pt-5 pb-3">
+        <h2 className="font-semibold">Paid or unpaid?</h2>
+        <p className="text-xs text-muted">{forManagers ? 'What the company must pay for, and what it doesn’t' : 'Which leave you’re paid for, and which you’re not'}</p>
+      </div>
+      <ul>
+        {PAY_SUMMARY.map((r) => (
+          <li key={r.type} className="grid gap-x-4 gap-y-1 border-b border-white/[0.05] px-6 py-3 last:border-b-0 md:grid-cols-[230px_110px_minmax(0,1fr)] md:items-center">
+            <span className="font-medium">{r.type}</span>
+            <span className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-bold ${r.paid === true ? 'bg-success-soft text-success' : r.paid === 'uif' ? 'bg-warn-soft text-warn' : 'bg-danger-soft text-danger'}`}>
+              {r.paid === true ? 'PAID' : r.paid === 'uif' ? 'UIF, not employer' : 'UNPAID'}
+            </span>
+            <span className="text-sm text-soft">{r.pay}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 const PAID_STYLE: Record<Rule['paid'], string> = {
   'Paid by your employer': 'bg-success-soft text-success',
@@ -193,6 +227,8 @@ export default function LeaveRules() {
       )}
 
       {view === 'managers' ? <ManagerDuties /> : <>
+      <PaySummary forManagers={false} />
+
       {/* At a glance: one row per leave type */}
       <section className="card overflow-hidden p-0">
         <div className="border-b border-white/[0.06] px-6 pt-5 pb-3">
@@ -269,6 +305,7 @@ function ManagerDuties() {
           </p>
         </div>
       </section>
+      <PaySummary forManagers />
       <div className="grid gap-5 lg:grid-cols-2">
         {DUTIES.map((d) => (
           <section key={d.title} className="card p-6">
