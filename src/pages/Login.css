@@ -8,8 +8,8 @@
 .wh-login-story{min-width:0;display:flex;flex-direction:column;gap:14px}
 .wh-login-eyebrow,.wh-login-card-kicker{display:flex;align-items:center;gap:9px;color:var(--color-eyebrow);letter-spacing:.17em;text-transform:uppercase;font-size:11px;font-weight:650}
 .wh-login-eyebrow span,.wh-login-card-kicker span{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--color-accent);box-shadow:0 0 13px var(--color-accent)}
-.wh-login-intro h2{font-family:var(--font-display);font-size:clamp(40px,5.4vw,82px);font-weight:400;line-height:1;letter-spacing:-.01em;margin:14px 0}
-.wh-login-intro h2 em{font-style:italic;color:var(--color-accent-text)}
+.wh-login-intro h2{font-family:var(--font-display);font-size:clamp(36px,4.6vw,68px);font-weight:700;line-height:1.05;letter-spacing:-.035em;margin:14px 0}
+.wh-login-intro h2 em{font-style:normal;color:var(--color-accent-text)}
 .wh-login-intro>p:last-child{color:var(--color-muted);font-size:15px}
 .wh-login-scene{position:relative;min-width:0;aspect-ratio:680/360;max-width:650px;width:100%;margin:0 auto}
 .wh-login-orbits{width:100%;height:100%;display:block;filter:drop-shadow(0 0 22px #d4af6a1c)}
@@ -21,7 +21,7 @@
 .wh-node-projects{left:3%;top:12%}.wh-node-clients{right:1%;top:10%;animation-delay:-2s}.wh-node-finance{right:0;top:62%;animation-delay:-3.5s}.wh-node-support{left:0;top:73%;animation-delay:-1.8s}.wh-node-team{left:57%;top:84%;animation-delay:-4.5s}
 .wh-login-quote{border-top:1px solid rgba(255,255,255,.08);padding-top:15px;max-width:620px;min-width:0}
 .wh-quote-heading{display:flex;justify-content:space-between;color:var(--color-muted);font-weight:650;letter-spacing:.15em;font-size:10px}
-.wh-quote-text{font-size:clamp(17px,2vw,23px);font-weight:500;line-height:1.35;min-height:2.7em;margin:8px 0 3px;letter-spacing:-.01em;color:var(--color-text);font-family:var(--font-display);font-size:clamp(20px,2.3vw,28px);font-weight:400}
+.wh-quote-text{font-size:clamp(17px,2vw,23px);font-weight:500;line-height:1.35;min-height:2.7em;margin:8px 0 3px;letter-spacing:-.01em;color:var(--color-text);font-family:var(--font-display);font-size:clamp(18px,2vw,24px);font-weight:600}
 .wh-quote-tag{font-size:12px;color:var(--color-gold)}
 .wh-quote-controls{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 .wh-quote-dots{display:flex;gap:5px;align-items:center}
@@ -31,7 +31,7 @@
 .wh-quote-pause{font-size:12px;color:var(--color-soft);cursor:pointer;padding:8px}
 .wh-login-main{min-width:0;display:flex;flex-direction:column;align-items:center;gap:18px;justify-content:center}
 .wh-login-card{width:100%;max-width:460px;display:flex;flex-direction:column;gap:22px;padding:clamp(25px,3.5vw,48px);border:1px solid rgba(255,255,255,.1);border-radius:30px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.01) 45%),rgba(20,34,56,.66);box-shadow:0 30px 80px -30px #000c,inset 0 1px #ffffff1c;backdrop-filter:blur(24px) saturate(140%)}
-.wh-login-card-heading h1{font-family:var(--font-display);font-size:clamp(34px,3.6vw,50px);letter-spacing:-.01em;font-weight:400;line-height:1.05;color:var(--color-text)}
+.wh-login-card-heading h1{font-family:var(--font-display);font-size:clamp(28px,3vw,40px);letter-spacing:-.03em;font-weight:700;line-height:1.1;color:var(--color-text)}
 .wh-login-card-heading p{font-size:14px;line-height:1.6;color:var(--color-muted);margin-top:9px}
 .wh-login-label{font-size:13px;font-weight:600;color:var(--color-soft);gap:8px}
 .wh-login-label button{color:var(--color-accent-text)}
