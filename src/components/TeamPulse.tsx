@@ -4,6 +4,7 @@ import { Trophy } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useTeam } from '../lib/team'
 import { slaClock } from '../lib/format'
+import AutoScroll from './AutoScroll'
 import type { Ticket } from '../lib/types'
 
 /**
@@ -30,6 +31,14 @@ export interface PersonLoad {
   tasks: number
   projects: { id: string; name: string; progress: number }[]
   onLeave: boolean // approved leave covers today
+}
+
+/** The winner of one day: most tickets closed, then most tasks finished. */
+export interface DayChampion {
+  day: Date
+  name: string | null // null = nobody closed or finished anything that day
+  tickets: number
+  tasks: number
 }
 
 type OpenTicket = Pick<Ticket, 'id' | 'assignee_id' | 'due_at' | 'status'>
@@ -97,8 +106,28 @@ export function useTeamPulse(enabled: boolean) {
     }
   }).sort((a, b) => b.open + b.tasks - (a.open + a.tasks))
 
+  // One champion per day for the last 7 days (today first).
+  const names = new Map(rows.map((r) => [r.id, r.name]))
+  const daily: DayChampion[] = []
+  for (let i = 0; i < 7; i++) {
+    const start = new Date(today); start.setDate(today.getDate() - i)
+    const end = new Date(start); end.setDate(start.getDate() + 1)
+    const within = (x: { at: string }) => { const d = new Date(x.at); return d >= start && d < end }
+    const score = new Map<string, { tickets: number; tasks: number }>()
+    for (const t of solved.filter(within)) if (t.by && names.has(t.by)) {
+      const s = score.get(t.by) ?? { tickets: 0, tasks: 0 }; s.tickets++; score.set(t.by, s)
+    }
+    for (const t of done.filter(within)) if (t.by && names.has(t.by)) {
+      const s = score.get(t.by) ?? { tickets: 0, tasks: 0 }; s.tasks++; score.set(t.by, s)
+    }
+    const best = [...score.entries()].sort((a, b) => b[1].tickets - a[1].tickets || b[1].tasks - a[1].tasks)[0]
+    daily.push(best
+      ? { day: start, name: names.get(best[0]) ?? null, tickets: best[1].tickets, tasks: best[1].tasks }
+      : { day: start, name: null, tickets: 0, tasks: 0 })
+  }
+
   const unassigned = open.filter((t) => !t.assignee_id).length
-  return { rows, unassigned, looseTasks: loose }
+  return { rows, unassigned, looseTasks: loose, daily }
 }
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
@@ -141,7 +170,7 @@ function loadTag(r: PersonLoad, avg: number, rows: PersonLoad[]) {
 }
 
 /** The small card: today's champions, who needs a hand and who's free. */
-export function ChampionsCard({ rows, unassigned, looseTasks = 0 }: { rows: PersonLoad[]; unassigned: number; looseTasks?: number }) {
+export function ChampionsCard({ rows, unassigned, looseTasks = 0, daily = [] }: { rows: PersonLoad[]; unassigned: number; looseTasks?: number; daily?: DayChampion[] }) {
   // Today if anyone finished something today, otherwise the last 7 days — never an empty "nobody did anything" on a quiet day.
   const anyToday = rows.some((r) => r.solvedToday + r.doneToday > 0)
   const score = (r: PersonLoad) => anyToday ? { tickets: r.solvedToday, tasks: r.doneToday } : { tickets: r.solvedWeek, tasks: r.doneWeek }
@@ -174,6 +203,29 @@ export function ChampionsCard({ rows, unassigned, looseTasks = 0 }: { rows: Pers
           </li>
         ))}
       </ol>
+
+      {daily.length > 0 && (
+        <div className="mt-5">
+          <p className="text-[11px] font-medium tracking-wide text-muted uppercase">Champion each day</p>
+          <ul className="mt-2 flex flex-col">
+            {daily.map((d, i) => (
+              <li key={d.day.toISOString()} className="flex items-center gap-3 border-b border-white/[0.05] py-1.5 text-sm last:border-b-0">
+                <span className="w-16 shrink-0 text-xs text-muted">
+                  {i === 0 ? 'Today' : i === 1 ? 'Yesterday' : d.day.toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric' })}
+                </span>
+                {d.name
+                  ? <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
+                  : <span className="min-w-0 flex-1 text-xs text-muted">Nothing closed</span>}
+                {d.name && (
+                  <span className="shrink-0 text-xs text-muted tabular-nums">
+                    {d.tickets} {d.tickets === 1 ? 'ticket' : 'tickets'}{d.tasks > 0 ? ` · ${d.tasks} ${d.tasks === 1 ? 'task' : 'tasks'}` : ''}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="mt-auto flex flex-col gap-2 pt-5 text-sm">
         {heavy.map((h) => (
@@ -231,6 +283,8 @@ export function TeamPulse({ rows }: { rows: PersonLoad[] }) {
           <span>Person</span><span>Open tickets</span><span>Solved</span><span>Tasks</span><span>Projects</span>
         </div>
       )}
+      {/* Long teams scroll by themselves like a ticker (pauses on hover; see AutoScroll). */}
+      <AutoScroll label="Team list" maxHeight={440}>
       <ul className="flex flex-col">
         {rows.map((r) => {
           const tag = loadTag(r, avg, rows)
@@ -279,6 +333,7 @@ export function TeamPulse({ rows }: { rows: PersonLoad[] }) {
           )
         })}
       </ul>
+      </AutoScroll>
     </section>
   )
 }
