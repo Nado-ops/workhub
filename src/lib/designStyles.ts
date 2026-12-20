@@ -43,7 +43,7 @@ export const DESIGN_STYLES: DesignStyle[] = [
       { name: 'Night plum', hex: '#160812' },
       { name: 'Panel top', hex: '#6B2B5C' },
       { name: 'Glow', hex: '#B03E8C' },
-      { name: 'Pink accent', hex: '#EE84C6' },
+      { name: 'Dusty rose accent', hex: '#D59AB8' },
       { name: 'Rail white', hex: '#F8EEF4' },
       { name: 'Amber badge', hex: '#F4AA4C' },
       { name: 'Peach eyebrow', hex: '#F0B8A6' },
@@ -59,9 +59,10 @@ export const DESIGN_STYLES: DesignStyle[] = [
 - Menu groups fold open smoothly; sub-items hang off a thin vertical line with dots, the current one has a glowing pink dot.
 - Bottom of the menu: a pill with a gold progress ring and a gold pill button.
 - Top bar: breadcrumb, a wide glass search pill with ⌘K, a date/time pill with a green dot, round icon buttons, a pink gradient button and initials avatar.
-- Page header: small peach (#F0B8A6) capital date line, a big Instrument Serif title, muted subtitle; on the right a dark glass pill button and a pink gradient pill button (#F8B2DD → #EE84C6, dark text).
+- Page header: small peach (#F0B8A6) capital date line, a big Instrument Serif title, muted subtitle; on the right a dark glass pill button and a dusty-rose gradient pill button (#E8C0D3 → #D59AB8, dark text, no glow).
+- Keep the rose muted, never bright bubblegum pink. Icons: thin Lucide line icons, never emojis.
 - Big numbers in Instrument Serif; small trend pills (green good / pink-red bad).
-- Charts: smooth pink line with a pink-to-transparent glow fill; a half-circle gauge with tick marks and a needle; bar charts in quiet plum with the latest bar bright pink.
+- Charts: smooth dusty-rose line with a pink-to-transparent glow fill; a half-circle gauge with tick marks and a needle; bar charts in quiet plum with the latest bar bright pink.
 - Text font Plus Jakarta Sans. No glowing focus rings; borders turn pink on focus.
 - Motion: pages fade up from a slight blur, cards stagger in, charts draw in. Respect reduced motion.`,
   },

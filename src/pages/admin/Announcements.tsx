@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { useCan } from '../../auth/AuthProvider'
 import { personName } from '../../lib/team'
 import { timeAgo } from '../../lib/format'
+import { Pin } from 'lucide-react'
 
 interface Announcement {
   id: string
@@ -71,7 +72,7 @@ export default function Announcements() {
           <article key={a.id} className={`card p-5 ${a.pinned ? 'border-accent/50' : ''}`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                {a.pinned && <span className="pill mb-1.5 bg-accent-soft text-accent-text">📌 Pinned</span>}
+                {a.pinned && <span className="pill mb-1.5 gap-1 bg-accent-soft text-accent-text"><Pin size={12} strokeWidth={1.75} aria-hidden="true" />Pinned</span>}
                 <h2 className="font-semibold">{a.title}</h2>
                 <p className="text-xs text-muted">{personName(a.author)} · {timeAgo(a.created_at)}</p>
               </div>

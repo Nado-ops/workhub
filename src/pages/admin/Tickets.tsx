@@ -5,6 +5,7 @@ import { serverApi } from '../../lib/api'
 import { useAuth } from '../../auth/AuthProvider'
 import type { Client, Priority, Ticket } from '../../lib/types'
 import { PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, STATUS_STYLE, slaClock, ticketRef, timeAgo } from '../../lib/format'
+import { Clock } from 'lucide-react'
 
 type Row = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null }
 type Tab = 'all' | 'action' | 'waiting' | 'escalated'
@@ -76,7 +77,7 @@ export default function Tickets() {
       {showNew && <NewTicketForm clients={clients} onCreated={() => { setShowNew(false); load() }} />}
 
       <section aria-label="Deadline risk" className="card p-4">
-        <p className="text-[11px] tracking-widest text-muted">◷ DEADLINE RISK</p>
+        <p className="flex items-center gap-1.5 text-[11px] tracking-widest text-muted"><Clock size={12} strokeWidth={1.75} aria-hidden="true" />DEADLINE RISK</p>
         <p className="mt-1 font-semibold">
           {atRisk === 0 ? 'Nothing is close to its deadline' : `${atRisk} ${atRisk === 1 ? 'ticket is' : 'tickets are'} late or due within 4 hours`}
         </p>

@@ -8,6 +8,7 @@ import { LEAVE_POLICY } from '../../lib/business'
 import LeaveBalanceCard from '../../components/LeaveBalanceCard'
 import Tabs from '../../components/Tabs'
 import { ACCEPT, openFile, uploadFile } from '../../lib/files'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
 interface Leave {
   id: string; user_id: string; type: LeaveType; start_date: string; end_date: string; days: number | null
@@ -298,9 +299,9 @@ function TimeTab({ admin, myId }: { admin: boolean; myId?: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn-ghost h-9" onClick={() => setWeek(addDays(week, -7))} aria-label="Previous week">‹</button>
+        <button className="btn-ghost h-9" onClick={() => setWeek(addDays(week, -7))} aria-label="Previous week"><ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" className="mx-auto" /></button>
         <span className="text-sm font-semibold">Week of {shortDate(week)} – {shortDate(weekEnd)}</span>
-        <button className="btn-ghost h-9" onClick={() => setWeek(addDays(week, 7))} aria-label="Next week">›</button>
+        <button className="btn-ghost h-9" onClick={() => setWeek(addDays(week, 7))} aria-label="Next week"><ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" className="mx-auto" /></button>
       </div>
 
       {admin && (
@@ -347,7 +348,7 @@ function TimeTab({ admin, myId }: { admin: boolean; myId?: string }) {
             <span className="min-w-0 flex-1">{r.client?.name ?? 'Internal'}{r.note ? <span className="text-muted"> · {r.note}</span> : ''}</span>
             <b>{hours(r.minutes)}</b>
             {r.approved ? <span className="pill bg-success-soft text-success">Approved</span> : (
-              <button aria-label="Delete entry" className="cursor-pointer text-xs text-muted hover:text-text" onClick={() => remove(r.id)}>✕</button>
+              <button aria-label="Delete entry" className="cursor-pointer text-xs text-muted hover:text-text" onClick={() => remove(r.id)}><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
             )}
           </div>
         ))}
@@ -531,7 +532,7 @@ function DocsTab({ admin }: { admin: boolean }) {
             </div>
             {d.file_path && <button className="cursor-pointer text-xs text-accent-text" onClick={() => openFile('hr-docs', d.file_path!)}>Open</button>}
             <span className={`pill ${tone(d)}`}>{d.expires_on && d.expires_on <= soon ? 'Expires soon' : d.status}</span>
-            {admin && <button aria-label="Delete document" className="cursor-pointer text-xs text-muted hover:text-text" onClick={() => remove(d.id)}>✕</button>}
+            {admin && <button aria-label="Delete document" className="cursor-pointer text-xs text-muted hover:text-text" onClick={() => remove(d.id)}><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>}
           </div>
         ))}
       </div>

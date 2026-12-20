@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth, useCan } from '../../auth/AuthProvider'
 import { dateKey, saHolidays } from '../../lib/holidays'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 // Everything that can show on the calendar, and its colour (calm, soft tones).
 type Kind = 'event' | 'leave' | 'task' | 'followup' | 'project' | 'invoice' | 'renewal' | 'study' | 'holiday' | 'compliance'
@@ -129,8 +130,8 @@ export default function Calendar() {
         <section className="card min-w-0 flex-[3_1_560px] overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <div className="flex items-center gap-1">
-              <button className="btn-ghost h-9 w-9 px-0" onClick={() => move(-1)} aria-label="Previous month">‹</button>
-              <button className="btn-ghost h-9 w-9 px-0" onClick={() => move(1)} aria-label="Next month">›</button>
+              <button className="btn-ghost h-9 w-9 px-0" onClick={() => move(-1)} aria-label="Previous month"><ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" className="mx-auto" /></button>
+              <button className="btn-ghost h-9 w-9 px-0" onClick={() => move(1)} aria-label="Next month"><ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" className="mx-auto" /></button>
               <h2 className="ml-2 text-lg font-semibold">{cursor.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' })}</h2>
             </div>
             <div className="flex items-center gap-3">

@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { personName } from '../../lib/team'
 import { timeAgo } from '../../lib/format'
+import { Pin } from 'lucide-react'
 
 interface Article {
   id: string
@@ -70,7 +71,7 @@ export default function Knowledge() {
                   onClick={() => { setPick(a.id); setEditing(false) }}
                   className={`w-full cursor-pointer rounded-lg px-2.5 py-2 text-left text-sm ${pick === a.id ? 'bg-hover font-semibold' : 'hover:bg-hover'}`}
                 >
-                  {a.pinned && <span aria-label="Pinned">📌 </span>}{a.title}
+                  {a.pinned && <Pin size={13} strokeWidth={1.75} aria-label="Pinned" className="mr-1.5 inline -translate-y-px text-accent-text" />}{a.title}
                   <span className="block text-xs font-normal text-muted">{a.category}</span>
                 </button>
               </li>

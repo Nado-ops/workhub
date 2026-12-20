@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cleanRichText } from '../../lib/richtext'
 import { imageUrl, parseJson, uploadPreview, uploadSiteImage, type ImageValue, type LinkValue, type Site, type SiteField } from '../../lib/cms'
+import { Link2 } from 'lucide-react'
 
 /**
  * Edit one part of a web page. Calls onSave(newValue) — the page decides whether that publishes
@@ -79,7 +80,7 @@ function Editor({ site, field, busy, onSave, onCancel }: { site: Site; field: Si
             <ToolButton label="Bold" onClick={() => format('bold')}><b>B</b></ToolButton>
             <ToolButton label="Italic" onClick={() => format('italic')}><i>I</i></ToolButton>
             <ToolButton label="Bullet list" onClick={() => format('insertUnorderedList')}>• List</ToolButton>
-            <ToolButton label="Add link" onClick={() => { const u = window.prompt('Link address (https://…)'); if (u) format('createLink', u) }}>🔗 Link</ToolButton>
+            <ToolButton label="Add link" onClick={() => { const u = window.prompt('Link address (https://…)'); if (u) format('createLink', u) }}><Link2 size={13} strokeWidth={1.75} aria-hidden="true" className="mr-1 inline" />Link</ToolButton>
             <ToolButton label="Remove formatting" onClick={() => format('removeFormat')}>Clear</ToolButton>
           </div>
           <div ref={rich} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="New text"

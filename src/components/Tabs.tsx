@@ -14,7 +14,7 @@ export default function Tabs<T extends string>({
           role="tab"
           aria-selected={value === t.key}
           onClick={() => onChange(t.key)}
-          className={`h-9 cursor-pointer rounded-full px-4 text-sm transition-colors ${value === t.key ? 'bg-gradient-to-b from-[#F8B2DD] to-accent font-semibold text-accent-ink shadow-[0_6px_16px_-8px_var(--color-accent)]' : 'text-muted hover:bg-white/[0.05] hover:text-text'}`}
+          className={`h-9 cursor-pointer rounded-full px-4 text-sm transition-colors ${value === t.key ? 'bg-gradient-to-b from-accent-hi to-accent font-semibold text-accent-ink shadow-sm' : 'text-muted hover:bg-white/[0.05] hover:text-text'}`}
         >
           {t.label}
           {t.count !== undefined && <span className="ml-1.5 rounded-full bg-black/15 px-1.5 py-0.5 text-[11px]">{t.count}</span>}

@@ -18,7 +18,10 @@ keep code readable, and add short comments where something isn't obvious.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
 - Look: "Keystone" (Nadeem's choice, 20 Dec 2026, copied from a reference video — keep it exactly; don't switch back to light).
-  Glowing magenta-plum page with twinkling sparkles, frosted-glass cards (`card`), ONE pink accent, amber count badges.
+  Glowing magenta-plum page with twinkling sparkles, glass cards (`card`, no backdrop blur so text stays sharp on Windows),
+  ONE muted dusty-rose accent (never bright pink, no pink glows), amber count badges. Must look grown-up, never toy-like.
+  Icons: Lucide only (`lucide-react`), thin strokes (1.75), never emojis or symbol characters (▶ ✓ ↗ ‹ ✕ etc.).
+  Fonts are bundled (`@fontsource`, imported in `main.tsx`) — don't load them from Google.
   Fonts: Plus Jakarta Sans for text; Instrument Serif for page titles (every `h1` inside `<main data-shell>`, automatic)
   and for big headline numbers (`font-display`). Admin menu (`AdminLayout.tsx`): glossy plum panel (`ks-panel`) + white
   rail with quick buttons; items are glass pills (`ks-pill`); top links then folding groups (Service, Clients, Money,
@@ -26,12 +29,14 @@ keep code readable, and add short comments where something isn't obvious.
   one glows pink. The white notch (`ks-notch`) slides to the current page (or its group) and joins the rail. Amber badges =
   live counts (open tickets, my open tasks, events today). ⌘K / Ctrl+K opens page search. The menu folds to the rail on desktop.
   Top bar: breadcrumb, search, date/time, calendar, pink tasks button, bell, initials. Pages fade in (`page-in`); respect
-  reduced motion. Charts: `AreaChart` (smooth line + pink glow), `Gauge` (dial), `ColumnChart` (one series = quiet plum
-  bars with the latest in pink). Tabs (`Tabs.tsx`) are pink pills. Client portal = dark frosted header with pill tabs.
-  One look only: no theme switch. Login (`Login.css`) and reset password use the same plum glow, stars, glass and pink;
+  reduced motion. Charts: `AreaChart` (smooth line + soft rose fill), `ColumnChart` (one series = quiet plum
+  bars with the latest in pink). Tabs (`Tabs.tsx`) are rose pills. Overview (admins): Today's champions + Team today (`TeamPulse.tsx`: per person open/late
+  tickets, solved today/this week, open tasks, projects via tasks.project_id with progress; flags "Carrying a lot" / "Free to help").
+  Trend pills show real differences ("+2 vs last week"), never percentages of tiny numbers. Client portal = dark frosted header with pill tabs.
+  One look only: no theme switch. Login (`Login.css`) and reset password use the same plum glow, stars, glass and rose;
   paper pages (quotes, invoices, reports) stay white with `print-page`.
   No glowing focus ring on inputs (the border turns pink instead). Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
-  `th`, `td`) and the colour tokens there (`accent-text` for pink link text, `success`/`danger`/`warn`/`info` + `-soft`,
+  `th`, `td`) and the colour tokens there (`accent-text` for rose link text, `accent-hi` for the light top of rose buttons, `success`/`danger`/`warn`/`info` + `-soft`,
   `caution` for "due today", `on-solid` for text on a solid coloured button, `eyebrow` for the peach date line).
   Every colour must be a token.
   Don't hard-code hex colours in pages.

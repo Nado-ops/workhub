@@ -7,10 +7,11 @@ import type { Doc, DocTotals, Ticket } from '../../lib/types'
 import ColumnChart from '../../components/charts/ColumnChart'
 import BarList from '../../components/charts/BarList'
 import Rotator from '../../components/Rotator'
+import { Activity, CalendarDays, FolderKanban, Funnel, Plus, Ticket as TicketIcon, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import AreaChart from '../../components/charts/AreaChart'
-import Gauge from '../../components/charts/Gauge'
+import { ChampionsCard, TeamPulse, useTeamPulse } from '../../components/TeamPulse'
 
-type Row = Ticket & { client: { name: string } | null }
+type Row = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null }
 type Flow = Pick<Ticket, 'id' | 'created_at' | 'updated_at' | 'status'> & { resolved_at: string | null }
 interface DealRow {
   id: string; company: string; stage: string; amount: number; next_step: string | null
@@ -43,13 +44,14 @@ export default function Overview() {
   const [invoices, setInvoices] = useState<Pick<Doc, 'id' | 'issue_date' | 'paid_at' | 'status'>[]>([])
   const [totals, setTotals] = useState<Record<string, number>>({})
   const seesMoney = canDo(profile, 'finance')
+  const pulse = useTeamPulse(isAdmin) // admins: who's carrying what (Team today + champions)
   const [eventsToday, setEventsToday] = useState(0)
   const [unread, setUnread] = useState(0)
   const [series, setSeries] = useState<'solved' | 'opened'>('solved') // which line the big chart shows
   const [scope, setScope] = useState<'all' | 'mine'>('all') // admins: everyone's tickets or just theirs
 
   useEffect(() => {
-    let q = supabase.from('tickets').select('*, client:clients(name)').not('status', 'in', '(resolved,closed)').order('due_at')
+    let q = supabase.from('tickets').select('*, client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name)').not('status', 'in', '(resolved,closed)').order('due_at')
     if (!isAdmin && profile) q = q.eq('assignee_id', profile.id)
     q.then(({ data }) => setTickets((data as Row[] | null) ?? []))
     supabase.from('clients').select('id', { count: 'exact', head: true }).then(({ count }) => setClientCount(count ?? 0))
@@ -129,10 +131,25 @@ export default function Overview() {
   const openedTotal = weeks.reduce((n, w) => n + w.opened, 0)
   const thisWeek = weeks[weeks.length - 1]
   const lastWeek = weeks[weeks.length - 2]
-  const change = (now: number, before: number) => (before === 0 ? null : Math.round(((now - before) / before) * 100))
-  const bigChange = change(thisWeek[series], lastWeek[series])
-  const openedChange = change(thisWeek.opened, lastWeek.opened)
-  const solvedRate = openedTotal === 0 ? (solvedTotal > 0 ? 100 : 0) : (solvedTotal / openedTotal) * 100
+  // Real differences ("2 more than last week"), not percentages: with small numbers a % jumps around and looks fake.
+  const bigChange = thisWeek[series] - lastWeek[series]
+  const openedChange = thisWeek.opened - lastWeek.opened
+
+  // Staff: their own open tickets grouped by priority.
+  const lateIds = new Set(urgent.map(({ t }) => t.id))
+  const groupBy = (key: (t: Row) => string) => {
+    const map = new Map<string, { label: string; open: number; late: number }>()
+    for (const t of tickets) {
+      const k = key(t)
+      const row = map.get(k) ?? { label: k, open: 0, late: 0 }
+      row.open++
+      if (lateIds.has(t.id)) row.late++
+      map.set(k, row)
+    }
+    return [...map.values()].sort((a, b) => b.open - a.open)
+  }
+  const load = groupBy((t) => { const p = t.priority ?? 'normal'; return p.charAt(0).toUpperCase() + p.slice(1) })
+  const loadMax = Math.max(1, ...load.map((r) => r.open))
   const pipelineValue = stages.reduce((n, x) => n + x.value, 0)
   const STAGE_COLOURS = ['bg-accent', 'bg-badge', 'bg-violet', 'bg-success']
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -149,8 +166,8 @@ export default function Overview() {
           </p>
         </div>
         <div className="flex gap-2.5">
-          <Link to="/app/calendar" className="btn-ghost h-11 px-5 no-underline"><Glyph d="M4 6h16v15H4ZM4 10h16M8 3v5M16 3v5" />Calendar</Link>
-          <Link to="/app/tasks" className="btn-primary h-11 px-5 no-underline"><Glyph d="M12 5v14M5 12h14" />New task</Link>
+          <Link to="/app/calendar" className="btn-ghost h-11 px-5 no-underline"><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />Calendar</Link>
+          <Link to="/app/tasks" className="btn-primary h-11 px-5 no-underline"><Plus size={16} strokeWidth={2} aria-hidden="true" />New task</Link>
         </div>
       </div>
 
@@ -162,7 +179,7 @@ export default function Overview() {
               <p className="text-[11px] font-bold tracking-[0.12em] text-muted uppercase">{isAdmin && scope === 'all' ? 'Tickets' : 'My tickets'} {series} · last 8 weeks</p>
               <p className="mt-1 flex items-center gap-3">
                 <span className="font-display text-5xl leading-none md:text-6xl">{(series === 'solved' ? solvedTotal : openedTotal).toLocaleString('en-ZA')}</span>
-                {bigChange !== null && <Trend value={bigChange} goodWhenUp={series === 'solved'} />}
+                <Trend value={bigChange} goodWhenUp={series === 'solved'} />
               </p>
               <p className="mt-2 text-xs text-muted">{thisWeek[series]} this week · {series === 'solved' ? `${openedTotal} opened` : `${solvedTotal} solved`} over 8 weeks</p>
             </div>
@@ -170,10 +187,10 @@ export default function Overview() {
               <div role="group" aria-label="Show" className="flex rounded-full border border-white/10 bg-white/[0.04] p-1">
                 {(['solved', 'opened'] as const).map((k) => (
                   <button key={k} type="button" aria-pressed={series === k} onClick={() => setSeries(k)}
-                    className={`h-8 cursor-pointer rounded-full px-4 text-xs font-semibold capitalize transition-colors ${series === k ? 'bg-gradient-to-b from-[#F8B2DD] to-accent text-accent-ink shadow-sm' : 'text-muted hover:text-text'}`}>{k}</button>
+                    className={`h-8 cursor-pointer rounded-full px-4 text-xs font-semibold capitalize transition-colors ${series === k ? 'bg-gradient-to-b from-accent-hi to-accent text-accent-ink shadow-sm' : 'text-muted hover:text-text'}`}>{k}</button>
                 ))}
               </div>
-              <Link to="/app/tickets" className="btn-primary h-10 px-4 text-xs no-underline"><Glyph d="M12 5v14M5 12h14" />Tickets</Link>
+              <Link to="/app/tickets" className="btn-primary h-10 px-4 text-xs no-underline"><TicketIcon size={14} strokeWidth={1.75} aria-hidden="true" />Tickets</Link>
             </div>
           </div>
           {isAdmin && (
@@ -189,17 +206,30 @@ export default function Overview() {
           </div>
         </section>
 
-        {/* The dial: how many of the opened tickets got solved. */}
+        {/* Admins: today's champions and who needs a hand. Staff: their own tickets by priority. */}
+        {isAdmin ? <ChampionsCard rows={pulse.rows} unassigned={pulse.unassigned} /> : (
         <section className="card flex min-w-0 flex-[1_1_300px] flex-col p-6">
-          <h2 className="font-semibold">Solved rate</h2>
-          <p className="text-xs text-muted">Tickets solved against tickets opened, last 8 weeks</p>
-          <div className="mt-4 flex-1">
-            <Gauge value={solvedRate} label="Solved rate" />
-          </div>
-          <p className="mx-auto -mt-1 inline-flex w-fit items-center gap-2 rounded-full border border-success/25 bg-success-soft/70 px-3 py-1.5 text-xs font-medium text-success">
-            <Glyph d="M3 17l6-6 4 4 8-8M15 7h6v6" size={13} />
-            {plural(thisWeek.solved, 'ticket', 'tickets')} solved this week
-          </p>
+          <h2 className="font-semibold">My tickets by priority</h2>
+          <p className="text-xs text-muted">Your open tickets right now</p>
+          <ul className="mt-4 flex flex-1 flex-col gap-3">
+            {load.length === 0 && <li className="rounded-2xl bg-white/[0.03] px-4 py-6 text-center text-sm text-muted">No open tickets. Nice work.</li>}
+            {load.slice(0, 6).map((r) => (
+              <li key={r.label} className="flex items-center gap-3">
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.07] text-[11px] font-bold text-soft">
+                  {r.label.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-sm font-medium">{r.label}</span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{r.open}{r.late > 0 && <span className="ml-1.5 text-xs font-medium text-danger">{r.late} late</span>}</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 rounded-full bg-white/[0.06]">
+                    <div className="h-full rounded-full bg-gradient-to-r from-chart-quiet to-accent" style={{ width: `${(r.open / loadMax) * 100}%` }} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
           <div className="mt-5 grid grid-cols-3 gap-2.5">
             {[
               { n: tickets.length, l: 'Open' },
@@ -213,21 +243,22 @@ export default function Overview() {
             ))}
           </div>
         </section>
+        )}
       </div>
 
       {/* Three small cards with serif numbers. */}
       <div className="grid gap-5 md:grid-cols-3">
         <Link to="/app/tickets" className="card p-5 no-underline text-text">
           <div className="flex items-center justify-between">
-            <p className="flex items-center gap-2 text-sm text-soft"><Chip d="M3 12h4l3-8 4 16 3-8h4" />Opened this week</p>
-            {openedChange !== null && <Trend value={openedChange} goodWhenUp={false} />}
+            <p className="flex items-center gap-2 text-sm text-soft"><Chip icon={Activity} />Opened this week</p>
+            <Trend value={openedChange} goodWhenUp={false} />
           </div>
           <p className="mt-3 font-display text-4xl leading-none">{thisWeek.opened}</p>
           <div className="mt-2 h-10"><Spark values={weeks.map((w) => w.opened)} /></div>
           <p className="text-[11px] text-muted">This week compared with last week</p>
         </Link>
         <Link to="/app/projects" className="card p-5 no-underline text-text">
-          <p className="flex items-center gap-2 text-sm text-soft"><Chip d="M3 7h7l2 2h9v11H3ZM3 7V4h7l2 3" />Active projects</p>
+          <p className="flex items-center gap-2 text-sm text-soft"><Chip icon={FolderKanban} />Active projects</p>
           <p className="mt-3 font-display text-4xl leading-none">{projectCount}</p>
           <div className="relative mt-6 h-1.5 rounded-full bg-white/[0.06]">
             <span className="absolute top-1/2 size-3 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_10px_var(--color-accent)]"
@@ -236,7 +267,7 @@ export default function Overview() {
           <p className="mt-3 text-[11px] text-muted">{plural(projectCount, 'project', 'projects')} across {plural(clientCount, 'client', 'clients')}</p>
         </Link>
         <Link to="/app/pipeline" className="card p-5 no-underline text-text">
-          <p className="flex items-center gap-2 text-sm text-soft"><Chip d="M3 4h18l-7 8v6l-4 2v-8Z" />Open deals</p>
+          <p className="flex items-center gap-2 text-sm text-soft"><Chip icon={Funnel} />Open deals</p>
           <p className="mt-3 font-display text-4xl leading-none">{deals.length}</p>
           <div className="mt-6 flex h-1.5 gap-1">
             {stages.map((st, i) => st.value > 0 && (
@@ -247,6 +278,8 @@ export default function Overview() {
           <p className="mt-3 text-[11px] text-muted">Worth {rand(pipelineValue)}</p>
         </Link>
       </div>
+
+      {isAdmin && <TeamPulse rows={pulse.rows} />}
 
       <div className="flex flex-wrap items-stretch gap-5">
       <section className="card min-w-0 flex-[1.7_1_480px] p-6">
@@ -314,13 +347,14 @@ export default function Overview() {
   )
 }
 
-/** A small up/down percentage pill. Green when the change is good news, pink-red when it isn't. */
+/** A small pill: how many more or fewer than last week. Green when that's good news, red when it isn't. */
 function Trend({ value, goodWhenUp }: { value: number; goodWhenUp: boolean }) {
-  const good = value === 0 || (value > 0) === goodWhenUp
+  if (value === 0) return <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted">Same as last week</span>
+  const good = (value > 0) === goodWhenUp
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${good ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}>
-      <Glyph d={value >= 0 ? 'M3 17l6-6 4 4 8-8M15 7h6v6' : 'M3 7l6 6 4-4 8 8M15 17h6v-6'} size={11} />
-      {value > 0 ? '+' : ''}{value}%
+      {value > 0 ? <TrendingUp size={12} aria-hidden="true" /> : <TrendingDown size={12} aria-hidden="true" />}
+      {value > 0 ? '+' : ''}{value} vs last week
     </span>
   )
 }
@@ -336,13 +370,7 @@ function Spark({ values }: { values: number[] }) {
   )
 }
 
-/** A line icon in a small dark rounded square, like the card labels in the reference. */
-function Chip({ d }: { d: string }) {
-  return <span className="grid size-7 place-items-center rounded-lg bg-white/[0.06] text-soft"><Glyph d={d} size={14} /></span>
-}
-
-function Glyph({ d, size = 16 }: { d: string; size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-  )
+/** A thin line icon in a small dark rounded square, like the card labels in the reference. */
+function Chip({ icon: Icon }: { icon: LucideIcon }) {
+  return <span className="grid size-7 place-items-center rounded-lg bg-white/[0.06] text-soft"><Icon size={14} strokeWidth={1.75} aria-hidden="true" /></span>
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Link } from 'react-router-dom'
 import { todayISO } from '../../lib/format'
+import { X } from 'lucide-react'
 
 interface Reminder {
   id: string
@@ -88,7 +89,7 @@ export default function Study() {
         <p className="text-xs text-muted">{r.goal}{r.minutes ? ` · ${r.minutes} min` : ''}</p>
       </div>
       {r.remind_at && <span className="text-xs font-semibold text-accent-text">{localDay(r.remind_at) === today ? timeOf(r.remind_at) : new Date(r.remind_at).toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short' })}</span>}
-      <button aria-label="Delete reminder" className="cursor-pointer text-xs text-muted hover:text-text" onClick={() => remove(r)}>✕</button>
+      <button aria-label="Delete reminder" className="cursor-pointer text-xs text-muted hover:text-text" onClick={() => remove(r)}><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
     </div>
   )
 

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { formatDuration, shortDate, todayISO } from '../lib/format'
 import Tabs from './Tabs'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 
 // Workflow steps and training records for one project (migration 016).
 // The team adds and edits them; the client reads them in their portal and confirms training.
@@ -93,8 +94,8 @@ function WorkflowSteps({ projectId, steps, editable, onChange }: { projectId: st
             </div>
             {editable && (
               <div className="flex shrink-0 items-start gap-1">
-                <button className="btn-ghost h-8 px-2" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                <button className="btn-ghost h-8 px-2" aria-label="Move down" disabled={i === steps.length - 1} onClick={() => move(i, 1)}>↓</button>
+                <button className="btn-ghost h-8 px-2" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" /></button>
+                <button className="btn-ghost h-8 px-2" aria-label="Move down" disabled={i === steps.length - 1} onClick={() => move(i, 1)}><ArrowDown size={14} strokeWidth={1.75} aria-hidden="true" /></button>
                 <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEditing(s)}>Edit</button>
                 <button className="btn-ghost h-8 px-2 text-xs text-danger" onClick={() => remove(s)}>Delete</button>
               </div>

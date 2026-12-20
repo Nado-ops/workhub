@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ChevronLeft, ChevronRight, Pause as PauseIcon, Play as PlayIcon } from 'lucide-react'
 
 /**
  * Shows one "slide" at a time and moves on by itself every few seconds.
@@ -6,13 +7,13 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
  *
  * - Pauses while the mouse is over it or it has keyboard focus.
  * - Any click, tap or swipe takes over: it stops turning for 20 seconds, then carries on.
- * - The pause button stops it until you press ▶ again.
+ * - The pause button stops it until you press play again.
  * - People who've asked their device for "reduce motion" never get auto-rotation.
- * - ‹ › buttons, the dots, a swipe on a phone or the left/right arrow keys move it by hand.
+ * - The arrow buttons, the dots, a swipe on a phone or the left/right arrow keys move it by hand.
  */
-// Small pause / play icons (the ⏸ character doesn't show in every font).
-const Pause = () => <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" fill="currentColor"><rect x="2" y="1.5" width="2.8" height="9" rx="0.8" /><rect x="7.2" y="1.5" width="2.8" height="9" rx="0.8" /></svg>
-const Play = () => <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" fill="currentColor"><path d="M3 1.8v8.4a.6.6 0 0 0 .9.5l6.6-4.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5z" /></svg>
+// Small pause / play icons from the app's icon set.
+const Pause = () => <PauseIcon size={11} strokeWidth={2.25} aria-hidden="true" />
+const Play = () => <PlayIcon size={11} strokeWidth={2.25} aria-hidden="true" />
 
 export default function Rotator({ count, labels, interval = 6000, compact = false, bare = false, header, children }: {
   count: number
@@ -28,7 +29,7 @@ export default function Rotator({ count, labels, interval = 6000, compact = fals
 }) {
   const [i, setI] = useState(0)
   const [hovered, setHovered] = useState(false)
-  const [stopped, setStopped] = useState(false)        // ⏸ pressed
+  const [stopped, setStopped] = useState(false)        // pause pressed
   const [heldUntil, setHeldUntil] = useState(0)         // after a manual move, wait before turning again
   const [now, setNow] = useState(() => Date.now())
   const touchX = useRef<number | null>(null)
@@ -88,8 +89,8 @@ export default function Rotator({ count, labels, interval = 6000, compact = fals
                 {stopped ? <Play /> : <Pause />}
               </button>
             )}
-            <button type="button" className="btn-ghost h-7 w-7 p-0 text-sm" onClick={() => jump(index - 1)} aria-label="Previous">‹</button>
-            <button type="button" className="btn-ghost h-7 w-7 p-0 text-sm" onClick={() => jump(index + 1)} aria-label="Next">›</button>
+            <button type="button" className="btn-ghost h-7 w-7 p-0 text-sm" onClick={() => jump(index - 1)} aria-label="Previous"><ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" className="mx-auto" /></button>
+            <button type="button" className="btn-ghost h-7 w-7 p-0 text-sm" onClick={() => jump(index + 1)} aria-label="Next"><ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" className="mx-auto" /></button>
           </span>
         )}
       </div>
