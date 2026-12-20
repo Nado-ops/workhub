@@ -7,6 +7,8 @@ import type { Doc, DocTotals, Ticket } from '../../lib/types'
 import ColumnChart from '../../components/charts/ColumnChart'
 import BarList from '../../components/charts/BarList'
 import Rotator from '../../components/Rotator'
+import AreaChart from '../../components/charts/AreaChart'
+import Gauge from '../../components/charts/Gauge'
 
 type Row = Ticket & { client: { name: string } | null }
 type Flow = Pick<Ticket, 'id' | 'created_at' | 'updated_at' | 'status'> & { resolved_at: string | null }
@@ -41,6 +43,10 @@ export default function Overview() {
   const [invoices, setInvoices] = useState<Pick<Doc, 'id' | 'issue_date' | 'paid_at' | 'status'>[]>([])
   const [totals, setTotals] = useState<Record<string, number>>({})
   const seesMoney = canDo(profile, 'finance')
+  const [eventsToday, setEventsToday] = useState(0)
+  const [unread, setUnread] = useState(0)
+  const [series, setSeries] = useState<'solved' | 'opened'>('solved') // which line the big chart shows
+  const [scope, setScope] = useState<'all' | 'mine'>('all') // admins: everyone's tickets or just theirs
 
   useEffect(() => {
     let q = supabase.from('tickets').select('*, client:clients(name)').not('status', 'in', '(resolved,closed)').order('due_at')
@@ -52,11 +58,19 @@ export default function Overview() {
     // Chart data. Staff see their own tickets; admins see everyone's.
     const since = weekStart(7).toISOString()
     let f = supabase.from('tickets').select('id, created_at, updated_at, status, resolved_at').or(`created_at.gte.${since},resolved_at.gte.${since}`)
-    if (!isAdmin && profile) f = f.eq('assignee_id', profile.id)
+    if ((!isAdmin || scope === 'mine') && profile) f = f.eq('assignee_id', profile.id)
     f.then(({ data }) => setFlow((data as Flow[] | null) ?? []))
     supabase.from('deals').select('id, company, stage, amount, next_step, owner:profiles!deals_owner_id_fkey(full_name)').in('stage', STAGES.map((x) => x.key))
       .then(({ data }) => setDeals((data as DealRow[] | null) ?? []))
-  }, [isAdmin, profile])
+
+    // For the line under the greeting: events today and unread notifications.
+    const start = new Date(); start.setHours(0, 0, 0, 0)
+    const end = new Date(start); end.setDate(end.getDate() + 1)
+    supabase.from('events').select('id', { count: 'exact', head: true }).gte('starts_at', start.toISOString()).lt('starts_at', end.toISOString())
+      .then(({ count }) => setEventsToday(count ?? 0))
+    supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)
+      .then(({ count }) => setUnread(count ?? 0))
+  }, [isAdmin, profile, scope])
 
   useEffect(() => {
     if (!seesMoney) return
@@ -108,55 +122,140 @@ export default function Overview() {
     }
   })
 
-  const dueToday = clocks.filter(({ c }) => ['breach', 'soon', 'today'].includes(c.risk)).length
+  const dueToday = clocks.filter(({ c }) => ['breach', 'soon', 'today'].includes(c.risk))
 
-  const kpis = [
-    { label: isAdmin ? 'Open tickets' : 'My open tickets', sub: 'Not solved yet', value: tickets.length, to: '/app/tickets', icon: 'M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3ZM14 4v12' },
-    { label: 'Late or due within 4 h', sub: urgent.length ? 'Look at these first' : 'All on track', value: urgent.length, to: '/app/tickets', risk: urgent.length > 0, icon: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z' },
-    { label: 'Clients', sub: 'Companies you look after', value: clientCount, to: '/app/clients', icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6' },
-    { label: 'Active projects', sub: 'In progress now', value: projectCount, to: '/app/projects', icon: 'M3 7h7l2 2h9v11H3ZM3 7V4h7l2 3' },
-  ]
+  // Numbers for the big chart and the dial.
+  const solvedTotal = weeks.reduce((n, w) => n + w.solved, 0)
+  const openedTotal = weeks.reduce((n, w) => n + w.opened, 0)
+  const thisWeek = weeks[weeks.length - 1]
+  const lastWeek = weeks[weeks.length - 2]
+  const change = (now: number, before: number) => (before === 0 ? null : Math.round(((now - before) / before) * 100))
+  const bigChange = change(thisWeek[series], lastWeek[series])
+  const openedChange = change(thisWeek.opened, lastWeek.opened)
+  const solvedRate = openedTotal === 0 ? (solvedTotal > 0 ? 100 : 0) : (solvedTotal / openedTotal) * 100
+  const pipelineValue = stages.reduce((n, x) => n + x.value, 0)
+  const STAGE_COLOURS = ['bg-accent', 'bg-badge', 'bg-violet', 'bg-success']
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Greeting: small date line, big serif hello, a one-line summary and the two most-used shortcuts. */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-1 pb-2">
+    <div className="flex flex-col gap-5">
+      {/* Greeting: peach date line, big serif hello, what needs you, and two shortcuts. */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="text-[11px] font-bold tracking-[0.14em] text-eyebrow uppercase">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="mt-2">{greeting}{first ? `, ${first}` : ''}</h1>
           <p className="mt-2 text-sm text-muted">
-            {dueToday === 0 ? 'Nothing is due today' : `${dueToday} ${dueToday === 1 ? 'ticket needs' : 'tickets need'} you today`} · {tickets.length} open {tickets.length === 1 ? 'ticket' : 'tickets'}
+            {plural(dueToday.length, 'thing needs', 'things need')} you, {plural(eventsToday, 'event', 'events')} today and {plural(unread, 'unread notification', 'unread notifications')}.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link to="/app/calendar" className="btn-ghost no-underline">Calendar</Link>
-          <Link to="/app/my-work" className="btn-primary no-underline">My work →</Link>
+        <div className="flex gap-2.5">
+          <Link to="/app/calendar" className="btn-ghost h-11 px-5 no-underline"><Glyph d="M4 6h16v15H4ZM4 10h16M8 3v5M16 3v5" />Calendar</Link>
+          <Link to="/app/tasks" className="btn-primary h-11 px-5 no-underline"><Glyph d="M12 5v14M5 12h14" />New task</Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
-        {kpis.map((k) => (
-          <Link key={k.label} to={k.to} className={`card group p-4 no-underline text-text transition-colors hover:border-line-2 md:p-5 ${k.risk ? 'border-danger/40' : ''}`}>
-            <div className="flex items-start justify-between gap-2">
-              <span className={`grid size-9 place-items-center rounded-full ${k.risk ? 'bg-danger-soft text-danger' : 'bg-raised text-soft'}`}>
-                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={k.icon} /></svg>
-              </span>
-              <span aria-hidden="true" className="text-muted transition-transform group-hover:translate-x-0.5">→</span>
+      <div className="flex flex-wrap items-stretch gap-5">
+        {/* The big card: a serif number, a Solved/Opened switch and a smooth line of the last 8 weeks. */}
+        <section className="card min-w-0 flex-[1.7_1_480px] p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-bold tracking-[0.12em] text-muted uppercase">{isAdmin && scope === 'all' ? 'Tickets' : 'My tickets'} {series} · last 8 weeks</p>
+              <p className="mt-1 flex items-center gap-3">
+                <span className="font-display text-5xl leading-none md:text-6xl">{(series === 'solved' ? solvedTotal : openedTotal).toLocaleString('en-ZA')}</span>
+                {bigChange !== null && <Trend value={bigChange} goodWhenUp={series === 'solved'} />}
+              </p>
+              <p className="mt-2 text-xs text-muted">{thisWeek[series]} this week · {series === 'solved' ? `${openedTotal} opened` : `${solvedTotal} solved`} over 8 weeks</p>
             </div>
-            <p className={`mt-4 text-3xl font-semibold tabular-nums md:text-4xl ${k.risk ? 'text-danger' : ''}`}>{k.value}</p>
-            <p className="mt-1 text-sm font-medium">{k.label}</p>
-            <p className="text-xs text-muted">{k.sub}</p>
-          </Link>
-        ))}
+            <div className="flex items-center gap-2">
+              <div role="group" aria-label="Show" className="flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+                {(['solved', 'opened'] as const).map((k) => (
+                  <button key={k} type="button" aria-pressed={series === k} onClick={() => setSeries(k)}
+                    className={`h-8 cursor-pointer rounded-full px-4 text-xs font-semibold capitalize transition-colors ${series === k ? 'bg-gradient-to-b from-[#F8B2DD] to-accent text-accent-ink shadow-sm' : 'text-muted hover:text-text'}`}>{k}</button>
+                ))}
+              </div>
+              <Link to="/app/tickets" className="btn-primary h-10 px-4 text-xs no-underline"><Glyph d="M12 5v14M5 12h14" />Tickets</Link>
+            </div>
+          </div>
+          {isAdmin && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {([['all', 'Everyone'], ['mine', 'Assigned to me']] as const).map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={scope === k} onClick={() => setScope(k)}
+                  className={`h-8 cursor-pointer rounded-full border px-3.5 text-xs font-medium transition-colors ${scope === k ? 'border-transparent bg-accent text-accent-ink' : 'border-white/10 bg-white/[0.03] text-soft hover:text-text'}`}>{label}</button>
+              ))}
+            </div>
+          )}
+          <div className="mt-4">
+            <AreaChart label={`Tickets ${series} per week`} labels={weeks.map((w) => w.label)} values={weeks.map((w) => w[series])} />
+          </div>
+        </section>
+
+        {/* The dial: how many of the opened tickets got solved. */}
+        <section className="card flex min-w-0 flex-[1_1_300px] flex-col p-6">
+          <h2 className="font-semibold">Solved rate</h2>
+          <p className="text-xs text-muted">Tickets solved against tickets opened, last 8 weeks</p>
+          <div className="mt-4 flex-1">
+            <Gauge value={solvedRate} label="Solved rate" />
+          </div>
+          <p className="mx-auto -mt-1 inline-flex w-fit items-center gap-2 rounded-full border border-success/25 bg-success-soft/70 px-3 py-1.5 text-xs font-medium text-success">
+            <Glyph d="M3 17l6-6 4 4 8-8M15 7h6v6" size={13} />
+            {plural(thisWeek.solved, 'ticket', 'tickets')} solved this week
+          </p>
+          <div className="mt-5 grid grid-cols-3 gap-2.5">
+            {[
+              { n: tickets.length, l: 'Open' },
+              { n: urgent.length, l: 'Late or < 4 h', bad: urgent.length > 0 },
+              { n: dueToday.length, l: 'Due today' },
+            ].map((x) => (
+              <Link key={x.l} to="/app/tickets" className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-2 py-3 text-center no-underline text-text hover:bg-white/[0.06]">
+                <p className={`text-lg font-bold tabular-nums ${x.bad ? 'text-danger' : ''}`}>{x.n}</p>
+                <p className="text-[10px] text-muted">{x.l}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
 
-      <section className="card p-5">
+      {/* Three small cards with serif numbers. */}
+      <div className="grid gap-5 md:grid-cols-3">
+        <Link to="/app/tickets" className="card p-5 no-underline text-text">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-2 text-sm text-soft"><Chip d="M3 12h4l3-8 4 16 3-8h4" />Opened this week</p>
+            {openedChange !== null && <Trend value={openedChange} goodWhenUp={false} />}
+          </div>
+          <p className="mt-3 font-display text-4xl leading-none">{thisWeek.opened}</p>
+          <div className="mt-2 h-10"><Spark values={weeks.map((w) => w.opened)} /></div>
+          <p className="text-[11px] text-muted">This week compared with last week</p>
+        </Link>
+        <Link to="/app/projects" className="card p-5 no-underline text-text">
+          <p className="flex items-center gap-2 text-sm text-soft"><Chip d="M3 7h7l2 2h9v11H3ZM3 7V4h7l2 3" />Active projects</p>
+          <p className="mt-3 font-display text-4xl leading-none">{projectCount}</p>
+          <div className="relative mt-6 h-1.5 rounded-full bg-white/[0.06]">
+            <span className="absolute top-1/2 size-3 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_10px_var(--color-accent)]"
+              style={{ left: `calc(${clientCount ? Math.min(100, (projectCount / clientCount) * 100) : 0}% - 6px)` }} />
+          </div>
+          <p className="mt-3 text-[11px] text-muted">{plural(projectCount, 'project', 'projects')} across {plural(clientCount, 'client', 'clients')}</p>
+        </Link>
+        <Link to="/app/pipeline" className="card p-5 no-underline text-text">
+          <p className="flex items-center gap-2 text-sm text-soft"><Chip d="M3 4h18l-7 8v6l-4 2v-8Z" />Open deals</p>
+          <p className="mt-3 font-display text-4xl leading-none">{deals.length}</p>
+          <div className="mt-6 flex h-1.5 gap-1">
+            {stages.map((st, i) => st.value > 0 && (
+              <span key={st.label} title={`${st.label}: ${rand(st.value)}`} className={`rounded-full ${STAGE_COLOURS[i]}`} style={{ flex: st.value }} />
+            ))}
+            {pipelineValue === 0 && <span className="flex-1 rounded-full bg-white/[0.06]" />}
+          </div>
+          <p className="mt-3 text-[11px] text-muted">Worth {rand(pipelineValue)}</p>
+        </Link>
+      </div>
+
+      <div className="flex flex-wrap items-stretch gap-5">
+      <section className="card min-w-0 flex-[1.7_1_480px] p-6">
         <h2 className="font-semibold">Needs you today</h2>
-        {clocks.filter(({ c }) => ['breach', 'soon', 'today'].includes(c.risk)).length === 0 && (
+        {dueToday.length === 0 && (
           <p className="mt-3 text-sm text-muted">Nothing is due today.</p>
         )}
-        {clocks.filter(({ c }) => ['breach', 'soon', 'today'].includes(c.risk)).map(({ t, c }) => (
-          <Link key={t.id} to={`/app/tickets/${t.id}`} className="mt-3 flex items-center gap-3 border-t border-line pt-3 no-underline text-text">
+        {dueToday.map(({ t, c }) => (
+          <Link key={t.id} to={`/app/tickets/${t.id}`} className="mt-3 flex items-center gap-3 border-t border-white/[0.06] pt-3 no-underline text-text">
             <div className="min-w-0 flex-1">
               <p className="font-medium">{t.title}</p>
               <p className="text-xs text-muted">{ticketRef(t.id)} · {t.client?.name}</p>
@@ -166,14 +265,7 @@ export default function Overview() {
         ))}
       </section>
 
-      <div className="flex flex-wrap items-start gap-4">
-        <section className="card min-w-0 flex-[1.3_1_420px] p-5">
-          <h2 className="font-semibold">{isAdmin ? 'Tickets' : 'My tickets'}: opened vs solved</h2>
-          <p className="mb-3 text-xs text-muted">Last 8 weeks, by week starting Monday</p>
-          <ColumnChart labels={weeks.map((w) => w.label)} unit=" tickets" empty="No tickets in the last 8 weeks."
-            series={[{ name: 'Opened', values: weeks.map((w) => w.opened) }, { name: 'Solved', values: weeks.map((w) => w.solved) }]} />
-        </section>
-        <section className="card min-w-0 flex-[1_1_320px] p-5">
+        <section className="card min-w-0 flex-[1_1_300px] p-6">
           <h2 className="font-semibold">Open pipeline by stage</h2>
           <p className="mb-3 text-xs text-muted">{deals.length === 0 ? 'Deals that are not won or lost yet' : rand(stages.reduce((n, x) => n + x.value, 0))} {deals.length > 0 && 'across'} {deals.length > 0 && `${deals.length} open ${deals.length === 1 ? 'deal' : 'deals'}`}</p>
           {deals.length === 0 ? (
@@ -219,5 +311,38 @@ export default function Overview() {
         </section>
       )}
     </div>
+  )
+}
+
+/** A small up/down percentage pill. Green when the change is good news, pink-red when it isn't. */
+function Trend({ value, goodWhenUp }: { value: number; goodWhenUp: boolean }) {
+  const good = value === 0 || (value > 0) === goodWhenUp
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${good ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}>
+      <Glyph d={value >= 0 ? 'M3 17l6-6 4 4 8-8M15 7h6v6' : 'M3 7l6 6 4-4 8 8M15 17h6v-6'} size={11} />
+      {value > 0 ? '+' : ''}{value}%
+    </span>
+  )
+}
+
+/** A tiny wavy line for the small cards. */
+function Spark({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values)
+  const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * 100},${36 - (v / max) * 30}`)
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
+      <polyline points={pts.join(' ')} fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+/** A line icon in a small dark rounded square, like the card labels in the reference. */
+function Chip({ d }: { d: string }) {
+  return <span className="grid size-7 place-items-center rounded-lg bg-white/[0.06] text-soft"><Glyph d={d} size={14} /></span>
+}
+
+function Glyph({ d, size = 16 }: { d: string; size?: number }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
   )
 }

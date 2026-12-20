@@ -17,16 +17,22 @@ keep code readable, and add short comments where something isn't obvious.
 - Never put the service_role key or any secret in the repo.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
-- Look: "Keystone" dark plum (Nadeem's choice, 20 Dec 2026 — replaces the old light Apple look; don't switch back).
-  Deep plum page with a soft glow, wine-dark cards, ONE pink accent, white "pill" for the active menu item.
-  Fonts: Inter for text, Instrument Serif (light, 400) for page titles — every `h1` inside `<main data-shell>` is
-  styled automatically in `src/index.css`. Admin menu = floating rounded dark panel on the left with an icon per item
-  (`NAV_ICONS` in `AdminLayout.tsx` — add one when you add a menu item) plus a top bar (breadcrumb, date/time, bell).
-  Client portal = dark frosted header with pill tabs. One look only: no theme switch. Login and reset password keep
-  their own dark blue look (`theme-dark`); paper pages (quotes, invoices, reports) stay white with `print-page`.
+- Look: "Keystone" (Nadeem's choice, 20 Dec 2026, copied from a reference video — keep it exactly; don't switch back to light).
+  Glowing magenta-plum page with twinkling sparkles, frosted-glass cards (`card`), ONE pink accent, amber count badges.
+  Fonts: Plus Jakarta Sans for text; Instrument Serif for page titles (every `h1` inside `<main data-shell>`, automatic)
+  and for big headline numbers (`font-display`). Admin menu (`AdminLayout.tsx`): glossy plum panel (`ks-panel`) + white
+  rail with quick buttons; items are glass pills (`ks-pill`); top links then folding groups (Service, Clients, Money,
+  Workspace, System — add new pages to `GROUPS`, with an icon from `ICONS`); sub-pages hang off a line with dots, the current
+  one glows pink. The white notch (`ks-notch`) slides to the current page (or its group) and joins the rail. Amber badges =
+  live counts (open tickets, my open tasks, events today). ⌘K / Ctrl+K opens page search. The menu folds to the rail on desktop.
+  Top bar: breadcrumb, search, date/time, calendar, pink tasks button, bell, initials. Pages fade in (`page-in`); respect
+  reduced motion. Charts: `AreaChart` (smooth line + pink glow), `Gauge` (dial), `ColumnChart` (one series = quiet plum
+  bars with the latest in pink). Tabs (`Tabs.tsx`) are pink pills. Client portal = dark frosted header with pill tabs.
+  One look only: no theme switch. Login and reset password keep their own dark blue look (`theme-dark`); paper pages
+  (quotes, invoices, reports) stay white with `print-page`.
   No glowing focus ring on inputs (the border turns pink instead). Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
   `th`, `td`) and the colour tokens there (`accent-text` for pink link text, `success`/`danger`/`warn`/`info` + `-soft`,
-  `caution` for "due today", `on-solid` for text on a solid coloured button).
+  `caution` for "due today", `on-solid` for text on a solid coloured button, `eyebrow` for the peach date line).
   Every colour must be a token.
   Don't hard-code hex colours in pages.
 - Run `npm run build` before committing; it must pass.
@@ -134,7 +140,7 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.
-- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (pink) / `chart-2` (amber) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
+- Charts: `src/components/charts/ColumnChart.tsx` (1–2 series columns, hover + table view) and `BarList.tsx` (horizontal bars). Series colours `chart-1` (pink) / `chart-2` (amber) / `chart-quiet` (plum) in `src/index.css`, checked with the dataviz validator. Used on Overview, client Dashboard and Reports.
 - Shared helpers: `src/lib/team.ts` (`useTeam`), `src/components/Tabs.tsx`, `src/components/PhaseSteps.tsx`, `src/lib/finance.ts`, `src/lib/business.ts` (`useBusiness`), `src/lib/files.ts`, `src/components/TicketFiles.tsx`, `src/components/EmailSettings.tsx`.
 - Requests page (`/app/requests`, migration 026, `src/pages/admin/Requests.tsx`, team only):
   • Purchase requisitions: `requisitions` (REQ-0001 via trigger, status waiting → approved/declined → ordered → received, or
