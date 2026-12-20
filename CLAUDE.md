@@ -28,8 +28,8 @@ keep code readable, and add short comments where something isn't obvious.
   Top bar: breadcrumb, search, date/time, calendar, pink tasks button, bell, initials. Pages fade in (`page-in`); respect
   reduced motion. Charts: `AreaChart` (smooth line + pink glow), `Gauge` (dial), `ColumnChart` (one series = quiet plum
   bars with the latest in pink). Tabs (`Tabs.tsx`) are pink pills. Client portal = dark frosted header with pill tabs.
-  One look only: no theme switch. Login and reset password keep their own dark blue look (`theme-dark`); paper pages
-  (quotes, invoices, reports) stay white with `print-page`.
+  One look only: no theme switch. Login (`Login.css`) and reset password use the same plum glow, stars, glass and pink;
+  paper pages (quotes, invoices, reports) stay white with `print-page`.
   No glowing focus ring on inputs (the border turns pink instead). Use the shared classes in `src/index.css` (`card`, `input`, `label`, `btn-primary`, `btn-ghost`, `pill`,
   `th`, `td`) and the colour tokens there (`accent-text` for pink link text, `success`/`danger`/`warn`/`info` + `-soft`,
   `caution` for "due today", `on-solid` for text on a solid coloured button, `eyebrow` for the peach date line).

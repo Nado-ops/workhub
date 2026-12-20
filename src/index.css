@@ -52,17 +52,6 @@
   --color-chart-quiet: #6E3463;
 }
 
-/* Dark look for the login and reset-password pages only (blue accent, separate from the plum app look). */
-.theme-dark {
-  --color-ink: #000000; --color-panel: #1C1C1E; --color-well: #2C2C2E; --color-raised: #2C2C2E; --color-hover: #3A3A3C;
-  --color-line: #38383A; --color-line-2: #48484A;
-  --color-text: #F5F5F7; --color-soft: #D1D1D6; --color-muted: #98989D;
-  --color-accent: #4DA3FF; --color-accent-text: #4DA3FF; --color-accent-ink: #00142B; --color-accent-soft: #0B2A4A;
-  --color-danger: #FF6B63; --color-danger-soft: #3A1716; --color-warn: #FFA733; --color-info: #64A8FF;
-  color: var(--color-text);
-  background: radial-gradient(1200px 500px at 50% -10%, #1C1C1E 0%, #000000 60%) fixed, #000000;
-}
-
 /* Paper pages (quotes, invoices, reports): plain light colours so they print correctly. */
 .print-page {
   --color-panel: #FFFFFF; --color-raised: #F5F5F7; --color-hover: #EDEDF0;
