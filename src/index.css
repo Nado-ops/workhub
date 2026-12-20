@@ -5,9 +5,10 @@
    ONE gold accent. Gold = actions and highlights, green = done, amber/orange = needs attention, red = real problems only.
    Every colour is a token: change a value here and the whole app follows. */
 @theme {
-  /* Body text: Plus Jakarta Sans. Page titles and big numbers: Instrument Serif. Both bundled (see main.tsx). */
+  /* One font family everywhere: Plus Jakarta Sans (bundled, see main.tsx). Titles and big numbers use it bold and tight
+     ("display"), Nadeem's choice Dec 2026: the tall serif read as stretched. */
   --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --color-ink: #0F1A2C;          /* page background (midnight navy, not black) */
   --color-panel: #172438;        /* solid cards, menus and pop-ups */
   --color-well: #132034;         /* inputs */
@@ -81,14 +82,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Page titles: big, light serif — the signature of this look. Applies inside the app shells only
+/* Page titles: bold, tight sans. Applies inside the app shells only
    (login and paper pages are outside <main data-shell>). */
 main[data-shell] h1 {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.1rem, 1.5rem + 2vw, 3.1rem);
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.3rem + 1.3vw, 2.35rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+/* Big headline numbers and display headings: bold with tight spacing (wins over font-normal). */
+.font-display {
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 /* Small shared building blocks, so pages stay short.

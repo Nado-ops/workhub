@@ -39,7 +39,10 @@ export const LEAVE_POLICY = {
   annual:                { allowance: 15,   counts: 'working',  cycle: 'year' },        // 21 consecutive days = 15 working days
   sick:                  { allowance: 30,   counts: 'working',  cycle: 'three_years' }, // 30 days per 3-year cycle
   family_responsibility: { allowance: 3,    counts: 'working',  cycle: 'year' },
-  maternity:             { allowance: 120,  counts: 'calendar', cycle: 'per_birth' },   // 4 consecutive months
-  parental:              { allowance: 10,   counts: 'calendar', cycle: 'per_birth' },   // 10 consecutive days
+  // Maternity and parental leave share ONE pool per birth (Constitutional Court, Van Wyk, 3 Oct 2025):
+  // 4 months + 10 days (about 130 calendar days), split between the parents however they like.
+  // A single parent / the only employed parent gets 4 consecutive months of it.
+  maternity:             { allowance: 130,  counts: 'calendar', cycle: 'per_birth' },   // shared pool, see leave.ts
+  parental:              { allowance: 130,  counts: 'calendar', cycle: 'per_birth' },   // same pool
   unpaid:                { allowance: null, counts: 'working',  cycle: 'year' },
 } as const

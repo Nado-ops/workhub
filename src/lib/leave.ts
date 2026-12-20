@@ -13,7 +13,7 @@ export const LEAVE_LABEL: Record<LeaveType, string> = {
   annual: 'Annual leave',
   sick: 'Sick leave',
   family_responsibility: 'Family responsibility',
-  maternity: 'Maternity leave',
+  maternity: 'Maternity leave (birth mother)',
   parental: 'Parental leave',
   unpaid: 'Unpaid leave',
 }
@@ -70,19 +70,24 @@ export interface Balance {
 }
 
 /** One person's balance per leave type. Pass only that person's requests. */
+// Maternity and parental leave are one shared pool since the Constitutional Court's Van Wyk judgment
+// (3 Oct 2025): the balance shows a single "Parental leave" line that counts both types.
+const POOLED: LeaveType[] = ['maternity', 'parental']
+
 export function leaveBalances(rows: LeaveRow[], startedOn: string | null, today = todayISO()): Balance[] {
-  return LEAVE_TYPES.map((type) => {
+  return LEAVE_TYPES.filter((type) => type !== 'maternity').map((type) => {
     const rule = LEAVE_POLICY[type]
     const from = cycleStart(rule.cycle, startedOn, today)
-    const inCycle = rows.filter((r) => r.type === type && r.start_date >= from)
+    const counts = type === 'parental' ? POOLED : [type]
+    const inCycle = rows.filter((r) => counts.includes(r.type) && r.start_date >= from)
     const sum = (status: string) => inCycle.filter((r) => r.status === status).reduce((s, r) => s + Number(r.days ?? 0), 0)
     const used = sum('approved')
     const waiting = sum('waiting')
     const period = rule.cycle === 'three_years'
       ? (startedOn ? `3-year cycle from ${new Date(from + 'T12:00').toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'last 3 years (add a start date for the exact cycle)')
-      : rule.cycle === 'per_birth' ? 'per birth · used this year' : 'this year'
+      : rule.cycle === 'per_birth' ? '4 months + 10 days per birth, shared between parents · used this year' : 'this year'
     return {
-      type, label: LEAVE_LABEL[type], used, waiting, allowance: rule.allowance,
+      type, label: type === 'parental' ? 'Parental leave (incl. maternity)' : LEAVE_LABEL[type], used, waiting, allowance: rule.allowance,
       left: rule.allowance === null ? null : rule.allowance - used, period,
     }
   }).filter((b) => ALWAYS_SHOWN.includes(b.type) || b.used > 0 || b.waiting > 0)
