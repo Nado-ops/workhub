@@ -14,10 +14,13 @@ import { applyEdits, autoMark, scanFields, KEY_PATTERN, type Edit, type FieldTyp
 import { Pages, cfHash, contentType, isServerCode, SPECIAL_FILES, toBase64 } from './pages'
 import { UserAdmin } from './users'
 import { handleLeads } from './leads'
+import { handleCommunityConsent } from './community-consent'
 import { FdError, freshdeskConnected, freshdeskReply, freshdeskSync, freshdeskUpdate, handleFreshdeskWebhook } from './freshdesk'
 import { handleTts } from './tts'
 
 export interface Env {
+  WORK_HUB_COMMUNITY_SYNC_SECRET?: string
+  WORK_HUB_MADRASAH_FORM_KEY?: string
   ASSETS: Fetcher
   SUPABASE_URL: string
   SUPABASE_ANON_KEY: string
@@ -49,6 +52,7 @@ export default {
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     // Website contact forms: public (no login), protected by form key + website check (worker/leads.ts).
+    if (url.pathname === '/api/community-consent') return handleCommunityConsent(request, env).catch(() => new Response('Something went wrong', { status: 500 }))
     if (url.pathname === '/api/leads') return handleLeads(request, env).catch(() => new Response('Something went wrong', { status: 500 }))
     // Freshdesk tells us a ticket changed: no login, protected by a secret (worker/freshdesk.ts).
     if (url.pathname === '/api/freshdesk/webhook') return handleFreshdeskWebhook(request, env)
