@@ -6,6 +6,7 @@ import { CHANGE_STATUS, cmsApi, isEditable, pageName, type Site, type SiteChange
 import { textOnly } from '../../lib/richtext'
 import FieldEditor from '../../components/cms/FieldEditor'
 import Tabs from '../../components/Tabs'
+import { ArrowUpRight } from 'lucide-react'
 
 /**
  * The client's own website: change text, photos and buttons, or ask the team for bigger changes.
@@ -99,7 +100,7 @@ export default function MyWebsite() {
               {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           )}
-          {site.url && <a href={site.url} target="_blank" rel="noopener" className="btn-ghost no-underline">View website ↗</a>}
+          {site.url && <a href={site.url} target="_blank" rel="noopener" className="btn-ghost no-underline">View website<ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" /></a>}
         </div>
       </div>
 

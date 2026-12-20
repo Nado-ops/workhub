@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { zipSync } from 'fflate'
 import { DEFAULT_SETTINGS, ENCODING_TEXT, VOICES, fileName, loadVoice, makeClip, type Clip, type Encoding, type PhoneSettings, type Progress } from '../../../lib/tts'
+import { ArrowLeft } from 'lucide-react'
 
 /** A finished recording plus a play link for the audio player. */
 type Made = Clip & { url: string }
@@ -140,7 +141,7 @@ export default function IvrPrompts() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <div>
-          <Link to="/app/tools" className="text-sm text-accent-text">← Tools</Link>
+          <Link to="/app/tools" className="inline-flex items-center gap-1.5 text-sm text-accent-text"><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />Tools</Link>
           <h1 className="mt-1 text-2xl font-semibold">IVR voice prompts</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
             Type each phone menu message, listen, and download phone-ready WAV files for the PABX. The voice runs on this

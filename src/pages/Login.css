@@ -12,7 +12,7 @@
 .wh-login-intro h2 em{font-style:italic;color:var(--color-accent-text)}
 .wh-login-intro>p:last-child{color:var(--color-muted);font-size:15px}
 .wh-login-scene{position:relative;min-width:0;aspect-ratio:680/360;max-width:650px;width:100%;margin:0 auto}
-.wh-login-orbits{width:100%;height:100%;display:block;filter:drop-shadow(0 0 22px #ee84c624)}
+.wh-login-orbits{width:100%;height:100%;display:block;filter:drop-shadow(0 0 22px #d59ab81c)}
 .wh-login .ks-spark{position:absolute}
 .wh-login-traces{stroke-dasharray:5 9;animation:wh-flow 12s linear infinite;opacity:.7}
 .wh-login-points{filter:drop-shadow(0 0 5px #f6a6d8);animation:wh-shine 5s ease-in-out infinite}
@@ -38,7 +38,7 @@
 .wh-login-input{height:52px!important;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03))!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:999px!important;color:var(--color-text)!important;padding-inline:20px!important;padding-inline:14px!important;font-size:14px}
 .wh-login-input::placeholder{color:var(--color-muted)}
 .wh-login-input:focus{border-color:var(--color-accent)!important;box-shadow:none!important}
-.wh-login-submit{height:53px!important;justify-content:space-between!important;padding:0 22px!important;background:linear-gradient(180deg,#F8B2DD,var(--color-accent))!important;color:var(--color-accent-ink)!important;font-size:16px!important;border-radius:999px!important;box-shadow:0 10px 28px -8px var(--color-accent),inset 0 1px 0 rgba(255,255,255,.45)}
+.wh-login-submit{height:53px!important;justify-content:space-between!important;padding:0 22px!important;background:linear-gradient(180deg,var(--color-accent-hi),var(--color-accent))!important;color:var(--color-accent-ink)!important;font-size:16px!important;border-radius:999px!important;box-shadow:0 10px 24px -12px #000c,inset 0 1px 0 rgba(255,255,255,.4)}
 .wh-login-submit span{font-size:21px;font-weight:400}
 .wh-login-invite,.wh-login-footnote{color:var(--color-muted);font-size:12px;line-height:1.55;text-align:center}
 .wh-login-footnote{letter-spacing:.06em}

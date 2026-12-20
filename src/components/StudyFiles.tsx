@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { STUDY_ACCEPT, STUDY_MAX_FILE_MB, deleteFile, displayName, listFiles, openFile, uploadFile } from '../lib/files'
+import { X } from 'lucide-react'
 
 /** Files kept on one study topic (unit PDFs, slides, your own notes). Only you can see them. */
 export default function StudyFiles({ userId, topicId }: { userId: string; topicId: string }) {
@@ -48,7 +49,7 @@ export default function StudyFiles({ userId, topicId }: { userId: string; topicI
         <div key={f.path} className="flex items-center gap-2 rounded-lg border border-line bg-well px-3 py-2 text-sm text-soft">
           <button onClick={() => openFile('study-files', f.path)} className="min-w-0 flex-1 cursor-pointer truncate text-left hover:text-text">{displayName(f.path)}</button>
           <button onClick={() => openFile('study-files', f.path)} className="shrink-0 cursor-pointer text-xs text-accent-text">Open</button>
-          <button onClick={() => remove(f.path)} aria-label={`Delete ${displayName(f.path)}`} className="shrink-0 cursor-pointer text-xs text-muted hover:text-danger">✕</button>
+          <button onClick={() => remove(f.path)} aria-label={`Delete ${displayName(f.path)}`} className="shrink-0 cursor-pointer text-xs text-muted hover:text-danger"><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
       ))}
       {error && <p className="text-xs text-danger">{error}</p>}

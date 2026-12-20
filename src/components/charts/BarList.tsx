@@ -24,8 +24,8 @@ export default function BarList({ rows, format = (n: number) => n.toLocaleString
           <span className="truncate text-sm text-soft">{r.label}</span>
           <span className="flex min-w-0 items-center gap-2">
             {/* Square at the left (the baseline), 4px round at the data end, 20px thick.
-                The longest bar takes 65% of the row so its number still fits after it. */}
-            <span className="h-5 shrink-0 rounded-r bg-chart-1" style={{ width: `${(r.value / max) * 65}%`, minWidth: r.value ? 3 : 0 }} />
+                The longest bar takes 50% of the row so its number and "1 deal" still fit after it. */}
+            <span className="h-5 shrink-0 rounded-r bg-chart-1" style={{ width: `${(r.value / max) * 50}%`, minWidth: r.value ? 3 : 0 }} />
             <span className="whitespace-nowrap text-sm font-medium text-text">{format(r.value)}</span>
             {r.sub && <span className="whitespace-nowrap text-xs text-muted">{r.sub}</span>}
           </span>

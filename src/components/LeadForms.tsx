@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useTeam, personName } from '../lib/team'
+import { Check } from 'lucide-react'
 
 interface LeadSource { id: string; name: string; domains: string[]; form_key: string; default_owner: string | null; active: boolean; created_at: string }
 
@@ -142,7 +143,7 @@ function FormCode({ source }: { source: LeadSource }) {
       <p className="text-sm text-soft">Paste this where the contact form should be (or ask your AI builder to “use this form and style it to match the site”). The field names must stay the same.</p>
       <pre className="overflow-x-auto rounded-xl bg-raised p-3 text-xs leading-5"><code>{code}</code></pre>
       <div className="flex flex-wrap items-center gap-3">
-        <button className="btn-primary h-9" onClick={copy}>{copied ? 'Copied ✓' : 'Copy code'}</button>
+        <button className="btn-primary h-9" onClick={copy}>{copied ? <><Check size={14} strokeWidth={2} aria-hidden="true" />Copied</> : 'Copy code'}</button>
         <span className="text-xs text-muted">Already have a form? Point its <code>action</code> at <code className="break-all">{action}</code> and name the fields name, email, phone, company, message.</span>
       </div>
     </div>

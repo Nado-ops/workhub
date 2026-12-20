@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Client } from '../../lib/types'
 import { amount, shortDate, todayISO } from '../../lib/format'
+import { ArrowUpRight } from 'lucide-react'
 
 type Cycle = 'monthly' | 'yearly' | 'once' | 'free'
 interface Vendor {
@@ -137,7 +138,7 @@ export default function Vendors() {
                       <td className="td text-soft">{v.client?.name ?? 'Internal'}</td>
                       <td className="td text-xs text-soft">
                         {v.account_email ?? '—'}
-                        {v.website && <a href={v.website} target="_blank" rel="noreferrer" className="block text-accent-text no-underline">Open website ↗</a>}
+                        {v.website && <a href={v.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent-text no-underline">Open website<ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" /></a>}
                       </td>
                       <td className="td">
                         <p className="font-semibold">{v.billing_cycle === 'free' ? 'Free' : money(v.cost, v.currency)}</p>

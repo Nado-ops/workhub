@@ -4,6 +4,12 @@ import { canDo, useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import type { Permission, Profile, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
+import {
+  Activity, BookOpen, CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Download, FolderKanban, Funnel,
+  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, Plus,
+  ReceiptText, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles as SparklesIcon, SquareCheckBig, Store, Ticket, UserRound,
+  Users, Wallet, Wrench, type LucideIcon,
+} from 'lucide-react'
 
 /* ------------------------------------------------------------------
    The menu. Top-level links first, then groups that fold open
@@ -55,7 +61,7 @@ const GROUPS: Group[] = [
   },
   {
     key: 'money', label: 'Money', icon: 'dollar', items: [
-      { to: '/app/finance', label: 'Finance', roles: TEAM, perm: 'finance', icon: 'dollar' },
+      { to: '/app/finance', label: 'Finance', roles: TEAM, perm: 'finance', icon: 'receipt' },
       { to: '/app/vendors', label: 'Vendors', roles: TEAM, perm: 'finance', icon: 'store' },
       { to: '/app/reports', label: 'Reports', roles: TEAM, icon: 'chart' },
     ],
@@ -213,7 +219,7 @@ export default function AdminLayout() {
         </button>
       )}
       <RailButton to="/app/tickets" label="Support tickets" icon="ticket" strong />
-      {canDo(profile, 'finance') && <RailButton to="/app/finance" label="Finance" icon="dollar" />}
+      {canDo(profile, 'finance') && <RailButton to="/app/finance" label="Finance" icon="receipt" />}
       <RailButton to="/app/tasks" label="Tasks" icon="plus" />
       <RailButton to="/app/reports" label="Reports" icon="download" />
     </div>
@@ -298,7 +304,7 @@ export default function AdminLayout() {
                           return (
                             <NavLink key={i.to} to={i.to} end={i.to === '/app/study'} onClick={closeMenu} tabIndex={open ? 0 : -1}
                               className={`relative flex min-h-10 items-center rounded-full px-3 text-sm no-underline transition-colors ${here ? 'bg-white/[0.07] font-semibold text-text' : 'text-muted hover:text-text'}`}>
-                              <span aria-hidden="true" className={`absolute -left-[16px] size-[7px] rounded-full ${here ? 'bg-accent shadow-[0_0_10px_2px_var(--color-accent)]' : 'bg-white/25'}`} />
+                              <span aria-hidden="true" className={`absolute -left-[16px] size-[7px] rounded-full ${here ? 'bg-accent shadow-[0_0_6px_1px_var(--color-accent)]' : 'bg-white/25'}`} />
                               <span className="flex-1 truncate">{labelOf(i)}</span>
                               {i.badge && badge(badges[i.badge])}
                             </NavLink>
@@ -349,9 +355,9 @@ export default function AdminLayout() {
             <NavLink to="/app/calendar" aria-label="Calendar" title="Calendar"
               className="grid size-10 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-soft no-underline hover:text-text"><Icon name="calendar" size={17} /></NavLink>
             <button type="button" onClick={() => navigate('/app/tasks')} aria-label="Tasks" title="Tasks"
-              className="grid size-10 cursor-pointer place-items-center rounded-full bg-gradient-to-b from-[#F8B2DD] to-accent text-accent-ink shadow-[0_6px_18px_-6px_var(--color-accent)]"><Icon name="sparkle" size={17} /></button>
+              className="grid size-10 cursor-pointer place-items-center rounded-full bg-gradient-to-b from-accent-hi to-accent text-accent-ink shadow-[0_6px_16px_-8px_rgba(0,0,0,0.6)]"><Icon name="tasks" size={17} /></button>
             <NotificationBell />
-            <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-gradient-to-b from-[#F8B2DD] to-accent text-xs font-bold text-accent-ink">{initials}</span>
+            <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-gradient-to-b from-accent-hi to-accent text-xs font-bold text-accent-ink">{initials}</span>
           </div>
         </div>
         {/* key = page address, so each page plays the fade-in when you arrive. */}
@@ -386,7 +392,7 @@ function RailButton({ to, label, icon, strong }: { to: string; label: string; ic
   return (
     <NavLink to={to} aria-label={label} title={label}
       className={`grid size-10 place-items-center rounded-xl no-underline transition-transform hover:-translate-y-0.5 ${strong
-        ? 'bg-gradient-to-b from-[#E2639F] to-accent-2 text-white shadow-[0_8px_18px_-6px_var(--color-accent-2),inset_0_1px_0_rgba(255,255,255,0.35)]'
+        ? 'bg-gradient-to-b from-[#B76A92] to-accent-2 text-white shadow-[0_6px_14px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.3)]'
         : 'bg-rail-btn text-rail-ink'}`}>
       <Icon name={icon} size={17} />
     </NavLink>
@@ -462,48 +468,46 @@ function Palette({ items, labelOf, onClose, onGo }: { items: Item[]; labelOf: (i
   )
 }
 
-/* One set of simple line icons, so the app needs no icon library. */
+/* Menu and toolbar icons: Lucide (a professional, consistent line-icon set), thin strokes so it never looks toy-like. */
 const ICONS = {
-  home: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
-  calendar: 'M4 6h16v15H4ZM4 10h16M8 3v5M16 3v5',
-  inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6Z',
-  ticket: 'M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3ZM14 4v12',
-  tasks: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
-  requests: 'M4 5h16v11H8l-4 4ZM8 9h8M8 12h5',
-  people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6',
-  person: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
-  folder: 'M3 7h7l2 2h9v11H3ZM3 7V4h7l2 3',
-  funnel: 'M3 4h18l-7 8v6l-4 2v-8Z',
-  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
-  lock: 'M6 11h12v10H6ZM8 11V7a4 4 0 0 1 8 0v4M12 15v2',
-  dollar: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6',
-  store: 'M3 9 5 4h14l2 5M3 9h18v11H3ZM9 20v-6h6v6',
-  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  check: 'M4 4h16v16H4ZM8 12l3 3 5-6',
-  megaphone: 'M3 10v4h4l6 5V5L7 10ZM17 8a5 5 0 0 1 0 8',
-  book: 'M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2ZM4 19V5M9 8h7',
-  shield: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6ZM8.5 12l2.5 2.5 4.5-5',
-  wrench: 'M14 6a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2Z',
-  cap: 'M2 8l10-5 10 5-10 5ZM6 10v6c3 2 9 2 12 0v-6',
-  library: 'M4 4h5v16H4ZM9 4h5v16H9ZM15 5l4-1 3 15-4 1Z',
-  sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6',
-  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.5-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.6a7 7 0 0 0 2-1.2l2.5 1 2-3.4-2-1.6a7 7 0 0 0 .1-1.2Z',
-  pulse: 'M3 12h4l3-8 4 16 3-8h4',
-  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4',
-  plus: 'M12 5v14M5 12h14',
-  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
-  sparkle: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5Z',
-  menu: 'M4 6h16M4 12h16M4 18h16',
-  chevronLeft: 'M15 6l-6 6 6 6',
-  chevronRight: 'M9 6l6 6-6 6',
-  chevronDown: 'M6 9l6 6 6-6',
-} as const
+  home: House,
+  calendar: CalendarDays,
+  inbox: Inbox,
+  ticket: Ticket,
+  tasks: ListChecks,
+  requests: MessageSquareText,
+  people: Users,
+  person: UserRound,
+  folder: FolderKanban,
+  funnel: Funnel,
+  globe: Globe,
+  lock: LockKeyhole,
+  dollar: Wallet,
+  receipt: ReceiptText,
+  store: Store,
+  chart: ChartColumn,
+  check: SquareCheckBig,
+  megaphone: Megaphone,
+  book: BookOpen,
+  shield: ShieldCheck,
+  wrench: Wrench,
+  cap: GraduationCap,
+  library: Library,
+  sliders: SlidersHorizontal,
+  gear: Settings,
+  pulse: Activity,
+  search: Search,
+  plus: Plus,
+  download: Download,
+  sparkle: SparklesIcon,
+  menu: Menu,
+  chevronLeft: ChevronLeft,
+  chevronRight: ChevronRight,
+  chevronDown: ChevronDown,
+} satisfies Record<string, LucideIcon>
 type IconName = keyof typeof ICONS
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-      <path d={ICONS[name]} />
-    </svg>
-  )
+  const C = ICONS[name]
+  return <C size={size} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
 }

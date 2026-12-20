@@ -14,6 +14,7 @@ import {
   type Vlan,
   type WanType,
 } from '../../../lib/mikrotik'
+import { ArrowLeft, Check } from 'lucide-react'
 
 // The site you're working on is kept in this browser only (handy, not shared). Nothing goes to Supabase.
 // The PPPoE password is never saved, not even in the browser.
@@ -108,7 +109,7 @@ export default function NetworkConfig() {
   return (
     <div className="flex flex-col gap-4">
       <div className="pt-2">
-        <Link to="/app/tools" className="text-sm text-accent-text">← Tools</Link>
+        <Link to="/app/tools" className="inline-flex items-center gap-1.5 text-sm text-accent-text"><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />Tools</Link>
         <h1 className="mt-1 text-2xl font-semibold">Network config (MikroTik)</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted">
           Fill in the site, check the VLANs and ports, and download one script that sets up the whole router: VLANs, DHCP,
@@ -257,7 +258,7 @@ export default function NetworkConfig() {
                           {from.key === to.key ? (
                             <span className="text-muted" aria-label="Same network">–</span>
                           ) : from.management ? (
-                            <span className="text-success" aria-label={`${from.name} can reach ${to.name}`}>✓</span>
+                            <Check size={15} strokeWidth={2} className="mx-auto text-success" aria-label={`${from.name} can reach ${to.name}`} />
                           ) : (
                             <input
                               type="checkbox"
