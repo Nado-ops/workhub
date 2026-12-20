@@ -278,6 +278,8 @@ function DocBuilder({
   const [title, setTitle] = useState(editing?.title ?? '')
   const [dueDate, setDueDate] = useState(editing?.due_date ?? todayISO(7))
   const [vat, setVat] = useState(editing?.include_vat ?? true)
+  // Quotes: how much the client pays before any work starts. New quotes default to 50% (Nadeem's rule).
+  const [deposit, setDeposit] = useState(editing?.deposit_percent ?? 50)
   const [lines, setLines] = useState<EditLine[]>(
     start.lines?.length
       ? start.lines.map((l, i) => ({ key: i, description: l.description, qty: String(l.qty), unit_price: String(l.unit_price) }))
@@ -289,6 +291,8 @@ function DocBuilder({
   const num = (v: string) => Number(v.replace(',', '.')) || 0
   const subtotal = lines.reduce((s, l) => s + num(l.qty) * num(l.unit_price), 0)
   const vatAmount = vat ? Math.round(subtotal * 0.15 * 100) / 100 : 0
+  const total = subtotal + vatAmount
+  const depositAmount = kind === 'quote' ? Math.round(total * deposit) / 100 : 0
   const clientName = clients.find((c) => c.id === clientId)?.name ?? 'Choose a client'
   const setLine = (key: number, field: keyof EditLine, value: string) =>
     setLines((cur) => cur.map((l) => (l.key === key ? { ...l, [field]: value } : l)))
@@ -304,13 +308,19 @@ function DocBuilder({
     }
     setBusy(true)
     setError(null)
-    const { error } = await supabase.rpc('save_document', {
+    const { data: savedId, error } = await supabase.rpc('save_document', {
       p_id: documentId, p_kind: kind, p_client: clientId, p_title: title.trim() || clean[0].description.trim(),
       p_due_date: dueDate || null, p_include_vat: vat, p_send: send,
       p_lines: clean.map((l) => ({ description: l.description.trim(), qty: num(l.qty), unit_price: num(l.unit_price) })),
     })
     if (error) { setBusy(false); setError(error.message); return }
+    // The deposit is saved straight after (save_document doesn't know about it). Invoices never carry one.
+    const { error: depErr } = await supabase.from('documents')
+      .update({ deposit_percent: kind === 'quote' ? deposit : 0 }).eq('id', (savedId as string | null) ?? documentId)
     setBusy(false)
+    // Until migration 031 is run the column doesn't exist yet: the quote is still saved, just without a deposit.
+    const notSetUpYet = depErr?.message.includes('deposit_percent')
+    if (depErr && !notSetUpYet) { setError(`Saved, but the deposit couldn't be stored: ${depErr.message}`); return }
     onDone()
   }
 
@@ -371,10 +381,21 @@ function DocBuilder({
           <input type="checkbox" className="h-4 w-4 accent-accent" checked={vat} onChange={(e) => setVat(e.target.checked)} />
           Add VAT (15%) — turn off if you're not VAT-registered
         </label>
+        {kind === 'quote' && (
+          <label className="label">Deposit before work starts
+            <select className="input" value={deposit} onChange={(e) => setDeposit(Number(e.target.value))}>
+              <option value={0}>No deposit</option>
+              <option value={25}>25% upfront</option>
+              <option value={50}>50% upfront</option>
+              <option value={100}>Full amount upfront</option>
+            </select>
+          </label>
+        )}
         <div className="grid gap-1.5 border-t border-line pt-3 text-sm">
           <div className="flex justify-between"><span className="text-soft">Subtotal</span><span>{rand(subtotal)}</span></div>
           <div className="flex justify-between"><span className="text-soft">VAT</span><span>{rand(vatAmount)}</span></div>
           <div className="flex justify-between text-lg font-semibold"><span>Total</span><span>{rand(subtotal + vatAmount)}</span></div>
+          {depositAmount > 0 && <div className="flex justify-between font-semibold text-accent-text"><span>Deposit to start ({deposit}%)</span><span>{rand(depositAmount)}</span></div>}
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
@@ -403,11 +424,13 @@ function DocBuilder({
           <div className="flex justify-between"><span>Subtotal</span><span>{rand(subtotal)}</span></div>
           <div className="flex justify-between"><span>VAT</span><span>{rand(vatAmount)}</span></div>
           <div className="flex justify-between text-base font-bold"><span>Total</span><span>{rand(subtotal + vatAmount)}</span></div>
+          {depositAmount > 0 && <div className="flex justify-between font-semibold"><span>Deposit to start ({deposit}%)</span><span>{rand(depositAmount)}</span></div>}
         </div>
         <p className="rounded-lg border border-line bg-panel p-2.5 text-xs leading-relaxed text-soft">
           {kind === 'invoice'
             ? `Please pay by EFT by ${shortDate(dueDate)}, using the invoice number as the reference. ${business.bank_details ?? ''}`
-            : `This quote is valid until ${shortDate(dueDate)}. You can accept it in your portal.`}
+            : `This quote is valid until ${shortDate(dueDate)}. You can accept it in your portal.${depositAmount > 0
+              ? ` Work starts only once the ${deposit === 100 ? 'full amount' : `${deposit}% deposit`} of ${rand(depositAmount)} is paid.` : ''}`}
         </p>
       </section>
     </div>

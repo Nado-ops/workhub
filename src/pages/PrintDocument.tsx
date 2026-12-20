@@ -16,6 +16,7 @@ interface Doc {
   due_date: string | null
   include_vat: boolean
   vat_rate: number
+  deposit_percent?: number // quotes: % before work starts (migration 031)
   client: { name: string; billing_details: string | null } | null
 }
 interface Line { id: string; description: string; qty: number; unit_price: number }
@@ -61,6 +62,9 @@ export default function PrintDocument() {
 
   const isInvoice = doc.kind === 'invoice'
   const heading = isInvoice ? (business.vat_number && doc.include_vat ? 'TAX INVOICE' : 'INVOICE') : 'QUOTE'
+  // Quotes can ask for a deposit before work starts (migration 031). Invoices never show one.
+  const deposit = isInvoice ? 0 : Number(doc.deposit_percent ?? 0)
+  const depositAmount = Math.round(Number(totals?.total ?? 0) * deposit) / 100
 
   return (
     <div className="min-h-screen bg-ink print:bg-white">
@@ -121,6 +125,9 @@ export default function PrintDocument() {
           <div className="flex justify-between py-1"><span className="text-soft">Subtotal</span><span>{rand(Number(totals?.subtotal ?? 0))}</span></div>
           {doc.include_vat && <div className="flex justify-between py-1"><span className="text-soft">VAT ({Math.round(Number(doc.vat_rate) * 100)}%)</span><span>{rand(Number(totals?.vat ?? 0))}</span></div>}
           <div className="mt-1 flex justify-between border-t-2 border-text py-2 text-base font-bold"><span>Total</span><span>{rand(Number(totals?.total ?? 0))}</span></div>
+          {deposit > 0 && (
+            <div className="flex justify-between py-1 font-semibold"><span>Deposit to start ({deposit}%)</span><span>{rand(depositAmount)}</span></div>
+          )}
         </div>
 
         <footer className="mt-10 rounded-lg border border-line p-4 text-xs leading-relaxed text-soft">
@@ -131,7 +138,19 @@ export default function PrintDocument() {
               {business.bank_details && <p className="mt-1 whitespace-pre-line">{business.bank_details}</p>}
             </>
           ) : (
-            <p>This quote is valid{doc.due_date ? ` until ${shortDate(doc.due_date)}` : ''}. You can accept it in your Work Hub portal.</p>
+            <>
+              <p>This quote is valid{doc.due_date ? ` until ${shortDate(doc.due_date)}` : ''}. You can accept it in your Work Hub portal.</p>
+              {deposit > 0 && (
+                <>
+                  <p className="mt-2 font-semibold text-text">
+                    Work starts only once the {deposit === 100 ? 'full amount' : `${deposit}% deposit`} of {rand(depositAmount)} has been paid.
+                  </p>
+                  {deposit < 100 && <p>The balance is due when the work is done.</p>}
+                  <p className="mt-1">Please pay by EFT using <b>{doc.number}</b> as the reference.</p>
+                  {business.bank_details && <p className="mt-1 whitespace-pre-line">{business.bank_details}</p>}
+                </>
+              )}
+            </>
           )}
           {business.invoice_note && <p className="mt-2 whitespace-pre-line">{business.invoice_note}</p>}
         </footer>
