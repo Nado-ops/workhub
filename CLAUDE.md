@@ -166,7 +166,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   services locked to the Management subnet, vlan-filtering switched on last. Site kept in localStorage (PPPoE password never
   saved). No database, no secrets. UniFi and Ruijie (Reyee) still to come — they're set up through their controllers.
   Third tool: Design styles (`/app/tools/design-styles`) — Nadeem's library of looks for future apps and sites (wow styles
-  only — he cut the plain ones: Navy glass (current), Keystone plum, Liquid glass, Midnight beam, Aurora, Bento grid, Dark luxury). Data in
+  only — he cut the plain ones: Navy glass (current), Keystone plum, Sticky scroll story (pinned section, icons fly in and stay — the TO ELEVATE
+  website effect; its preview is a real mini page you can scroll), Liquid glass, Midnight beam, Aurora, Bento grid, Dark luxury). Data in
   `src/lib/designStyles.ts` (name, palette, fonts, shapes, motion, a copy-paste design brief); live previews in
   `src/components/DesignPreviews.tsx` (the ONE place hex colours are allowed — they're each style's own colours) with
   animations in `src/index.css` (`ds-` classes, only while the preview's play button is on). Add a style = one entry in

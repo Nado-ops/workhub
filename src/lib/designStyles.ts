@@ -99,6 +99,32 @@ export const DESIGN_STYLES: DesignStyle[] = [
   },
 
   {
+    key: 'sticky',
+    name: 'Sticky scroll story',
+    aka: 'Scrollytelling, pinned sections, scroll-driven icons (the TO ELEVATE website effect)',
+    tone: 'dark',
+    mood: 'Cinematic and guided: the page pins in place while icons fly in and lock into position, then lets you move on.',
+    bestFor: 'Landing pages, "how it works" sections, programme journeys, product tours, proposals.',
+    palette: [
+      { name: 'Deep ink', hex: '#0B1220' },
+      { name: 'Panel', hex: '#121B2E' },
+      { name: 'Sky', hex: '#7DD3FC' },
+      { name: 'Gold', hex: '#E4C06E' },
+      { name: 'Text', hex: '#F1F5F9' },
+    ],
+    fonts: 'Instrument Serif for the big headline, Plus Jakarta Sans for the steps.',
+    shapes: 'Large rounded icon tiles (20px) on a full-height pinned panel; a thin progress line shows how far through the story you are.',
+    motion: 'As you scroll, the section sticks to the screen. Each icon slides and fades in at its own point, then stays put ("gets stuck"). When all steps are in, the section un-sticks and the page carries on.',
+    brief: `Build a "Sticky scroll story" section (scrollytelling):
+- Outer section is tall (about 300–400vh). Inside it, a panel with position: sticky; top: 0; height: 100vh stays pinned while the user scrolls through the outer section.
+- Work out progress = how far the user has scrolled through the outer section (0 to 1), using a scroll listener or CSS scroll-driven animations (animation-timeline: view()).
+- Split the story into 3–5 steps. Each step has a line icon (Lucide) in a rounded tile; as progress passes that step's point, its icon slides up and fades in, its text appears, and then it STAYS in place (it does not animate out).
+- Show a thin progress line along the side or bottom. The headline changes per step (Instrument Serif).
+- When the last step is in, the section stops sticking and normal scrolling continues.
+- Smooth, not bouncy: ease-out, 400–600ms per item. With reduced motion, show all steps at once with no movement.
+- Colours: deep ink #0B1220, panel #121B2E, sky #7DD3FC for active items, gold #E4C06E for the final step.`,
+  },
+  {
     key: 'liquid',
     name: 'Liquid glass',
     aka: 'iOS 26 / visionOS glass, refraction, light-bending panels',

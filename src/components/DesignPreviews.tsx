@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { ChartColumn, GraduationCap, Rocket, ShieldCheck, type LucideIcon } from 'lucide-react'
 
 /**
  * Live mini previews for the design style library (Tools → Design styles).
@@ -66,6 +67,76 @@ const Keystone: Preview = ({ play }) => (
 const Navy: Preview = ({ play }) => (
   <Dashboard play={play} c={{ bg: 'radial-gradient(120% 70% at 60% -10%, #3a5f9c 0%, #15243f 55%, #0c1526 100%)', panelFrom: '#2A4A7A', panelTo: '#111F3A', rail: '#F3EFE6', railBtnFrom: '#E9CF98', railBtnTo: '#A8823E', accent: '#D4AF6A', card: 'rgba(20,34,56,.72)', text: '#F3F5FA' }} />
 )
+
+/**
+ * Sticky scroll story: a mini page you can really scroll. The panel sticks while you scroll,
+ * each icon flies in at its own point and then stays put. Play scrolls it for you, down and back up.
+ */
+const STEPS: { icon: LucideIcon; title: string }[] = [
+  { icon: Rocket, title: 'Sign up' },
+  { icon: GraduationCap, title: 'Learn' },
+  { icon: ShieldCheck, title: 'Get certified' },
+  { icon: ChartColumn, title: 'Grow' },
+]
+const Sticky: Preview = ({ play }) => {
+  const box = useRef<HTMLDivElement>(null)
+  const [progress, setProgress] = useState(0)
+  const onScroll = () => {
+    const el = box.current
+    if (el) setProgress(el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight))
+  }
+  // While playing, scroll the mini page down slowly, pause, then back to the top, and repeat.
+  useEffect(() => {
+    const el = box.current
+    if (!play || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    const start = performance.now()
+    const loop = (now: number) => {
+      const t = ((now - start) / 7000) % 1 // 7-second cycle
+      const p = t < 0.6 ? t / 0.6 : t < 0.8 ? 1 : 1 - (t - 0.8) / 0.2
+      el.scrollTop = p * (el.scrollHeight - el.clientHeight)
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [play])
+
+  const shown = Math.min(STEPS.length, Math.floor(progress * (STEPS.length + 0.6)))
+  return (
+    <div className="ds-frame relative aspect-[16/10] w-full overflow-hidden" style={{ background: '#0B1220' }}>
+      <div ref={box} onScroll={onScroll} className="nav-scroll absolute inset-0 overflow-y-auto" aria-label="Sticky scroll example: scroll inside this box">
+        <div className="relative" style={{ height: '320%' }}>
+          {/* the pinned panel */}
+          <div className="sticky top-0 p-[6%]" style={{ height: 'calc(100% / 3.2)' }}>
+            <p className="text-[clamp(12px,2.6vw,24px)] leading-none text-[#F1F5F9]" style={{ fontFamily: 'var(--font-display)' }}>
+              {shown === 0 ? 'Scroll to begin' : STEPS[Math.max(0, shown - 1)].title}
+            </p>
+            <div className="mt-[6%] grid grid-cols-4 gap-[4%]">
+              {STEPS.map((st, i) => {
+                const on = i < shown
+                const last = i === STEPS.length - 1
+                return (
+                  <div key={st.title} className="flex flex-col items-center gap-1.5 transition-all duration-500 ease-out"
+                    style={{ opacity: on ? 1 : 0.12, transform: on ? 'none' : 'translateY(24%)' }}>
+                    <span className="grid aspect-square w-full place-items-center rounded-[14px] border"
+                      style={{ background: '#121B2E', borderColor: on ? (last ? '#E4C06E' : '#7DD3FC') : 'rgba(255,255,255,.08)', color: last ? '#E4C06E' : '#7DD3FC' }}>
+                      <st.icon className="size-[45%]" strokeWidth={1.6} aria-hidden="true" />
+                    </span>
+                    <span className="text-[clamp(7px,1.1vw,11px)] text-[#94A3B8]">{st.title}</span>
+                  </div>
+                )
+              })}
+            </div>
+            {/* progress line */}
+            <div className="absolute right-[6%] bottom-[8%] left-[6%] h-[3px] rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-[#7DD3FC]" style={{ width: `${Math.min(100, progress * 100)}%` }} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const Liquid: Preview = ({ play }) => (
   <Frame play={play} style={{ background: 'linear-gradient(135deg, #1B3A8A 0%, #3b2a8f 45%, #FF7A59 100%)' }}>
@@ -158,6 +229,7 @@ const Luxury: Preview = ({ play }) => (
 export const PREVIEWS: Record<string, Preview> = {
   navy: Navy,
   keystone: Keystone,
+  sticky: Sticky,
   liquid: Liquid,
   beam: Beam,
   aurora: Aurora,
