@@ -147,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       Your session has expired. <button onClick={() => { void supabase.auth.signOut({ scope: 'local' }).then(({ error }) => { if (!error) { try { if (userId) localStorage.removeItem('workhub:lastActivity:' + userId) } catch { /* storage unavailable */ } window.location.replace('/login') } }) }}>Return to login</button>
     </div> : children}
     {!idleLocked && session && idleSeconds !== null && <div role="alertdialog" aria-modal="true" aria-label="Session expiring" style={{ position: 'fixed', inset: 0, zIndex: 99999, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,.65)' }}>
-      <div style={{ background: '#fff', color: '#172033', padding: 28, borderRadius: 16, maxWidth: 420, margin: 16 }}>
+      <div style={{ background: 'var(--color-panel)', color: 'var(--color-text)', border: '1px solid var(--color-line)', padding: 28, borderRadius: 16, maxWidth: 420, margin: 16 }}>
         <h2>Are you still there?</h2>
         <p>You will be signed out in {idleSeconds} seconds to protect your information.</p>
         <button autoFocus onClick={() => window.dispatchEvent(new Event('workhub:stay'))}>Stay signed in</button>

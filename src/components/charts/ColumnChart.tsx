@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 /**
  * Column chart for one or two series (e.g. opened vs solved).
  * Plain SVG, no chart library. Hover a column for its numbers, or open the table view.
- * Colours: navy and gold, checked for colour-blind readers with the dataviz validator.
+ * Colours: pink and amber (one series: quiet plum with the latest column in pink).
  */
-export const SERIES = ['var(--color-chart-1)', 'var(--color-chart-2)'] // navy, gold (src/index.css)
+export const SERIES = ['var(--color-chart-1)', 'var(--color-chart-2)'] // pink, amber (src/index.css)
 
 export interface Series { name: string; values: number[] }
 
@@ -60,7 +60,8 @@ export default function ColumnChart({ labels, series, unit = '', format = (n: nu
   const plotW = width - PAD.left - PAD.right
   const band = plotW / labels.length
   const gap = 2
-  const barW = Math.min(24, (band * 0.7 - gap * (series.length - 1)) / series.length)
+  // One series: wide columns like the reference. Two series: narrower, side by side.
+  const barW = series.length === 1 ? Math.min(44, band * 0.55) : Math.min(24, (band * 0.7 - gap * (series.length - 1)) / series.length)
   const groupW = barW * series.length + gap * (series.length - 1)
   const y = (v: number) => PAD.top + H - (v / top) * H
 
@@ -92,7 +93,7 @@ export default function ColumnChart({ labels, series, unit = '', format = (n: nu
           onMouseLeave={() => setHover(null)}>
           {tk.map((t) => (
             <g key={t}>
-              <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth={1} />
+              <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
               <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--color-muted)">{fmt(t)}</text>
             </g>
           ))}
@@ -104,7 +105,9 @@ export default function ColumnChart({ labels, series, unit = '', format = (n: nu
                 {series.map((s, si) => {
                   const v = s.values[i]
                   const h = Math.max(v > 0 ? 2 : 0, y(0) - y(v))
-                  return <path key={s.name} d={column(x0 + si * (barW + gap), y(0) - h, barW, h)} fill={SERIES[si]} />
+                  // With one series, older columns are quiet plum and the latest one is bright pink.
+                  const fill = series.length === 1 && i < labels.length - 1 ? 'var(--color-chart-quiet)' : SERIES[si]
+                  return <path key={s.name} d={column(x0 + si * (barW + gap), y(0) - h, barW, h)} fill={fill} />
                 })}
                 <text x={PAD.left + band * i + band / 2} y={PAD.top + H + 17} textAnchor="middle" fontSize={11} fill="var(--color-muted)">{l}</text>
                 {/* Hit area covers the whole band, bigger than the columns. */}

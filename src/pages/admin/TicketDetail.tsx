@@ -293,7 +293,7 @@ function RemoteSessionCard({
                 <option>AnyDesk</option><option>TeamViewer</option><option>Other</option>
               </select>
             </label>
-            <button className="btn h-11 bg-info text-white" onClick={start}>▶ Start session</button>
+            <button className="btn h-11 bg-info text-on-solid" onClick={start}>▶ Start session</button>
           </div>
           <p className="mt-2 text-xs text-muted">Press start before you connect to the client's computer.</p>
         </>
@@ -305,7 +305,7 @@ function RemoteSessionCard({
             <p className="text-2xl font-semibold tabular-nums">{elapsed}</p>
             <p className="text-xs text-soft">● Live on {live.tool}</p>
           </div>
-          <button className="btn bg-danger text-white" onClick={() => setEnding(true)}>■ End</button>
+          <button className="btn bg-danger text-on-solid" onClick={() => setEnding(true)}>■ End</button>
         </div>
       )}
 

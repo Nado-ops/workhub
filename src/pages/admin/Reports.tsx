@@ -56,9 +56,9 @@ function Kpis({ items }: { items: { label: string; value: string | number; sub?:
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
       {items.map((k) => (
-        <div key={k.label} className="rounded-xl bg-well p-4">
+        <div key={k.label} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
           <p className="text-xs text-muted">{k.label}</p>
-          <p className={`mt-1 text-2xl font-semibold ${k.warn ? 'text-warn' : ''}`}>{k.value}</p>
+          <p className={`mt-1.5 font-display text-4xl leading-none ${k.warn ? 'text-warn' : ''}`}>{k.value}</p>
           {k.sub && <p className="mt-0.5 text-xs text-soft">{k.sub}</p>}
         </div>
       ))}

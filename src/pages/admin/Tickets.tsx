@@ -81,7 +81,7 @@ export default function Tickets() {
           {atRisk === 0 ? 'Nothing is close to its deadline' : `${atRisk} ${atRisk === 1 ? 'ticket is' : 'tickets are'} late or due within 4 hours`}
         </p>
         <div className="mt-3 mb-2.5 flex h-2 gap-1">
-          {([['breach', '#C0362C'], ['soon', '#C2620A'], ['today', '#CA8A04'], ['later', '#1F7A4D'], ['paused', '#CBD3DE']] as const).map(([k, c]) =>
+          {([['breach', 'var(--color-danger)'], ['soon', 'var(--color-warn)'], ['today', 'var(--color-caution)'], ['later', 'var(--color-success)'], ['paused', 'var(--color-line-2)']] as const).map(([k, c]) =>
             counts[k] > 0 ? <div key={k} className="rounded" style={{ flex: counts[k], background: c, minWidth: 12 }} /> : null,
           )}
           {withClock.length === 0 && <div className="flex-1 rounded bg-raised" />}
@@ -89,7 +89,7 @@ export default function Tickets() {
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-soft">
           <span><span className="text-danger">●</span> Late <b>{counts.breach}</b></span>
           <span><span className="text-warn">●</span> Under 4 h <b>{counts.soon}</b></span>
-          <span><span className="text-[#A16207]">●</span> Today <b>{counts.today}</b></span>
+          <span><span className="text-caution">●</span> Today <b>{counts.today}</b></span>
           <span><span className="text-success">●</span> Later <b>{counts.later}</b></span>
           <span><span className="text-muted">●</span> Paused <b>{counts.paused}</b></span>
         </div>
