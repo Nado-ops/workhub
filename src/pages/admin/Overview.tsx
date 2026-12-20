@@ -180,7 +180,7 @@ export default function Overview() {
             <div>
               <p className="text-[11px] font-bold tracking-[0.12em] text-muted uppercase">{isAdmin && scope === 'all' ? 'Tickets' : 'My tickets'} {series} · last 8 weeks</p>
               <p className="mt-1 flex items-center gap-3">
-                <span className="font-display text-5xl leading-none md:text-6xl">{(series === 'solved' ? solvedTotal : openedTotal).toLocaleString('en-ZA')}</span>
+                <span className="font-display text-5xl leading-none">{(series === 'solved' ? solvedTotal : openedTotal).toLocaleString('en-ZA')}</span>
                 <Trend value={bigChange} goodWhenUp={series === 'solved'} />
               </p>
               <p className="mt-2 text-xs text-muted">{thisWeek[series]} this week · {series === 'solved' ? `${openedTotal} opened` : `${solvedTotal} solved`} over 8 weeks</p>
