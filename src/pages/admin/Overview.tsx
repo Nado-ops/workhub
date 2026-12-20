@@ -10,6 +10,7 @@ import Rotator from '../../components/Rotator'
 import { Activity, CalendarDays, FolderKanban, Funnel, Plus, Ticket as TicketIcon, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import AreaChart from '../../components/charts/AreaChart'
 import { ChampionsCard, TeamPulse, useTeamPulse } from '../../components/TeamPulse'
+import MyLeaveCard from '../../components/MyLeaveCard'
 
 type Row = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null }
 type Flow = Pick<Ticket, 'id' | 'created_at' | 'updated_at' | 'status'> & { resolved_at: string | null }
@@ -278,6 +279,9 @@ export default function Overview() {
           <p className="mt-3 text-[11px] text-muted">Worth {rand(pipelineValue)}</p>
         </Link>
       </div>
+
+      {/* Everyone (admins too): how much leave they have left, with a link to the leave rules. */}
+      <MyLeaveCard />
 
       {isAdmin && <TeamPulse rows={pulse.rows} />}
 

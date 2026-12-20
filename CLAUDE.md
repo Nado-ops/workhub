@@ -130,7 +130,11 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - Not built yet: study reminder emails, direct WordPress publishing (WordPress sites use requests).
 - Leave (migration 023): types per SA law (BCEA) — annual, sick (3-year cycle from `started_on`), family responsibility,
   maternity, parental, unpaid. Allowances in `LEAVE_POLICY` (`src/lib/business.ts`); day counting and balances in
-  `src/lib/leave.ts` (skips SA public holidays). Balances show in `LeaveBalanceCard`.
+  `src/lib/leave.ts` (skips SA public holidays). Balances show in `LeaveBalanceCard` (HR) and `MyLeaveCard`
+  (Overview, everyone: all balances at once + links). Leave rules page (`/app/leave-rules`, `src/pages/admin/LeaveRules.tsx`, menu
+  System → Leave rules): plain-English BCEA guide (annual, sick, family responsibility, maternity/parental per the ConCourt
+  Van Wyk judgment of 3 Oct 2025, unpaid, public holidays), legal minimums, paid vs unpaid. Update its RULES list if the law changes.
+  Note: LEAVE_POLICY still counts maternity (120 days) and parental (10 days) separately — the old split.
 - Claims: everyone on the team (admins and HR managers too) submits their own on HR → My claims (filtered to `user_id`).
   Finance → Claims approves/pays back; "Add to invoice" calls `bill_claim_to_invoice()` (migration 024), which adds the claim
   to the client's newest draft invoice (or a new one) and sets `claims.billed_invoice_id` so it can't be billed twice.
