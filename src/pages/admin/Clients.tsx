@@ -3,6 +3,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Client } from '../../lib/types'
 import { rand } from '../../lib/format'
+import ClientSupport from '../../components/ClientSupport'
+import ClientCampuses from '../../components/ClientCampuses'
+import { useAuth } from '../../auth/AuthProvider'
 
 type Row = Client & { tickets: { count: number }[] }
 
@@ -64,6 +67,9 @@ export default function Clients() {
           {selected ? (
             <>
               <ClientForm key={selected.id} client={selected} onSaved={load} />
+              <DeleteClient key={'d' + selected.id} client={selected} onDeleted={() => { setPick(null); load() }} />
+              <ClientCampuses key={'c' + selected.id} clientId={selected.id} />
+              <ClientSupport key={'s' + selected.id} clientId={selected.id} />
               <ClientPeople key={'p' + selected.id} clientId={selected.id} />
             </>
           ) : (
@@ -193,6 +199,86 @@ function ClientPeople({ clientId }: { clientId: string }) {
         <button className="btn-ghost h-11">Add</button>
       </form>
       {error && <p className="text-sm text-danger">{error}</p>}
+    </div>
+  )
+}
+
+/**
+ * Admin only: delete a client for good (e.g. one added by mistake).
+ * The database also deletes their tickets, projects, campuses and contacts with them, so we show
+ * what will go and ask the admin to type the client's name. Quotes and invoices block it on purpose
+ * (money records are kept).
+ */
+function DeleteClient({ client, onDeleted }: { client: Client; onDeleted: () => void }) {
+  const { profile } = useAuth()
+  const [open, setOpen] = useState(false)
+  const [counts, setCounts] = useState<{ tickets: number; projects: number; documents: number } | null>(null)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (profile?.role !== 'admin') return null
+
+  async function start() {
+    setOpen(true); setError(null); setTyped('')
+    const count = async (table: string) => {
+      const { count } = await supabase.from(table).select('id', { count: 'exact', head: true }).eq('client_id', client.id)
+      return count ?? 0
+    }
+    const [tickets, projects, documents] = await Promise.all([count('tickets'), count('projects'), count('documents')])
+    setCounts({ tickets, projects, documents })
+  }
+
+  async function remove() {
+    setBusy(true); setError(null)
+    const { error } = await supabase.from('clients').delete().eq('id', client.id)
+    setBusy(false)
+    if (!error) return onDeleted()
+    // 23503 = something still points at this client that isn't allowed to be deleted with it (quotes/invoices)
+    setError(error.code === '23503'
+      ? `${client.name} has quotes or invoices, so it can't be deleted. Those money records are kept on purpose.`
+      : error.message)
+  }
+
+  if (!open) {
+    return (
+      <div className="border-t border-line pt-4">
+        <button className="text-sm text-muted hover:text-danger" onClick={start}>Delete this client…</button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-danger/40 bg-danger-soft p-4">
+      <p className="text-sm font-semibold">Delete {client.name}?</p>
+      {!counts ? <p className="text-sm text-muted">Checking what’s linked…</p> : counts.documents > 0 ? (
+        <p className="text-sm">
+          {client.name} has {counts.documents} quote{counts.documents === 1 ? '' : 's'} or invoice{counts.documents === 1 ? '' : 's'}, so it can’t be deleted.
+          Money records are kept on purpose.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm">
+            This can’t be undone.{' '}
+            {counts.tickets + counts.projects > 0
+              ? <>It also deletes <b>{counts.tickets} ticket{counts.tickets === 1 ? '' : 's'}</b> and <b>{counts.projects} project{counts.projects === 1 ? '' : 's'}</b>, plus their campuses and people.</>
+              : <>Nothing else is linked to it yet.</>}
+            {' '}Logins at this company stay, but are no longer linked to a company.
+          </p>
+          <label className="label">Type the client’s name to confirm
+            <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={client.name} />
+          </label>
+        </>
+      )}
+      {error && <p className="text-sm text-danger">{error}</p>}
+      <div className="flex gap-2">
+        {counts && counts.documents === 0 && (
+          <button className="btn h-11 bg-danger px-4 font-semibold text-on-solid disabled:opacity-50" disabled={busy || typed.trim() !== client.name.trim()} onClick={remove}>
+            {busy ? 'Deleting…' : 'Delete client'}
+          </button>
+        )}
+        <button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
     </div>
   )
 }

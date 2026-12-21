@@ -9,7 +9,7 @@ import Tabs from '../../components/Tabs'
 import ColumnChart from '../../components/charts/ColumnChart'
 
 type Tab = 'tickets' | 'remote' | 'projects' | 'money'
-type T = Ticket & { client: { name: string } | null }
+type T = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null; closer: { full_name: string } | null }
 interface Session { client_id: string; started_at: string; ended_at: string | null; person: { full_name: string } | null; client: { name: string; support_hours_per_month: number | null } | null }
 interface Proj { id: string; name: string; progress: number; budget: number | null; quoted_hours: number | null; due_date: string | null; status: string; client: { name: string } | null }
 
@@ -73,17 +73,28 @@ function Bars({ data, a, b, format }: { data: { label: string; a: number; b: num
 }
 
 function TicketsReport() {
-  const [rows, setRows] = useState<T[]>([])
+  const [all, setAll] = useState<T[]>([])
+  // Filters: where the ticket came from, and which client (e.g. Freshdesk + TOGI)
+  const [source, setSource] = useState<'all' | 'workhub' | 'freshdesk'>('all')
+  const [client, setClient] = useState('all')
   useEffect(() => {
     const since = new Date(); since.setDate(since.getDate() - 42)
-    supabase.from('tickets').select('*, client:clients(name)').or(`created_at.gte.${since.toISOString()},status.not.in.(resolved,closed)`)
-      .then(({ data }) => setRows((data as T[] | null) ?? []))
+    supabase.from('tickets')
+      .select('*, client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name), closer:profiles!tickets_resolved_by_fkey(full_name)')
+      .or(`created_at.gte.${since.toISOString()},resolved_at.gte.${since.toISOString()},status.not.in.(resolved,closed)`)
+      .then(({ data }) => setAll((data as T[] | null) ?? []))
   }, [])
+
+  const clientNames = [...new Set(all.map((t) => t.client?.name ?? '—'))].sort()
+  const rows = all.filter((t) =>
+    (source === 'all' || (source === 'freshdesk' ? t.external_source === 'freshdesk' : t.external_source !== 'freshdesk')) &&
+    (client === 'all' || (t.client?.name ?? '—') === client))
 
   const ms = monthStart()
   const done = (t: T) => t.status === 'resolved' || t.status === 'closed'
+  const closedAt = (t: T) => t.resolved_at ?? t.updated_at // older tickets have no resolved_at
   const open = rows.filter((t) => !done(t))
-  const closedThisMonth = rows.filter((t) => done(t) && t.updated_at >= ms)
+  const closedThisMonth = rows.filter((t) => done(t) && closedAt(t) >= ms)
   const openedThisMonth = rows.filter((t) => t.created_at >= ms)
   const late = open.filter((t) => t.due_at && t.due_at < new Date().toISOString() && t.status !== 'waiting_on_client')
 
@@ -95,9 +106,18 @@ function TicketsReport() {
     return {
       label: start.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }),
       a: rows.filter((t) => inWeek(t.created_at)).length,
-      b: rows.filter((t) => done(t) && inWeek(t.updated_at)).length,
+      b: rows.filter((t) => done(t) && inWeek(closedAt(t))).length,
     }
   })
+
+  // Who closed tickets this month (counts for who CLOSED it, else the assignee) and who holds the open ones
+  const tally = (list: T[], name: (t: T) => string) => {
+    const m = new Map<string, number>()
+    list.forEach((t) => m.set(name(t), (m.get(name(t)) ?? 0) + 1))
+    return [...m.entries()].sort((x, y) => y[1] - x[1])
+  }
+  const closers = tally(closedThisMonth, (t) => t.closer?.full_name ?? t.assignee?.full_name ?? 'Not recorded')
+  const holders = tally(open, (t) => t.assignee?.full_name ?? 'Not assigned yet')
 
   const byClient = new Map<string, { open: number; month: number }>()
   rows.forEach((t) => {
@@ -110,6 +130,21 @@ function TicketsReport() {
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap gap-3">
+        <label className="label w-auto">Source
+          <select className="input w-auto" value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
+            <option value="all">All tickets</option>
+            <option value="freshdesk">Freshdesk only</option>
+            <option value="workhub">Work Hub only</option>
+          </select>
+        </label>
+        <label className="label w-auto">Client
+          <select className="input w-auto" value={client} onChange={(e) => setClient(e.target.value)}>
+            <option value="all">All clients</option>
+            {clientNames.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+      </div>
       <Kpis items={[
         { label: 'Opened this month', value: openedThisMonth.length },
         { label: 'Resolved this month', value: closedThisMonth.length },
@@ -128,6 +163,26 @@ function TicketsReport() {
           </table>
         </div>
       </div>
+      <div className="flex flex-wrap gap-5">
+        <PeopleTable title="Closed this month, by who closed them" rows={closers} empty="Nothing closed yet this month." />
+        <PeopleTable title="Open tickets, by who’s handling them" rows={holders} empty="No open tickets." />
+      </div>
+    </div>
+  )
+}
+
+function PeopleTable({ title, rows, empty }: { title: string; rows: [string, number][]; empty: string }) {
+  return (
+    <div className="min-w-0 flex-[1_1_300px]">
+      <h3 className="mb-2 font-semibold">{title}</h3>
+      {rows.length === 0 ? <p className="text-sm text-muted">{empty}</p> : (
+        <table className="w-full border-collapse">
+          <thead><tr><th className="th px-0">Person</th><th className="th pr-0 text-right">Tickets</th></tr></thead>
+          <tbody>{rows.map(([n, c]) => (
+            <tr key={n}><td className="td px-0">{n}</td><td className="td pr-0 text-right">{c}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
     </div>
   )
 }

@@ -12,6 +12,7 @@ export interface Profile {
   job_title: string | null
   role: Role
   client_id: string | null
+  campus_id?: string | null // client logins only: their campus (migration 033); empty = whole company
   role_id?: string | null
   access_blocked_until?: string | null
   custom_role?: { name: string; permissions: Permission[] } | null // a custom role on top of "staff" (migration 013)
@@ -55,6 +56,7 @@ export interface Ticket {
   external_source: 'freshdesk' | null // null = made in Work Hub (migration 025)
   external_id: string | null          // Freshdesk ticket number
   external_url: string | null         // open it in Freshdesk
+  campus_id?: string | null           // which campus, for clients with several (migration 032)
 }
 
 export interface TicketMessage {
@@ -96,6 +98,7 @@ export interface Project {
   due_date: string | null
   waiting_on_client: boolean
   created_at: string
+  campus_id?: string | null // which campus, for clients with several (migration 032)
 }
 
 export interface Extra {

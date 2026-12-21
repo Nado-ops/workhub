@@ -6,6 +6,7 @@ import { timeAgo } from '../../lib/format'
 import { PERMISSIONS, type Client, type Permission, type Profile, type Role } from '../../lib/types'
 import BusinessSettings from '../../components/BusinessSettings'
 import EmailSettings from '../../components/EmailSettings'
+import type { Campus } from '../../lib/campuses'
 
 interface CustomRole { id: string; name: string; description: string | null; permissions: Permission[] }
 interface LoginStatus { id: string; invited_at: string | null; last_sign_in_at: string | null; banned_until: string | null }
@@ -16,6 +17,7 @@ export default function Team() {
   const [people, setPeople] = useState<Profile[]>([])
   const [clients, setClients] = useState<Pick<Client, 'id' | 'name'>[]>([])
   const [roles, setRoles] = useState<CustomRole[]>([])
+  const [campuses, setCampuses] = useState<Campus[]>([]) // all clients' campuses (migration 032), for the campus picker
   const [logins, setLogins] = useState<Record<string, LoginStatus> | null>(null)
   const [ready, setReady] = useState<boolean | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +25,11 @@ export default function Team() {
 
   async function load() {
     const [p, r] = await Promise.all([
-      supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, role_id, access_blocked_until').order('role').order('full_name'),
+      // campus_id comes with migration 033; if it isn't run yet, load without it
+      supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, campus_id, role_id, access_blocked_until').order('role').order('full_name')
+        .then((res) => res.error && /campus_id/i.test(res.error.message)
+          ? supabase.from('profiles').select('id, email, full_name, job_title, role, client_id, role_id, access_blocked_until').order('role').order('full_name')
+          : res),
       supabase.from('roles').select('*').order('name'),
     ])
     if (p.error) setError(p.error.message)
@@ -37,6 +43,8 @@ export default function Team() {
   useEffect(() => {
     load()
     supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    supabase.from('campuses').select('id, client_id, name, sort').order('sort').order('name')
+      .then(({ data }) => setCampuses((data as Campus[] | null) ?? []))
   }, [])
 
   async function save(p: Profile, patch: Partial<Profile>) {
@@ -45,8 +53,17 @@ export default function Team() {
     // A client must belong to a company; only staff have a custom role.
     if (next.role !== 'client') next.client_id = null
     if (next.role !== 'staff') next.role_id = null
+    // A campus only goes with a client login at that same company
+    if (next.role !== 'client' || next.client_id !== p.client_id) next.campus_id = null
     const { error } = await supabase.from('profiles')
-      .update({ full_name: next.full_name, role: next.role, client_id: next.client_id, role_id: next.role_id ?? null }).eq('id', p.id)
+      .update({
+        full_name: next.full_name,
+        role: next.role,
+        client_id: next.client_id,
+        role_id: next.role_id ?? null,
+        // Only sent when it changes, so saving still works before migration 033 is run
+        ...((next.campus_id ?? null) !== (p.campus_id ?? null) ? { campus_id: next.campus_id ?? null } : {}),
+      }).eq('id', p.id)
     if (error) setError(error.message)
     else { setSaved(`Saved ${p.full_name || p.email}.`); load() }
   }
@@ -107,7 +124,7 @@ export default function Team() {
 
       <section className="card overflow-x-auto">
         <table className="w-full min-w-[920px] border-collapse">
-          <thead><tr><th className="th">Person</th><th className="th">Name</th><th className="th">Role</th><th className="th">Company / custom role</th><th className="th"></th></tr></thead>
+          <thead><tr><th className="th">Person</th><th className="th">Name</th><th className="th">Role</th><th className="th">Company, campus / custom role</th><th className="th"></th></tr></thead>
           <tbody>
             {current.map((p) => (
               <tr key={p.id}>
@@ -127,11 +144,21 @@ export default function Team() {
                 </td>
                 <td className="td">
                   {p.role === 'client' ? (
-                    <select aria-label={`Company for ${p.email}`} className={`input h-9 ${p.client_id ? '' : 'border-warn'}`} value={p.client_id ?? ''}
-                      onChange={(e) => save(p, { client_id: e.target.value || null })}>
-                      <option value="">Not linked yet</option>
-                      {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
+                    <>
+                      <select aria-label={`Company for ${p.email}`} className={`input h-9 ${p.client_id ? '' : 'border-warn'}`} value={p.client_id ?? ''}
+                        onChange={(e) => save(p, { client_id: e.target.value || null })}>
+                        <option value="">Not linked yet</option>
+                        {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                      {campuses.some((c) => c.client_id === p.client_id) && (
+                        // Campus login (e.g. the junior campus secretary): only sees and raises that campus's tickets
+                        <select aria-label={`Campus for ${p.email}`} className="input mt-1.5 h-9" value={p.campus_id ?? ''}
+                          onChange={(e) => save(p, { campus_id: e.target.value || null })}>
+                          <option value="">All campuses</option>
+                          {campuses.filter((c) => c.client_id === p.client_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
+                      )}
+                    </>
                   ) : p.role === 'staff' ? (
                     <select aria-label={`Custom role for ${p.email}`} className="input h-9" value={p.role_id ?? ''}
                       onChange={(e) => save(p, { role_id: e.target.value || null })}>

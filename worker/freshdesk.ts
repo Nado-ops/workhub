@@ -12,6 +12,9 @@
 //
 // Cloudflare secrets: FRESHDESK_DOMAIN (e.g. yourcompany.freshdesk.com), FRESHDESK_API_KEY,
 // FRESHDESK_WEBHOOK_SECRET. The API key never reaches the browser.
+// Optional: FRESHDESK_ONLY — only copy tickets from one Freshdesk group or mailbox, e.g. "Technical Department".
+// Matches a group name, a mailbox name, a mailbox email address or an id (not case-sensitive).
+// Several can be listed with commas. Leave it out to copy every ticket.
 import { serviceHeaders } from './users'
 
 export interface FreshdeskEnv {
@@ -20,6 +23,7 @@ export interface FreshdeskEnv {
   FRESHDESK_DOMAIN?: string
   FRESHDESK_API_KEY?: string
   FRESHDESK_WEBHOOK_SECRET?: string
+  FRESHDESK_ONLY?: string
 }
 
 /** The parts of the logged-in database helper (worker/index.ts → Db) that we use. */
@@ -47,11 +51,17 @@ const BATCH = 25 // tickets per sync call — keeps each call under Cloudflare's
 interface FdTicket {
   id: number; subject: string; description_text?: string; status: number; priority: number
   created_at: string; updated_at: string; due_by: string | null; company_id: number | null; responder_id: number | null
+  group_id?: number | null; email_config_id?: number | null
   spam?: boolean; deleted?: boolean
   requester?: { name?: string; email?: string }; company?: { id?: number; name?: string }
 }
 interface FdConversation { id: number; body_text: string; private: boolean; incoming: boolean; user_id: number | null; from_email: string | null; created_at: string }
 interface FdAgent { id: number; contact: { name: string; email: string } }
+interface FdGroup { id: number; name: string }
+interface FdMailbox { id: number; name: string; to_email: string; group_id: number | null }
+
+/** Which tickets to copy (FRESHDESK_ONLY). `null` = all of them. */
+interface FdFilter { label: string; groupIds: Set<number>; mailboxIds: Set<number> }
 
 class Freshdesk {
   readonly host: string
@@ -105,6 +115,43 @@ class Freshdesk {
     return byId
   }
 
+  /** Freshdesk groups (teams) and mailboxes (support email addresses). */
+  async groups() { return this.call<FdGroup[]>('groups?per_page=100') }
+  async mailboxes() { return this.call<FdMailbox[]>('email_configs?per_page=100') }
+
+  /**
+   * Turns FRESHDESK_ONLY (e.g. "Technical Department") into group and mailbox ids.
+   * If a name matches nothing, we stop with a clear message instead of quietly copying nothing.
+   */
+  private static filterCache: { key: string; at: number; filter: FdFilter } | null = null
+  async filter(only: string | undefined): Promise<FdFilter | null> {
+    const wanted = (only ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)
+    if (wanted.length === 0) return null
+    const key = `${this.host}|${wanted.join(',')}`
+    const c = Freshdesk.filterCache
+    if (c && c.key === key && Date.now() - c.at < 5 * 60_000) return c.filter
+
+    const [groups, mailboxes] = await Promise.all([this.groups(), this.mailboxes()])
+    const filter: FdFilter = { label: only!.trim(), groupIds: new Set(), mailboxIds: new Set() }
+    const missing: string[] = []
+    for (const w of wanted) {
+      let found = false
+      for (const g of groups) {
+        if (g.name.toLowerCase() === w || String(g.id) === w) { filter.groupIds.add(g.id); found = true }
+      }
+      for (const m of mailboxes) {
+        if (m.name.toLowerCase() === w || m.to_email.toLowerCase() === w || String(m.id) === w) { filter.mailboxIds.add(m.id); found = true }
+      }
+      if (!found) missing.push(w)
+    }
+    if (missing.length) {
+      const names = [...groups.map((g) => g.name), ...mailboxes.map((m) => `${m.name} (${m.to_email})`)].join(', ')
+      throw new FdError(400, `FRESHDESK_ONLY says "${missing.join(', ')}", but Freshdesk has no group or mailbox with that name. Freshdesk has: ${names || 'none'}.`)
+    }
+    Freshdesk.filterCache = { key, at: Date.now(), filter }
+    return filter
+  }
+
   async agentIdFor(email: string | null | undefined): Promise<number | null> {
     if (!email) return null
     for (const a of (await this.agents()).values()) if (a.contact.email?.toLowerCase() === email.toLowerCase()) return a.id
@@ -120,6 +167,13 @@ class Freshdesk {
     }
     return all
   }
+}
+
+/** Should this ticket come into Work Hub? (in the chosen group, or sent to the chosen mailbox) */
+function wanted(t: FdTicket, f: FdFilter | null) {
+  if (t.spam || t.deleted) return false
+  if (!f) return true
+  return (t.group_id != null && f.groupIds.has(t.group_id)) || (t.email_config_id != null && f.mailboxIds.has(t.email_config_id))
 }
 
 /** One Freshdesk ticket in the shape freshdesk_save_tickets() expects. */
@@ -189,7 +243,7 @@ export async function handleFreshdeskWebhook(request: Request, env: FreshdeskEnv
   try {
     const fd = new Freshdesk(env)
     const t = await fd.call<FdTicket>(`tickets/${id}?include=requester,company`)
-    if (t.spam || t.deleted) return reply(200, 'Skipped (spam or deleted)')
+    if (!wanted(t, await fd.filter(env.FRESHDESK_ONLY))) return reply(200, 'Skipped (spam, deleted or not in the chosen group)')
     await save(env, [await toItem(fd, t, await fd.conversations(t.id))])
     return reply(200, 'Saved')
   } catch (e) {
@@ -210,9 +264,10 @@ export async function freshdeskSync(db: FdDb, env: FreshdeskEnv, body: Record<st
 
   const tickets = await fd.call<FdTicket[]>(
     `tickets?updated_since=${encodeURIComponent(since)}&order_by=updated_at&order_type=asc&per_page=${BATCH}&page=${page}&include=requester,company,description`)
+  const filter = await fd.filter(env.FRESHDESK_ONLY)
   const items = []
   for (const t of tickets) {
-    if (t.spam || t.deleted) continue
+    if (!wanted(t, filter)) continue // other departments stay in Freshdesk only
     items.push(await toItem(fd, t, await fd.conversations(t.id)))
   }
   if (items.length) await save(env, items)
@@ -310,6 +365,25 @@ export async function freshdeskUpdate(db: FdDb, env: FreshdeskEnv, body: Record<
   await fd.call(`tickets/${t.external_id}`, { method: 'PUT', body: JSON.stringify(toFd) })
   await db.patch(`tickets?id=eq.${t.id}`, toWh)
   return { ok: true }
+}
+
+/**
+ * POST /api/freshdesk/channels — admins only. Lists Freshdesk's groups and mailboxes and which ones
+ * FRESHDESK_ONLY picks, so the exact name can be checked from Work Hub.
+ */
+export async function freshdeskChannels(db: FdDb, env: FreshdeskEnv) {
+  if (!db.isAdmin) throw new FdError(403, 'Only admins can see this.')
+  const fd = new Freshdesk(env)
+  const [groups, mailboxes] = await Promise.all([fd.groups(), fd.mailboxes()])
+  let filter: FdFilter | null = null
+  let problem: string | null = null
+  try { filter = await fd.filter(env.FRESHDESK_ONLY) } catch (e) { problem = e instanceof Error ? e.message : String(e) }
+  return {
+    only: env.FRESHDESK_ONLY?.trim() || null,
+    problem,
+    groups: groups.map((g) => ({ id: g.id, name: g.name, picked: filter?.groupIds.has(g.id) ?? false })),
+    mailboxes: mailboxes.map((m) => ({ id: m.id, name: m.name, email: m.to_email, picked: filter?.mailboxIds.has(m.id) ?? false })),
+  }
 }
 
 /** Is Freshdesk set up? (for the screens) */
