@@ -46,7 +46,6 @@ export default function ClientSupport({ clientId }: { clientId: string }) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    setLoading(true)
     const monthStart = startOfMonth().toISOString()
     supabase.from('tickets')
       .select('*, assignee:profiles!tickets_assignee_id_fkey(full_name), closer:profiles!tickets_resolved_by_fkey(full_name)')
