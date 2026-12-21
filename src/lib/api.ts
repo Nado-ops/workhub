@@ -1,8 +1,14 @@
-import { supabase } from './supabase'
+import { baseSupabase } from './supabase'
 
 /** Call the Work Hub server (worker/index.ts) with your login, e.g. serverApi('users/invite', {...}). */
 export async function serverApi<T = unknown>(path: string, body: unknown = {}): Promise<T> {
-  const { data } = await supabase.auth.getSession()
+  // During "View as" the server would act as YOU, not the person you're previewing — so only harmless status checks run.
+  let previewing = false
+  try { previewing = Boolean(sessionStorage.getItem('workhub:preview')) } catch { /* storage unavailable */ }
+  if (previewing && !['cms/status', 'users/preview'].includes(path)) {
+    throw new Error('This is a preview, so nothing can be changed.')
+  }
+  const { data } = await baseSupabase.auth.getSession()
   const res = await fetch(`/api/${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}`, 'Content-Type': 'application/json' },

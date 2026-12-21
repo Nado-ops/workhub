@@ -108,6 +108,36 @@ export class UserAdmin {
     }
   }
 
+  /**
+   * "View as" (Team & settings): a short-lived login for someone else, so an admin can see Work Hub exactly as they do.
+   * We make a one-time sign-in link for them (nothing is emailed) and use it straight away here on the server.
+   * Only the access token (valid about an hour) goes back to the browser; the refresh token is never sent.
+   * The browser only reads with it (src/lib/preview.ts blocks every change).
+   */
+  async previewLogin(userId: string) {
+    const user = await this.call<{ email?: string; email_confirmed_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null }>(`/admin/users/${userId}`)
+    if (!user.email) throw new Error('That person has no email address.')
+    if (user.banned_until && new Date(user.banned_until) > new Date()) throw new Error('Their access is removed, so there’s nothing to preview.')
+    // Signing in would accept a waiting invite for them, so we only preview people who have logged in before.
+    if (!user.email_confirmed_at || !user.last_sign_in_at) {
+      throw new Error('They haven’t accepted their invite yet. Preview works once they’ve logged in for the first time.')
+    }
+    const link = await this.call<{ hashed_token?: string; properties?: { hashed_token?: string } }>('/admin/generate_link', {
+      method: 'POST', body: JSON.stringify({ type: 'magiclink', email: user.email }),
+    })
+    const tokenHash = link.hashed_token ?? link.properties?.hashed_token
+    if (!tokenHash) throw new Error('Supabase didn’t return a sign-in link.')
+    const res = await fetch(`${this.env.SUPABASE_URL}/auth/v1/verify`, {
+      method: 'POST',
+      headers: { apikey: this.env.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'magiclink', token_hash: tokenHash }),
+    })
+    const session = (await res.json().catch(() => ({}))) as { access_token?: string; expires_at?: number; expires_in?: number; msg?: string }
+    if (!res.ok || !session.access_token) throw new Error(`Supabase: ${session.msg ?? `status ${res.status}`}`)
+    const expiresAt = session.expires_at ?? Math.floor(Date.now() / 1000) + (session.expires_in ?? 3600)
+    return { access_token: session.access_token, expires_at: expiresAt }
+  }
+
   /** Email a "set your password" link (works for a waiting invite and for a forgotten password). */
   async sendLoginLink(email: string, redirectTo: string) {
     const res = await fetch(`${this.env.SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {

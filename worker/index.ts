@@ -75,6 +75,7 @@ export default {
         case '/api/users/invite': return json(await usersInvite(db, env, request, body))
         case '/api/users/access': return json(await usersAccess(db, env, String(body.user_id ?? ''), Boolean(body.blocked)))
         case '/api/users/delete': return json(await usersDelete(db, env, String(body.user_id ?? '')))
+        case '/api/users/preview': return json(await usersPreview(db, env, String(body.user_id ?? '')))
         case '/api/users/link': return json(await usersLink(db, env, request, String(body.user_id ?? '')))
         // Freshdesk two-way sync (worker/freshdesk.ts)
         case '/api/freshdesk/channels': return json(await freshdeskChannels(db, env))
@@ -581,6 +582,14 @@ async function usersDelete(db: Db, env: Env, userId: string) {
   // Runs as the admin (their own login), inside the database, all or nothing.
   await db.rpc('admin_delete_person', { p_user: userId })
   return { deleted: true }
+}
+
+/** "View as": a read-only, short-lived login for someone else (admins only, not yourself). */
+async function usersPreview(db: Db, env: Env, userId: string) {
+  adminOnly(db)
+  if (!UUID.test(userId)) throw new HttpError(400, 'Who?')
+  if (userId === db.me.id) throw new HttpError(400, 'That’s you already.')
+  return new UserAdmin(env).previewLogin(userId).catch((e) => { throw new HttpError(400, e instanceof Error ? e.message : 'Preview failed') })
 }
 
 async function usersLink(db: Db, env: Env, request: Request, userId: string) {
