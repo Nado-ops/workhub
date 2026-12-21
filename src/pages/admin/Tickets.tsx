@@ -299,6 +299,66 @@ function FreshdeskSync({ onSynced }: { onSynced: () => void }) {
       </select>
       <button className="btn-primary" disabled={running} onClick={run}>{running ? 'Syncing…' : 'Sync from Freshdesk'}</button>
       {status && <p role="status" className={`basis-full text-sm ${failed ? 'text-danger' : 'text-soft'}`}>{status}</p>}
+      <FreshdeskChannels />
     </section>
+  )
+}
+
+interface Channels {
+  only: string | null
+  problem: string | null
+  groups: { id: number; name: string; picked: boolean }[]
+  mailboxes: { id: number; name: string; email: string; picked: boolean }[]
+}
+
+/**
+ * Shows which Freshdesk groups and mailboxes exist, and which ones come into Work Hub
+ * (the Cloudflare secret FRESHDESK_ONLY, e.g. "Technical Department"). Handy for checking the exact name.
+ */
+function FreshdeskChannels() {
+  const [data, setData] = useState<Channels | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function check() {
+    setBusy(true); setError(null)
+    try { setData(await serverApi<Channels>('freshdesk/channels')) } catch (e) { setError((e as Error).message) }
+    setBusy(false)
+  }
+
+  const row = (key: string, name: string, picked: boolean, extra?: string) => (
+    <li key={key} className="flex items-center justify-between gap-3 py-1">
+      <span>{name}{extra && <span className="text-muted"> · {extra}</span>}</span>
+      {picked
+        ? <span className="pill bg-success-soft text-success">Comes into Work Hub</span>
+        : <span className="text-xs text-muted">Stays in Freshdesk</span>}
+    </li>
+  )
+
+  return (
+    <div className="basis-full border-t border-line pt-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="min-w-0 flex-[1_1_260px] text-sm text-soft">
+          {data
+            ? (data.only ? <>Only copying: <span className="font-medium text-text">{data.only}</span></> : 'Copying every Freshdesk ticket (no FRESHDESK_ONLY set).')
+            : 'Which Freshdesk groups come into Work Hub?'}
+        </p>
+        <button className="btn-ghost" disabled={busy} onClick={check}>{busy ? 'Checking…' : data ? 'Check again' : 'Check groups'}</button>
+      </div>
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+      {data?.problem && <p className="mt-2 text-sm text-danger">{data.problem}</p>}
+      {data && (
+        <div className="mt-2 grid gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-eyebrow">Groups</p>
+            <ul>{data.groups.length ? data.groups.map((g) => row(`g${g.id}`, g.name, g.picked)) : <li className="text-muted">None</li>}</ul>
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-eyebrow">Mailboxes</p>
+            <ul>{data.mailboxes.length ? data.mailboxes.map((m) => row(`m${m.id}`, m.name, m.picked, m.email)) : <li className="text-muted">None</li>}</ul>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

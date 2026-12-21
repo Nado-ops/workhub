@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Client } from '../../lib/types'
 import { rand } from '../../lib/format'
+import ClientSupport from '../../components/ClientSupport'
 
 type Row = Client & { tickets: { count: number }[] }
 
@@ -64,6 +65,7 @@ export default function Clients() {
           {selected ? (
             <>
               <ClientForm key={selected.id} client={selected} onSaved={load} />
+              <ClientSupport key={'s' + selected.id} clientId={selected.id} />
               <ClientPeople key={'p' + selected.id} clientId={selected.id} />
             </>
           ) : (

@@ -168,6 +168,11 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   status only follows Freshdesk when Freshdesk's own status code changed. No Work Hub emails, deadlines or bell notifications
   for Freshdesk tickets (trigger WHEN clauses); clients can't reply to them in the portal (they reply to the email).
   Secrets: FRESHDESK_DOMAIN, FRESHDESK_API_KEY, FRESHDESK_WEBHOOK_SECRET.
+  Optional FRESHDESK_ONLY (Nadeem, Dec 2026: "Technical Department"): only tickets in that Freshdesk group or mailbox are
+  copied (webhook + sync skip the rest); comma list of group names, mailbox names/emails or ids; an unknown name stops with a
+  message listing Freshdesk's groups. Admin "Check groups" on the Tickets Freshdesk card = `/api/freshdesk/channels`.
+  Client support at a glance: `src/components/ClientSupport.tsx` on the Clients page (open by who's handling, closed this
+  week/month by who closed). Reports → Tickets has Source (Freshdesk / Work Hub) and Client filters + per-person tables.
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.

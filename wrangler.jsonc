@@ -10,6 +10,7 @@
 //   FRESHDESK_DOMAIN                 — e.g. yourcompany.freshdesk.com (Freshdesk sync, worker/freshdesk.ts)
 //   FRESHDESK_API_KEY                — Freshdesk → profile picture → Profile settings → View API key
 //   FRESHDESK_WEBHOOK_SECRET         — any long random text; also put it in the Freshdesk automation's webhook URL
+//   FRESHDESK_ONLY                   — optional: only copy one group/mailbox, e.g. Technical Department
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "workhub",
