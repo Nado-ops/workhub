@@ -192,6 +192,11 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   active client (`auth` is always the admin's own = `baseSupabase`); `serverApi` refuses calls during a preview except
   cms/status. AuthProvider loads the previewed person's profile; `PreviewBar` (bottom) shows who + Exit preview; auto-ends at expiry.
   Side effect: the person's "last login" updates when previewed. Add any new read-only RPC used by pages to READ_ONLY_RPCS.
+- Private clients (migration 034, Nadeem Dec 2026): `clients.is_private` = "Private (only me)" tickbox on the client (admin only;
+  trigger `protect_client_private`). `can_see_client(id)` = admin, that client's own logins, or not private. RESTRICTIVE policy
+  "private clients: hide" on clients and on every public table with client_id; "…hide project"/"…hide ticket" on tables with
+  project_id/ticket_id (via exists on projects/tickets). A DO loop in 034 adds them from information_schema — re-run 034 after
+  adding a table with client_id/project_id/ticket_id. Use: his own clients (MBM) private; group entities (TOGI, TLC…) shared.
 - Delete client (Clients page, admin only, type the name): cascades tickets, projects, campuses, contacts; blocked by quotes/
   invoices (`documents` on delete restrict) on purpose.
 - Group entities (Dec 2026): Two Oceans Education Foundation (parent) and its entities are internal, unbilled clients
