@@ -6,6 +6,7 @@ import Tabs from '../../components/Tabs'
 import PhaseSteps from '../../components/PhaseSteps'
 import ProjectWorkflow from '../../components/ProjectWorkflow'
 import { Clock } from 'lucide-react'
+import { useCampuses } from '../../lib/campuses'
 
 type Row = Project & { client: { name: string } | null; extras: Extra[] }
 
@@ -118,6 +119,7 @@ function ProjectEditor({
 }: { project: Row | null; clients: Pick<Client, 'id' | 'name'>[]; onSaved: () => void; onClose: () => void }) {
   const [f, setF] = useState({
     client_id: project?.client_id ?? '',
+    campus_id: project?.campus_id ?? '',
     name: project?.name ?? '',
     type: project?.type ?? '',
     phase: project?.phase ?? ('plan' as ProjectPhase),
@@ -131,6 +133,7 @@ function ProjectEditor({
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const set = (k: keyof typeof f, v: string | boolean) => setF((cur) => ({ ...cur, [k]: v }))
+  const { campuses } = useCampuses(f.client_id || null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -146,6 +149,8 @@ function ProjectEditor({
       quoted_hours: Number(f.quoted_hours) || 0,
       due_date: f.due_date || null,
       waiting_on_client: f.waiting_on_client,
+      // Campus only when this client has campuses (so saving still works before migration 032 is run)
+      ...(campuses.length > 0 || f.campus_id ? { campus_id: f.campus_id || null } : {}),
     }
     const { error } = project
       ? await supabase.from('projects').update(row).eq('id', project.id)
@@ -165,11 +170,19 @@ function ProjectEditor({
       </div>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <label className="label flex-[1_1_200px]">Client
-          <select className="input" value={f.client_id} onChange={(e) => set('client_id', e.target.value)}>
+          <select className="input" value={f.client_id} onChange={(e) => setF((cur) => ({ ...cur, client_id: e.target.value, campus_id: '' }))}>
             <option value="">Internal (no client)</option>
             {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
+        {campuses.length > 0 && (
+          <label className="label flex-[1_1_180px]">Campus
+            <select className="input" value={f.campus_id} onChange={(e) => set('campus_id', e.target.value)}>
+              <option value="">Whole client</option>
+              {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        )}
         <label className="label flex-[2_1_240px]">Project name
           <input className="input" required value={f.name} onChange={(e) => set('name', e.target.value)} />
         </label>

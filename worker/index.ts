@@ -14,7 +14,7 @@ import { applyEdits, autoMark, scanFields, KEY_PATTERN, type Edit, type FieldTyp
 import { Pages, cfHash, contentType, isServerCode, SPECIAL_FILES, toBase64 } from './pages'
 import { UserAdmin } from './users'
 import { handleLeads } from './leads'
-import { FdError, freshdeskConnected, freshdeskReply, freshdeskSync, freshdeskUpdate, handleFreshdeskWebhook } from './freshdesk'
+import { FdError, freshdeskChannels, freshdeskConnected, freshdeskReply, freshdeskSync, freshdeskUpdate, handleFreshdeskWebhook } from './freshdesk'
 import { handleTts } from './tts'
 
 export interface Env {
@@ -29,6 +29,7 @@ export interface Env {
   FRESHDESK_DOMAIN?: string         // Freshdesk sync (worker/freshdesk.ts)
   FRESHDESK_API_KEY?: string
   FRESHDESK_WEBHOOK_SECRET?: string
+  FRESHDESK_ONLY?: string           // optional: only this Freshdesk group/mailbox, e.g. "Technical Department"
 }
 
 interface Site {
@@ -76,6 +77,7 @@ export default {
         case '/api/users/delete': return json(await usersDelete(db, env, String(body.user_id ?? '')))
         case '/api/users/link': return json(await usersLink(db, env, request, String(body.user_id ?? '')))
         // Freshdesk two-way sync (worker/freshdesk.ts)
+        case '/api/freshdesk/channels': return json(await freshdeskChannels(db, env))
         case '/api/freshdesk/sync': return json(await freshdeskSync(db, env, body))
         case '/api/freshdesk/reply': return json(await freshdeskReply(db, env, body))
         case '/api/freshdesk/update': return json(await freshdeskUpdate(db, env, body))

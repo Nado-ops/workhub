@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { CLIENT_STATUS_LABEL, STATUS_STYLE, ticketRef, timeAgo } from '../../lib/format'
 import type { Priority, Ticket } from '../../lib/types'
 import { Check } from 'lucide-react'
+import { useCampuses } from '../../lib/campuses'
 
 const LEVELS: [Priority, string, string][] = [
   ['normal', 'Normal', 'Reply within 1 working day'],
@@ -23,6 +24,12 @@ export default function MyTickets() {
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Campuses (migration 032/033): a campus login's tickets get their campus by themselves;
+  // a whole-company login can pick one.
+  const { campuses } = useCampuses(profile?.client_id)
+  const myCampus = campuses.find((c) => c.id === profile?.campus_id) ?? null
+  const [campusId, setCampusId] = useState('')
+  const campusName = (id: string | null | undefined) => campuses.find((c) => c.id === id)?.name
 
   async function load() {
     const { data } = await supabase.from('tickets').select('*').order('created_at', { ascending: false })
@@ -37,7 +44,14 @@ export default function MyTickets() {
     setError(null)
     const { data, error } = await supabase
       .from('tickets')
-      .insert({ client_id: profile.client_id, title: title.trim(), description: description.trim() || null, priority, created_by: profile.id })
+      .insert({
+        client_id: profile.client_id,
+        title: title.trim(),
+        description: description.trim() || null,
+        priority,
+        created_by: profile.id,
+        ...(campusId && !myCampus ? { campus_id: campusId } : {}), // a campus login's campus is added by the database
+      })
       .select('id').single()
     if (error) { setBusy(false); setError(error.message); return }
     // Attach any screenshots to the new ticket's folder
@@ -48,7 +62,7 @@ export default function MyTickets() {
     }
     setBusy(false)
     setSent(ticketRef(data.id))
-    setTitle(''); setDescription(''); setPriority('normal'); setFiles([])
+    setTitle(''); setDescription(''); setPriority('normal'); setFiles([]); setCampusId('')
     load()
   }
 
@@ -67,7 +81,18 @@ export default function MyTickets() {
 
       <div className="flex flex-wrap items-start gap-4">
         <form onSubmit={submit} className="card flex min-w-0 flex-[1_1_360px] flex-col gap-4 p-5">
-          <h2 className="text-lg font-semibold">Raise a ticket</h2>
+          <div>
+            <h2 className="text-lg font-semibold">Raise a ticket</h2>
+            {myCampus && <p className="text-xs text-muted">For {myCampus.name}</p>}
+          </div>
+          {!myCampus && campuses.length > 0 && (
+            <label className="label">Which campus?
+              <select className="input" value={campusId} onChange={(e) => setCampusId(e.target.value)}>
+                <option value="">Whole company / not sure</option>
+                {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="label">What's the problem?
             <input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Booking form shows an error" />
           </label>
@@ -101,13 +126,16 @@ export default function MyTickets() {
         </form>
 
         <section aria-label="Your tickets" className="card min-w-0 flex-[1.4_1_460px] overflow-hidden">
-          <h2 className="px-5 pt-5 pb-2 text-lg font-semibold">Your tickets</h2>
+          <h2 className="px-5 pt-5 pb-2 text-lg font-semibold">{myCampus ? `${myCampus.name} tickets` : 'Your tickets'}</h2>
           {tickets.length === 0 && <p className="px-5 pb-5 text-sm text-muted">No tickets yet.</p>}
           {tickets.map((t) => (
             <Link key={t.id} to={`/portal/tickets/${t.id}`} className="flex items-start justify-between gap-3 border-t border-line px-5 py-4 no-underline text-text hover:bg-hover">
               <span className="min-w-0">
                 <span className="block font-medium">{t.title}</span>
-                <span className="text-xs text-muted">{ticketRef(t.id)} · opened {timeAgo(t.created_at)}</span>
+                <span className="text-xs text-muted">
+                  {ticketRef(t.id)} · opened {timeAgo(t.created_at)}
+                  {!myCampus && campusName(t.campus_id) && <> · {campusName(t.campus_id)}</>}
+                </span>
               </span>
               <span className={`pill ${STATUS_STYLE[t.status]}`}>● {CLIENT_STATUS_LABEL[t.status]}</span>
             </Link>
