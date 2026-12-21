@@ -31,11 +31,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfileFor(null)
       return
     }
-    const { data } = await supabase
-      .from('profiles')
-      .select('id, email, full_name, job_title, role, client_id, role_id, custom_role:roles(name, permissions)')
-      .eq('id', userId)
-      .single()
+    const cols = 'id, email, full_name, job_title, role, client_id, role_id, custom_role:roles(name, permissions)'
+    let { data, error } = await supabase.from('profiles').select(`${cols}, campus_id`).eq('id', userId).single()
+    // campus_id arrives with migration 033; until it's run, load the profile without it so logins keep working
+    if (error && /campus_id/i.test(error.message)) {
+      ({ data } = await supabase.from('profiles').select(cols).eq('id', userId).single())
+    }
     setProfile((data as Profile | null) ?? null)
     setProfileFor(userId)
   }

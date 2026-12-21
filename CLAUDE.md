@@ -179,6 +179,13 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=â€
   RLS: team reads, admins add/edit/remove, clients read own. Managed in `src/components/ClientCampuses.tsx` (Clients page);
   pickers show only when the client has campuses (`useCampuses` in `src/lib/campuses.ts`). Joins use `withCampus()`, which
   retries without `campus:campuses(name)` if the migration isn't run yet.
+- Campus logins (migration 033): `profiles.campus_id` (client logins; admin sets it on Team & settings under the company;
+  empty = whole company). `my_campus_id()`; "tickets: client reads own" also requires the login's campus when set (replies
+  follow via the tickets rule); trigger `tickets_a_campus_from_login` tags tickets raised by a campus login; only admins change
+  campus (`protect_profile_fields`). Portal My tickets shows "For <campus>" or a campus picker for whole-company logins.
+  AuthProvider/Team load `campus_id` with a fallback if 033 isn't run. Use: one secretary login per campus raises requests.
+- Delete client (Clients page, admin only, type the name): cascades tickets, projects, campuses, contacts; blocked by quotes/
+  invoices (`documents` on delete restrict) on purpose.
 - Group entities (Dec 2026): Two Oceans Education Foundation (parent) and its entities are internal, unbilled clients
   (plan 'Internal (not billed)'): The Leadership College, TLC Academy, TLC Chiefs Academy, Two Oceans Leadership Institute,
   Two Oceans Graduate Institute (TOGI), To Elevate, HIFTH. No parent link in the database yet (only a note).

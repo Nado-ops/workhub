@@ -12,6 +12,7 @@ export interface Profile {
   job_title: string | null
   role: Role
   client_id: string | null
+  campus_id?: string | null // client logins only: their campus (migration 033); empty = whole company
   role_id?: string | null
   access_blocked_until?: string | null
   custom_role?: { name: string; permissions: Permission[] } | null // a custom role on top of "staff" (migration 013)
