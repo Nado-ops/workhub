@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import type { Client } from '../../lib/types'
 import { rand } from '../../lib/format'
 import ClientSupport from '../../components/ClientSupport'
+import ClientCampuses from '../../components/ClientCampuses'
 
 type Row = Client & { tickets: { count: number }[] }
 
@@ -65,6 +66,7 @@ export default function Clients() {
           {selected ? (
             <>
               <ClientForm key={selected.id} client={selected} onSaved={load} />
+              <ClientCampuses key={'c' + selected.id} clientId={selected.id} />
               <ClientSupport key={'s' + selected.id} clientId={selected.id} />
               <ClientPeople key={'p' + selected.id} clientId={selected.id} />
             </>

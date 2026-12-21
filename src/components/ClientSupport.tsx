@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { withCampus } from '../lib/campuses'
 import type { Ticket } from '../lib/types'
 import { STATUS_LABEL, STATUS_STYLE, ticketRef, timeAgo } from '../lib/format'
 
 type Row = Ticket & {
+  campus?: { name: string } | null
   assignee: { full_name: string } | null
   closer: { full_name: string } | null
 }
@@ -47,13 +49,13 @@ export default function ClientSupport({ clientId }: { clientId: string }) {
 
   useEffect(() => {
     const monthStart = startOfMonth().toISOString()
-    supabase.from('tickets')
-      .select('*, assignee:profiles!tickets_assignee_id_fkey(full_name), closer:profiles!tickets_resolved_by_fkey(full_name)')
+    withCampus((campus) => supabase.from('tickets')
+      .select(`*, ${campus}assignee:profiles!tickets_assignee_id_fkey(full_name), closer:profiles!tickets_resolved_by_fkey(full_name)`)
       .eq('client_id', clientId)
       // still open, or closed since the 1st of this month
       .or(`status.not.in.(resolved,closed),resolved_at.gte.${monthStart}`)
       .order('created_at', { ascending: false })
-      .limit(500)
+      .limit(500))
       .then(({ data, error }) => {
         if (error) setError(error.message)
         setRows((data as Row[] | null) ?? [])
@@ -74,6 +76,9 @@ export default function ClientSupport({ clientId }: { clientId: string }) {
       handling: countBy(open, (r) => r.assignee?.full_name ?? 'Not assigned yet'),
       closersWeek: countBy(closedWeek, closerName),
       closersMonth: countBy(closedMonth, closerName),
+      byCampus: rows.some((r) => r.campus)
+        ? countBy(open, (r) => r.campus?.name ?? 'Whole client / not set')
+        : [],
       fromFreshdesk: rows.some((r) => r.external_source === 'freshdesk'),
     }
   }, [rows])
@@ -94,6 +99,17 @@ export default function ClientSupport({ clientId }: { clientId: string }) {
         <Stat label="Closed this month" value={view.closedMonth.length} />
       </dl>
 
+      {view.byCampus.length > 0 && (
+        <section aria-label="Open tickets by campus">
+          <p className="mb-2 text-sm font-semibold">Open by campus</p>
+          <ul className="flex flex-col gap-1 text-sm">
+            {view.byCampus.map(([campus, list]) => (
+              <li key={campus} className="flex justify-between gap-2"><span>{campus}</span><span className="font-medium">{list.length}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-label="Who is handling what">
         <p className="mb-2 text-sm font-semibold">Who’s handling what</p>
         {view.handling.length === 0 && <p className="text-sm text-muted">No open tickets.</p>}
@@ -105,7 +121,7 @@ export default function ClientSupport({ clientId }: { clientId: string }) {
                 {list.slice(0, 5).map((t) => (
                   <li key={t.id} className="flex items-center justify-between gap-2 text-sm">
                     <Link to={`/app/tickets/${t.id}`} className="min-w-0 truncate text-soft no-underline hover:text-accent-text">
-                      {ticketRef(t.id)} · {t.title}
+                      {ticketRef(t.id)} · {t.title}{t.campus && <span className="text-muted"> · {t.campus.name}</span>}
                     </Link>
                     <span className={`pill shrink-0 ${STATUS_STYLE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
                   </li>

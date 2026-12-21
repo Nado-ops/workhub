@@ -9,6 +9,7 @@ import {
   CLIENT_STATUS_LABEL, PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, formatDuration, slaClock, ticketRef, timeAgo,
 } from '../../lib/format'
 import { ArrowUpRight, ChevronLeft, Clock, Play, ScreenShare, Square } from 'lucide-react'
+import { useCampuses } from '../../lib/campuses'
 
 type FullTicket = Ticket & { client: { id: string; name: string; support_hours_per_month: number | null } | null }
 type Msg = TicketMessage & { author: { full_name: string; role: string } | null }
@@ -61,8 +62,8 @@ export default function TicketDetail() {
 
   async function updateTicket(patch: Partial<Ticket>) {
     // Freshdesk tickets: status, priority and assignee change in Freshdesk too (worker/freshdesk.ts).
-    // The client is a Work Hub-only setting, so it's saved straight away.
-    if (ticket?.external_source === 'freshdesk' && !('client_id' in patch)) {
+    // The client and campus are Work Hub-only settings, so they're saved straight away.
+    if (ticket?.external_source === 'freshdesk' && !('client_id' in patch) && !('campus_id' in patch)) {
       setSaveError(null)
       try { await serverApi('freshdesk/update', { ticket_id: ticketId, ...patch }) }
       catch (e) { setSaveError((e as Error).message); return }
@@ -127,6 +128,11 @@ export default function TicketDetail() {
                 </label>
               </>
             )}
+            <CampusPicker
+              clientId={ticket.client_id}
+              value={ticket.campus_id ?? null}
+              onChange={(campus_id) => updateTicket({ campus_id })}
+            />
             <label className="label">Status
               <select className="input" value={ticket.status} onChange={(e) => updateTicket({ status: e.target.value as TicketStatus })}>
                 {(Object.keys(STATUS_LABEL) as TicketStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
@@ -327,5 +333,19 @@ function RemoteSessionCard({
         </div>
       ))}
     </section>
+  )
+}
+
+/** Campus picker for clients with several campuses (migration 032). Hidden when the client has none. */
+function CampusPicker({ clientId, value, onChange }: { clientId: string; value: string | null; onChange: (id: string | null) => void }) {
+  const { campuses } = useCampuses(clientId)
+  if (campuses.length === 0) return null
+  return (
+    <label className="label">Campus
+      <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">Whole client / not sure</option>
+        {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+    </label>
   )
 }

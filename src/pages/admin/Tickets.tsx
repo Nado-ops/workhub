@@ -6,8 +6,9 @@ import { useAuth } from '../../auth/AuthProvider'
 import type { Client, Priority, Ticket } from '../../lib/types'
 import { PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, STATUS_STYLE, slaClock, ticketRef, timeAgo } from '../../lib/format'
 import { Clock, Search } from 'lucide-react'
+import { useCampuses, withCampus } from '../../lib/campuses'
 
-type Row = Ticket & { client: { name: string } | null; assignee: { full_name: string } | null; closer?: { full_name: string } | null }
+type Row = Ticket & { client: { name: string } | null; campus?: { name: string } | null; assignee: { full_name: string } | null; closer?: { full_name: string } | null }
 type Tab = 'all' | 'action' | 'waiting' | 'escalated' | 'closed'
 
 /** The support ticket queue for admin and staff, sorted by deadline. */
@@ -30,11 +31,11 @@ export default function Tickets() {
   const [q, setQ] = useState('')
 
   async function load() {
-    const { data, error } = await supabase
+    const { data, error } = await withCampus((campus) => supabase
       .from('tickets')
-      .select('*, client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name)')
+      .select(`*, ${campus}client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name)`)
       .not('status', 'in', '(resolved,closed)')
-      .order('due_at', { ascending: true })
+      .order('due_at', { ascending: true }))
     if (error) setError(error.message)
     setRows((data as Row[] | null) ?? [])
     setLoading(false)
@@ -52,13 +53,13 @@ export default function Tickets() {
   // Load the closed tickets the first time someone opens the Closed tab.
   useEffect(() => {
     if (tab !== 'closed' || closed) return
-    supabase.from('tickets')
+    withCampus((campus) => supabase.from('tickets')
       // closer = who closed it (migration 030); older tickets fall back to the assignee.
-      .select('*, client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name), closer:profiles!tickets_resolved_by_fkey(full_name)')
+      .select(`*, ${campus}client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name), closer:profiles!tickets_resolved_by_fkey(full_name)`)
       .in('status', ['resolved', 'closed'])
       .order('resolved_at', { ascending: false, nullsFirst: false })
       .order('updated_at', { ascending: false })
-      .limit(300)
+      .limit(300))
       .then(({ data, error }) => { if (error) setError(error.message); setClosed((data as Row[] | null) ?? []) })
   }, [tab, closed])
 
@@ -172,7 +173,10 @@ export default function Tickets() {
                         {r.external_source === 'freshdesk' && <span className="pill ml-1.5 bg-info-soft text-info">Freshdesk</span>}
                       </p>
                     </td>
-                    <td className="td text-soft">{r.client?.name ?? '—'}</td>
+                    <td className="td text-soft">
+                      {r.client?.name ?? '—'}
+                      {r.campus && <p className="mt-0.5 text-xs text-muted">{r.campus.name}</p>}
+                    </td>
                     <td className="td"><span className={`pill ${PRIORITY_STYLE[r.priority]}`}>{PRIORITY_LABEL[r.priority]}</span></td>
                     <td className="td"><span className={`pill gap-1.5 ${STATUS_STYLE[r.status]}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{STATUS_LABEL[r.status]}</span></td>
                     <td className="td text-soft">{(tab === 'closed' ? r.closer?.full_name ?? r.assignee?.full_name : r.assignee?.full_name) || <span className="text-muted">Unassigned</span>}</td>
@@ -192,6 +196,8 @@ export default function Tickets() {
 
 function NewTicketForm({ clients, onCreated }: { clients: Pick<Client, 'id' | 'name'>[]; onCreated: () => void }) {
   const [clientId, setClientId] = useState('')
+  const [campusId, setCampusId] = useState('')
+  const { campuses } = useCampuses(clientId)
   const [title, setTitle] = useState('')
   const [priority, setPriority] = useState<Priority>('normal')
   const [description, setDescription] = useState('')
@@ -201,7 +207,13 @@ function NewTicketForm({ clients, onCreated }: { clients: Pick<Client, 'id' | 'n
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
-    const { error } = await supabase.from('tickets').insert({ client_id: clientId, title: title.trim(), priority, description: description.trim() || null })
+    const { error } = await supabase.from('tickets').insert({
+      client_id: clientId,
+      ...(campusId ? { campus_id: campusId } : {}), // only sent when picked, so this works before migration 032 too
+      title: title.trim(),
+      priority,
+      description: description.trim() || null,
+    })
     setBusy(false)
     if (error) setError(error.message)
     else onCreated()
@@ -214,11 +226,19 @@ function NewTicketForm({ clients, onCreated }: { clients: Pick<Client, 'id' | 'n
   return (
     <form onSubmit={submit} className="card flex flex-wrap items-end gap-3 p-5">
       <label className="label flex-[1_1_200px]">Client
-        <select className="input" required value={clientId} onChange={(e) => setClientId(e.target.value)}>
+        <select className="input" required value={clientId} onChange={(e) => { setClientId(e.target.value); setCampusId('') }}>
           <option value="">Choose…</option>
           {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
+      {campuses.length > 0 && (
+        <label className="label flex-[1_1_180px]">Campus
+          <select className="input" value={campusId} onChange={(e) => setCampusId(e.target.value)}>
+            <option value="">Whole client / not sure</option>
+            {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+      )}
       <label className="label flex-[2_1_260px]">What's the problem?
         <input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>

@@ -55,6 +55,7 @@ export interface Ticket {
   external_source: 'freshdesk' | null // null = made in Work Hub (migration 025)
   external_id: string | null          // Freshdesk ticket number
   external_url: string | null         // open it in Freshdesk
+  campus_id?: string | null           // which campus, for clients with several (migration 032)
 }
 
 export interface TicketMessage {
@@ -96,6 +97,7 @@ export interface Project {
   due_date: string | null
   waiting_on_client: boolean
   created_at: string
+  campus_id?: string | null // which campus, for clients with several (migration 032)
 }
 
 export interface Extra {

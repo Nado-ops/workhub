@@ -173,6 +173,15 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   message listing Freshdesk's groups. Admin "Check groups" on the Tickets Freshdesk card = `/api/freshdesk/channels`.
   Client support at a glance: `src/components/ClientSupport.tsx` on the Clients page (open by who's handling, closed this
   week/month by who closed). Reports → Tickets has Source (Freshdesk / Work Hub) and Client filters + per-person tables.
+- Campuses (migration 032): `campuses` (client_id, name, sort; unique name per client) for clients with several sites
+  (The Leadership College: two main campuses + a junior campus). `tickets.campus_id` / `projects.campus_id` (optional,
+  on delete set null; trigger `campus_matches_client` keeps it on the same client, clears it if the client changes).
+  RLS: team reads, admins add/edit/remove, clients read own. Managed in `src/components/ClientCampuses.tsx` (Clients page);
+  pickers show only when the client has campuses (`useCampuses` in `src/lib/campuses.ts`). Joins use `withCampus()`, which
+  retries without `campus:campuses(name)` if the migration isn't run yet.
+- Group entities (Dec 2026): Two Oceans Education Foundation (parent) and its entities are internal, unbilled clients
+  (plan 'Internal (not billed)'): The Leadership College, TLC Academy, TLC Chiefs Academy, Two Oceans Leadership Institute,
+  Two Oceans Graduate Institute (TOGI), To Elevate, HIFTH. No parent link in the database yet (only a note).
 - `src/components/Rotator.tsx`: one slide at a time, turns every 6 s, pauses on hover/focus, holds 20 s after a manual
   move, pause button, no auto-turn with reduced motion. Used by the leave card and Overview's "Open pipeline by stage"
   (overview + one slide per stage with deal owner). Tickets stay a fixed list on purpose — don't rotate urgent work.
