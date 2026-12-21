@@ -184,6 +184,14 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   follow via the tickets rule); trigger `tickets_a_campus_from_login` tags tickets raised by a campus login; only admins change
   campus (`protect_profile_fields`). Portal My tickets shows "For <campus>" or a campus picker for whole-company logins.
   AuthProvider/Team load `campus_id` with a fallback if 033 isn't run. Use: one secretary login per campus raises requests.
+- View as (Team & settings → "View as", admins only): see Work Hub exactly as another person does, read-only.
+  Worker `/api/users/preview` → `UserAdmin.previewLogin()`: generate_link (magiclink, no email) + /auth/v1/verify on the server;
+  only the access token (~1 h) goes to the browser. Only for people who have logged in before (else it would accept their invite).
+  `src/lib/preview.ts` keeps it in sessionStorage (this tab), makes a second Supabase client whose fetch blocks every write
+  (only GET/HEAD, read-only RPCs in READ_ONLY_RPCS, storage sign). `src/lib/supabase.ts` exports `supabase` as a Proxy to the
+  active client (`auth` is always the admin's own = `baseSupabase`); `serverApi` refuses calls during a preview except
+  cms/status. AuthProvider loads the previewed person's profile; `PreviewBar` (bottom) shows who + Exit preview; auto-ends at expiry.
+  Side effect: the person's "last login" updates when previewed. Add any new read-only RPC used by pages to READ_ONLY_RPCS.
 - Delete client (Clients page, admin only, type the name): cascades tickets, projects, campuses, contacts; blocked by quotes/
   invoices (`documents` on delete restrict) on purpose.
 - Group entities (Dec 2026): Two Oceans Education Foundation (parent) and its entities are internal, unbilled clients

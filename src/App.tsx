@@ -44,6 +44,7 @@ import MyTickets from './pages/client/MyTickets'
 import ClientTicket from './pages/client/ClientTicket'
 import ClientProjects from './pages/client/ClientProjects'
 import ClientInvoices from './pages/client/ClientInvoices'
+import PreviewBar from './components/PreviewBar'
 
 /** Sends each person to the right home page for their role. */
 function Home() {
@@ -57,6 +58,7 @@ function Home() {
 export default function App() {
   return (
     <AuthProvider>
+      <PreviewBar />
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Home />} />
