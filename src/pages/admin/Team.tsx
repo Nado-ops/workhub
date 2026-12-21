@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { serverApi } from '../../lib/api'
 import { useAuth } from '../../auth/AuthProvider'
 import { timeAgo } from '../../lib/format'
+import { startPreview } from '../../lib/preview'
 import { PERMISSIONS, type Client, type Permission, type Profile, type Role } from '../../lib/types'
 import BusinessSettings from '../../components/BusinessSettings'
 import EmailSettings from '../../components/EmailSettings'
@@ -170,6 +171,11 @@ export default function Team() {
                 <td className="td">
                   {ready && p.id !== me?.id && (
                     <div className="flex flex-wrap justify-end gap-2">
+                      <button className="btn-ghost h-8 px-3 text-xs" disabled={!logins?.[p.id]?.last_sign_in_at}
+                        title={logins?.[p.id]?.last_sign_in_at
+                          ? 'See Work Hub exactly as they do (read-only)'
+                          : 'Works once they’ve logged in for the first time'}
+                        onClick={() => act('Opening preview…', () => startPreview(p.id, p.full_name || p.email || 'this person', p.role))}>View as</button>
                       <button className="btn-ghost h-8 px-3 text-xs" title="Emails a link to set a password"
                         onClick={() => act(`Login link sent to ${p.email}.`, () => serverApi('users/link', { user_id: p.id }))}>Send login link</button>
                       <button className="btn-ghost h-8 px-3 text-xs text-danger"

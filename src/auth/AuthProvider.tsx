@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { getPreview } from '../lib/preview'
 import type { Permission, Profile } from '../lib/types'
 
 interface AuthState {
@@ -25,7 +26,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // arrives first and the profile a moment later; until they match we're still loading.
   const [profileFor, setProfileFor] = useState<string | null>(null)
 
-  async function loadProfile(userId: string | undefined) {
+  async function loadProfile(loggedInId: string | undefined) {
+    // During "View as" we load the previewed person's profile, so menus and pages are theirs (src/lib/preview.ts)
+    const userId = loggedInId ? (getPreview()?.userId ?? loggedInId) : undefined
     if (!userId) {
       setProfile(null)
       setProfileFor(null)
@@ -130,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [userId])
 
-  const loading = starting || (!!session && profileFor !== session.user.id)
+  const loading = starting || (!!session && profileFor !== (getPreview()?.userId ?? session.user.id))
 
   const value: AuthState = {
     session,
