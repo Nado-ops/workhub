@@ -6,6 +6,7 @@ import { rand } from '../../lib/format'
 import ClientSupport from '../../components/ClientSupport'
 import ClientCampuses from '../../components/ClientCampuses'
 import { useAuth } from '../../auth/AuthProvider'
+import { Lock } from 'lucide-react'
 
 type Row = Client & { tickets: { count: number }[] }
 
@@ -52,6 +53,11 @@ export default function Clients() {
                   <tr key={c.id} onClick={() => setPick(c.id)} className={`cursor-pointer ${pick === c.id ? 'bg-hover' : 'hover:bg-hover'}`}>
                     <td className="td font-medium">
                       <button className="cursor-pointer text-left" aria-pressed={pick === c.id}>{c.name}</button>
+                      {c.is_private && (
+                        <span className="pill ml-2 text-muted" title="Private: only you can see this client">
+                          <Lock size={12} strokeWidth={1.75} aria-hidden="true" className="mr-1 inline" />Private
+                        </span>
+                      )}
                     </td>
                     <td className="td text-soft">{c.plan || '—'}</td>
                     <td className="td text-soft">{c.monthly_fee ? rand(Number(c.monthly_fee)) : '—'}</td>
@@ -88,6 +94,9 @@ function ClientForm({ client, onSaved }: { client?: Client; onSaved: () => void 
   const [hours, setHours] = useState(String(client?.support_hours_per_month ?? ''))
   const [notes, setNotes] = useState(client?.notes ?? '')
   const [billing, setBilling] = useState(client?.billing_details ?? '')
+  const [isPrivate, setIsPrivate] = useState(Boolean(client?.is_private))
+  const { profile } = useAuth()
+  const isAdmin = profile?.role === 'admin'
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -101,6 +110,8 @@ function ClientForm({ client, onSaved }: { client?: Client; onSaved: () => void 
       support_hours_per_month: Number(hours) || 0,
       notes: notes.trim() || null,
       billing_details: billing.trim() || null,
+      // Only sent when it changes, so saving works before migration 034 is run (and staff never send it)
+      ...(isPrivate !== Boolean(client?.is_private) ? { is_private: isPrivate } : {}),
     }
     const { error } = client
       ? await supabase.from('clients').update(row).eq('id', client.id)
@@ -131,6 +142,17 @@ function ClientForm({ client, onSaved }: { client?: Client; onSaved: () => void 
       <label className="label basis-full">Internal notes
         <textarea className="input h-20 py-2" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
+      {isAdmin && (
+        <label className="flex basis-full items-start gap-2.5 text-sm text-soft">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-accent" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
+          <span>
+            <span className="font-medium text-text">Private (only me)</span>
+            <span className="block text-xs text-muted">
+              Staff won’t see this client or anything linked to it: tickets, projects, contacts, campuses, tasks. Leave it off for clients the team works on.
+            </span>
+          </span>
+        </label>
+      )}
       <button className="btn-primary" disabled={busy}>{client ? 'Save changes' : 'Add client'}</button>
       {msg && <span className="text-sm text-muted">{msg}</span>}
       {client && <Link to={`/app/report?client=${client.id}`} className="btn-ghost no-underline">Monthly report</Link>}
