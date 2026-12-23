@@ -25,8 +25,8 @@ keep code readable, and add short comments where something isn't obvious.
   Fonts are bundled (`@fontsource`, imported in `main.tsx`) — don't load them from Google.
   Font: Plus Jakarta Sans everywhere. Page titles (every `h1` inside `<main data-shell>`, automatic) and big numbers
   (`font-display`) are bold and tight — no serif (Nadeem, Dec 2026: the tall serif looked stretched). Admin menu (`AdminLayout.tsx`): glossy navy panel (`ks-panel`) + warm-white
-  rail with quick buttons; items are glass pills (`ks-pill`); top links then folding groups (Service, Clients, Money,
-  Workspace, HR, System — add new pages to `GROUPS`, with an icon from `ICONS`); sub-pages hang off a line with dots, the current
+  rail with quick buttons; items are glass pills (`ks-pill`); top links (Overview, My work, Calendar, Clients, Projects: always visible) then folding groups (Support, Business,
+  Resources, Team, Study, Settings — add new pages to `GROUPS`, with an icon from `ICONS`); sub-pages hang off a line with dots, the current
   one glows gold. The white notch (`ks-notch`) slides to the current page (or its group) and joins the rail. Amber badges =
   live counts (open tickets, my open tasks, events today). ⌘K / Ctrl+K opens page search. The menu folds to the rail on desktop.
   Top bar: breadcrumb, search, date/time, calendar, gold tasks button, bell, initials. Pages fade in (`page-in`); respect
@@ -127,6 +127,15 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
 - Workflow & training (migration 016): `workflow_steps` + `training_sessions` per project, shown by
   `src/components/ProjectWorkflow.tsx` (editable in the admin project editor, read-only on client My projects).
   Clients confirm training with `confirm_training()`.
+- Client page (`/app/clients/:id`, `ClientPage.tsx`): everything about one client in one place (Nadeem, Dec 2026): projects, support
+  and tasks, people, websites and logins (same `LoginRow` as the vault, so views are still logged), deals, quotes/invoices, vendors, reports.
+- Project page (`/app/projects/:id`, `ProjectPage.tsx`, migration 035): overview (waiting on whom, next up, key facts, links, updates),
+  checklist, work done, how it's done, resources, updates, tasks and tickets, details. The tab is in the address (`?tab=`).
+  Tables: `project_items` (status todo/doing/waiting/done, `waiting_on`, done_on, client_visible; a trigger sets
+  `projects.progress` = done / all), `project_resources` (links only, never passwords), `project_updates` (notes/decisions),
+  `projects.summary` (client can read it). Clients read only client_visible items; the portal shows the done ones as "Work done so far".
+  Data helpers in `src/lib/projects.ts`. One-off starter lists live in `supabase/seeds/`.
+  Nadeem's rule: ALL TO ELEVATE work, checks and blockers go into its project here, with the date it was done.
 - Work-done report (migration 016): `client_work_report(client, from, to)` → `src/pages/WorkReport.tsx` at
   `/app/work-report` and `/portal/work-report` (remote sessions, tickets, training, projects; internal tasks team-only).
 - Study library (migration 022, `/app/study/library`, owner only like study reminders): `study_courses` → `study_units`

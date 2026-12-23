@@ -3,6 +3,8 @@ import { supabase } from '../../lib/supabase'
 import type { Extra, Project } from '../../lib/types'
 import { PHASE_LABEL, rand, shortDate } from '../../lib/format'
 import PhaseSteps from '../../components/PhaseSteps'
+import type { ProjectItem } from '../../components/ProjectChecklist'
+import WorkDone from '../../components/WorkDone'
 import ProjectWorkflow from '../../components/ProjectWorkflow'
 
 type Row = Project & { extras: Extra[] }
@@ -11,6 +13,7 @@ type Row = Project & { extras: Extra[] }
 export default function ClientProjects() {
   const [rows, setRows] = useState<Row[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [items, setItems] = useState<ProjectItem[]>([])
   const [busyId, setBusyId] = useState<string | null>(null)
 
   async function load() {
@@ -18,6 +21,9 @@ export default function ClientProjects() {
     const { data, error } = await supabase.from('projects').select('*, extras(*)').neq('status', 'done').order('due_date')
     if (error) setError(error.message)
     setRows((data as Row[] | null) ?? [])
+    // Only items the team marked "show to client" come back (stays empty until migration 035 is run)
+    const shared = await supabase.from('project_items').select('*').order('position')
+    setItems((shared.data as ProjectItem[] | null) ?? [])
   }
   useEffect(() => { load() }, [])
 
@@ -47,6 +53,7 @@ export default function ClientProjects() {
               <div>
                 <h2 className="text-lg font-semibold">{p.name}</h2>
                 <p className="text-sm text-muted">{p.type ?? 'Project'} · {p.due_date ? `due ${shortDate(p.due_date)}` : 'no due date yet'}</p>
+                {p.summary && <p className="mt-2 text-sm text-soft">{p.summary}</p>}
               </div>
               <span className="pill bg-success-soft text-success">{p.progress}% done</span>
             </div>
@@ -95,6 +102,13 @@ export default function ClientProjects() {
                   </div>
                 ))}
                 {waiting.length > 0 && <p className="mt-3 text-xs text-warn">{waiting.length} waiting for your answer.</p>}
+              </div>
+            )}
+
+            {items.some((i) => i.project_id === p.id && i.status === 'done') && (
+              <div className="border-t border-line pt-4">
+                <h3 className="mb-3 font-semibold">Work done so far</h3>
+                <WorkDone items={items.filter((i) => i.project_id === p.id)} />
               </div>
             )}
 

@@ -16,6 +16,7 @@ export interface Task {
   created_by: string | null
   due_on: string | null
   client_id: string | null
+  project_id: string | null
   done_at: string | null
   created_at: string
   assignee: { full_name: string; email: string | null } | null
@@ -127,7 +128,10 @@ export function TaskCard({ task: t, showAssignee, onOpen, onChange }: { task: Ta
 const WHOLE_TEAM = 'whole-team'
 
 /** Add or edit a task. */
-export function TaskForm({ task, onDone, defaultAssignee }: { task: Task | null; onDone: () => void; defaultAssignee?: string }) {
+export function TaskForm({ task, onDone, defaultAssignee, clientId, projectId }: {
+  task: Task | null; onDone: () => void; defaultAssignee?: string
+  clientId?: string | null; projectId?: string // filled in when a task is added from a client's or project's page
+}) {
   const { profile } = useAuth()
   const team = useTeam()
   const [clients, setClients] = useState<{ id: string; name: string }[]>([])
@@ -137,7 +141,7 @@ export function TaskForm({ task, onDone, defaultAssignee }: { task: Task | null;
   const [due, setDue] = useState(task?.due_on ?? '')
   const [priority, setPriority] = useState(task?.priority ?? 'normal')
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'todo')
-  const [client, setClient] = useState(task?.client_id ?? '')
+  const [client, setClient] = useState(task?.client_id ?? clientId ?? '')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -146,7 +150,7 @@ export function TaskForm({ task, onDone, defaultAssignee }: { task: Task | null;
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const row = { title: title.trim(), description: description.trim() || null, assignee_id: assignee || null, due_on: due || null, priority, status, client_id: client || null }
+    const row = { title: title.trim(), description: description.trim() || null, assignee_id: assignee || null, due_on: due || null, priority, status, client_id: client || null, ...(!task && projectId ? { project_id: projectId } : {}) }
     let error
     if (task) {
       ({ error } = await supabase.from('tasks').update(row).eq('id', task.id))

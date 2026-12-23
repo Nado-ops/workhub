@@ -319,7 +319,7 @@ export function TeamPulse({ rows }: { rows: PersonLoad[] }) {
               <div className="flex min-w-0 flex-col gap-1.5">
                 {r.projects.length === 0 && <span className="text-xs text-muted">No project tasks</span>}
                 {r.projects.slice(0, 3).map((p) => (
-                  <Link key={p.id} to="/app/projects" className="group flex min-w-0 items-center gap-2.5 no-underline text-text">
+                  <Link key={p.id} to={`/app/projects/${p.id}`} className="group flex min-w-0 items-center gap-2.5 no-underline text-text">
                     <span className="min-w-0 flex-1 truncate text-xs group-hover:text-accent-text">{p.name}</span>
                     <span className="h-1 w-16 shrink-0 rounded-full bg-white/[0.08]">
                       <span className="block h-full rounded-full bg-success/80" style={{ width: `${p.progress}%` }} />

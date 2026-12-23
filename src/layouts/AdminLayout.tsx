@@ -36,15 +36,18 @@ interface Group {
 type BadgeKey = 'tickets' | 'tasks' | 'events'
 const TEAM: Role[] = ['admin', 'staff']
 
+// Clients and Projects sit at the top, always visible: they're where all the work hangs together.
 const TOP: Item[] = [
   { to: '/app', label: 'Overview', roles: TEAM, icon: 'home' },
-  { to: '/app/calendar', label: 'Calendar', roles: TEAM, icon: 'calendar', badge: 'events' },
   { to: '/app/my-work', label: 'My work', roles: TEAM, icon: 'inbox', badge: 'tasks' },
+  { to: '/app/calendar', label: 'Calendar', roles: TEAM, icon: 'calendar', badge: 'events' },
+  { to: '/app/clients', label: 'Clients', roles: TEAM, icon: 'people' },
+  { to: '/app/projects', label: 'Projects', roles: TEAM, icon: 'folder' },
 ]
 
 const GROUPS: Group[] = [
   {
-    key: 'service', label: 'Service', icon: 'ticket', items: [
+    key: 'support', label: 'Support', icon: 'ticket', items: [
       { to: '/app/tickets', label: 'Support tickets', roles: TEAM, icon: 'ticket', badge: 'tickets' },
       { to: '/app/tickets?view=closed', label: 'Closed tickets', roles: TEAM, icon: 'archive' },
       { to: '/app/tasks', label: 'Tasks', roles: TEAM, icon: 'tasks' },
@@ -52,41 +55,38 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    key: 'clients', label: 'Clients', icon: 'people', items: [
-      { to: '/app/clients', label: 'Clients', roles: TEAM, icon: 'people' },
-      { to: '/app/projects', label: 'Projects', roles: TEAM, icon: 'folder' },
+    key: 'business', label: 'Business', icon: 'dollar', items: [
       { to: '/app/pipeline', label: 'CRM pipeline', roles: TEAM, icon: 'funnel' },
-      { to: '/app/websites', label: 'Websites', roles: TEAM, icon: 'globe' },
-      { to: '/app/logins', label: 'Logins vault', roles: TEAM, icon: 'lock' },
-    ],
-  },
-  {
-    key: 'money', label: 'Money', icon: 'dollar', items: [
       { to: '/app/finance', label: 'Finance', roles: TEAM, perm: 'finance', icon: 'receipt' },
       { to: '/app/vendors', label: 'Vendors', roles: TEAM, perm: 'finance', icon: 'store' },
       { to: '/app/reports', label: 'Reports', roles: TEAM, icon: 'chart' },
     ],
   },
   {
-    key: 'workspace', label: 'Workspace', icon: 'check', items: [
-      { to: '/app/announcements', label: 'Announcements', roles: TEAM, icon: 'megaphone' },
+    key: 'resources', label: 'Resources', icon: 'book', items: [
+      { to: '/app/websites', label: 'Websites', roles: TEAM, icon: 'globe' },
+      { to: '/app/logins', label: 'Logins vault', roles: TEAM, icon: 'lock' },
       { to: '/app/knowledge', label: 'Knowledge base', roles: TEAM, icon: 'book' },
-      { to: '/app/compliance', label: 'Compliance', roles: TEAM, icon: 'shield' },
       { to: '/app/tools', label: 'Tools', roles: TEAM, icon: 'wrench' },
+    ],
+  },
+  {
+    key: 'team', label: 'Team', icon: 'person', items: [
+      { to: '/app/hr', label: 'HR & people', staffLabel: 'My HR', roles: TEAM, icon: 'person' },
+      { to: '/app/leave-rules', label: 'Leave rules', roles: TEAM, icon: 'scale' },
+      { to: '/app/grievances', label: 'Grievances', roles: TEAM, icon: 'grievance' },
+      { to: '/app/announcements', label: 'Announcements', roles: TEAM, icon: 'megaphone' },
+      { to: '/app/compliance', label: 'Compliance', roles: TEAM, icon: 'shield' },
+    ],
+  },
+  {
+    key: 'study', label: 'Study', icon: 'cap', items: [
       { to: '/app/study', label: 'Study reminders', roles: ['admin'], icon: 'cap' },
       { to: '/app/study/library', label: 'Study library', roles: ['admin'], icon: 'library' },
     ],
   },
   {
-    // Everyone's own HR things live here (staff never see the admin-only System group).
-    key: 'hr', label: 'HR', icon: 'person', items: [
-      { to: '/app/hr', label: 'HR & people', staffLabel: 'My HR', roles: TEAM, icon: 'person' },
-      { to: '/app/leave-rules', label: 'Leave rules', roles: TEAM, icon: 'scale' },
-      { to: '/app/grievances', label: 'Grievances', roles: TEAM, icon: 'grievance' },
-    ],
-  },
-  {
-    key: 'system', label: 'System', icon: 'sliders', items: [
+    key: 'settings', label: 'Settings', icon: 'sliders', items: [
       { to: '/app/team', label: 'Team & settings', roles: ['admin'], icon: 'gear' },
       { to: '/app/activity', label: 'Activity log', roles: ['admin'], icon: 'pulse' },
     ],
