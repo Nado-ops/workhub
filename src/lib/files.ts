@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 // Nobody gets a permanent public link: we ask for a link that works for
 // one minute each time someone opens a file.
 
-export type Bucket = 'receipts' | 'hr-docs' | 'ticket-files' | 'study-files'
+export type Bucket = 'receipts' | 'hr-docs' | 'ticket-files' | 'study-files' | 'project-files'
 
 export const MAX_FILE_MB = 10
 export const ACCEPT = 'image/*,application/pdf'
@@ -12,6 +12,10 @@ export const ACCEPT = 'image/*,application/pdf'
 // The study library (migration 022) also takes Word, PowerPoint and text files, up to 25 MB
 export const STUDY_MAX_FILE_MB = 25
 export const STUDY_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,.doc,.docx,.ppt,.pptx,.txt'
+
+// Project documents (migration 036)
+export const PROJECT_MAX_FILE_MB = 25
+export const PROJECT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt'
 
 /** Upload a file into `folder` and return its path in the bucket. */
 export async function uploadFile(bucket: Bucket, folder: string, file: File, maxMb = MAX_FILE_MB): Promise<string> {

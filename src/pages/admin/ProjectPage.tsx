@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ExternalLink } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { listFiles } from '../../lib/files'
 import { rand, shortDate, STATUS_LABEL, STATUS_STYLE, ticketRef, todayISO } from '../../lib/format'
 import { blockedBy, friendlyError, loadProject, type FullProject, type ProjectResource, type ProjectUpdate } from '../../lib/projects'
 import { personName, useTeam } from '../../lib/team'
@@ -10,6 +11,7 @@ import Tabs from '../../components/Tabs'
 import PhaseSteps from '../../components/PhaseSteps'
 import ProgressTrack from '../../components/ProgressTrack'
 import ProjectChecklist, { type ProjectItem } from '../../components/ProjectChecklist'
+import ProjectFiles from '../../components/ProjectFiles'
 import ProjectResources from '../../components/ProjectResources'
 import ProjectUpdates, { UpdateList } from '../../components/ProjectUpdates'
 import LogWork from '../../components/LogWork'
@@ -65,7 +67,13 @@ export default function ProjectPage() {
 
   async function remove() {
     if (!project) return
-    if (window.prompt(`This deletes the project with its checklist, links and updates. Type its name to confirm: ${project.name}`)?.trim() !== project.name.trim()) return
+    if (window.prompt(`This deletes the project with its checklist, files, links and updates. Type its name to confirm: ${project.name}`)?.trim() !== project.name.trim()) return
+    // Files first: once the project is gone, nobody may open or delete them any more
+    const files = await listFiles('project-files', project.id)
+    if (files.length) {
+      const { error } = await supabase.storage.from('project-files').remove(files.map((f) => f.path))
+      if (error) return window.alert(error.message)
+    }
     const { error } = await supabase.from('projects').delete().eq('id', project.id)
     if (error) window.alert(error.message)
     else navigate('/app/projects')
@@ -117,7 +125,7 @@ export default function ProjectPage() {
           { key: 'checklist', label: 'Checklist', count: items.filter((i) => i.status !== 'done').length },
           { key: 'done', label: 'Work done', count: items.filter((i) => i.status === 'done').length },
           { key: 'steps', label: 'How it’s done' },
-          { key: 'resources', label: 'Resources', count: resources.length },
+          { key: 'resources', label: 'Files and links' },
           { key: 'updates', label: 'Updates', count: updates.length },
           { key: 'tasks', label: 'Tasks and tickets', count: openTasks.length + tickets.length },
           { key: 'details', label: 'Details' },
@@ -127,7 +135,15 @@ export default function ProjectPage() {
           {tab === 'checklist' && <ProjectChecklist key={saves} projectId={project.id} onChange={load} />}
           {tab === 'done' && <WorkDone items={items} />}
           {tab === 'steps' && <ProjectWorkflow projectId={project.id} editable />}
-          {tab === 'resources' && <ProjectResources projectId={project.id} rows={resources} onChange={load} />}
+          {tab === 'resources' && (
+            <div className="flex flex-col gap-8">
+              <ProjectFiles projectId={project.id} />
+              <section aria-labelledby="all-links-title">
+                <h2 id="all-links-title" className="mb-3 text-lg font-semibold">Links</h2>
+                <ProjectResources projectId={project.id} rows={resources} onChange={load} />
+              </section>
+            </div>
+          )}
           {tab === 'updates' && <ProjectUpdates projectId={project.id} rows={updates} onChange={load} />}
           {tab === 'tasks' && <TasksAndTickets project={project} tasks={tasks} tickets={tickets} onChange={load} />}
           {tab === 'details' && (
@@ -216,8 +232,8 @@ function Overview({ project, items, resources, updates, go }: {
 
         <section aria-labelledby="links-title">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="links-title" className="text-lg font-semibold">Resources</h2>
-            <button className="min-h-8 cursor-pointer text-sm text-accent-text hover:underline" onClick={() => go('resources')}>{resources.length ? 'See all' : 'Add links'}</button>
+            <h2 id="links-title" className="text-lg font-semibold">Files and links</h2>
+            <button className="min-h-8 cursor-pointer text-sm text-accent-text hover:underline" onClick={() => go('resources')}>{'Open'}</button>
           </div>
           {resources.length === 0 && <p className="mt-2 text-sm text-muted">No links yet.</p>}
           <ul className="mt-1">
