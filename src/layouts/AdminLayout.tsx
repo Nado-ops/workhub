@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { canDo, useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import type { Permission, Profile, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
 import {
-  Activity, Archive, BookOpen, CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Download, FolderKanban, Funnel,
-  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, MessageSquareWarning, Plus,
-  ReceiptText, Scale, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles as SparklesIcon, SquareCheckBig, Store, Ticket, UserRound,
+  Activity, Archive, BookOpen, CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, FolderKanban, Funnel,
+  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, MessageSquareWarning, LogOut, Pin, PinOff,
+  ReceiptText, Scale, Search, Settings, ShieldCheck, SlidersHorizontal, SquareCheckBig, Store, Ticket, UserRound,
   Users, Wallet, Wrench, type LucideIcon,
 } from 'lucide-react'
 
@@ -137,17 +137,21 @@ export default function AdminLayout() {
   const role = profile?.role ?? 'staff'
   const badges = useBadges(profile, pathname)
 
-  // Phone: the menu slides in from the left. Desktop: it can fold away to just the white rail.
+  // Phone: the menu slides in from the left. Desktop: a slim strip of icons that opens while you
+  // point at it (or tab into it), on top of the page. "Keep open" pins it.
   const [menuPath, setMenuPath] = useState<string | null>(null)
   const menuOpen = menuPath === pathname
   const closeMenu = () => setMenuPath(null)
-  const [folded, setFolded] = useState(() => {
-    try { return localStorage.getItem('wh-menu-folded') === '1' } catch { return false }
+  const [peek, setPeek] = useState(false)
+  const [pinned, setPinned] = useState(() => {
+    try { return localStorage.getItem('wh-menu-pinned') === '1' } catch { return false }
   })
-  const toggleFold = () => setFolded((f) => {
-    try { localStorage.setItem('wh-menu-folded', f ? '0' : '1') } catch { /* storage unavailable */ }
-    return !f
-  })
+  const togglePin = () => {
+    try { localStorage.setItem('wh-menu-pinned', pinned ? '0' : '1') } catch { /* storage unavailable */ }
+    setPinned(!pinned)
+    if (pinned) setPeek(false)
+  }
+  const wide = menuOpen || pinned || peek // are the names showing, or just the icons?
   const [paletteOpen, setPaletteOpen] = useState(false)
 
   useEffect(() => {
@@ -175,14 +179,10 @@ export default function AdminLayout() {
   const flat = useMemo(() => [...top, ...groups.flatMap((g) => g.items)], [top, groups])
   const labelOf = (i: Item) => (role === 'staff' && i.staffLabel && !canDo(profile, 'hr') ? i.staffLabel : i.label)
 
-  // The group holding the page we're on is always open; others open when you click them.
+  // One group is open at a time, so the menu stays short. It starts on the group of the page you're on.
   const activeGroup = groups.find((g) => g.items.some((i) => matches(i.to, pathname, search)))?.key
-  const [opened, setOpened] = useState<Record<string, boolean>>({})
-  const isOpen = (key: string) => opened[key] ?? key === activeGroup
-  useEffect(() => {
-    if (activeGroup) setOpened((o) => ({ ...o, [activeGroup]: true }))
-  }, [activeGroup])
-
+  const [picked, setPicked] = useState<{ on: string | undefined; key: string | null }>({ on: activeGroup, key: activeGroup ?? null })
+  const openGroup = picked.on === activeGroup ? picked.key : activeGroup ?? null
   // Where you are, for the breadcrumb: "Work Hub › Money › Finance".
   const currentItem = flat.filter((i) => matches(i.to, pathname, search)).sort((a, b) => b.to.length - a.to.length)[0]
   const currentGroup = groups.find((g) => currentItem && g.items.includes(currentItem))
@@ -190,55 +190,17 @@ export default function AdminLayout() {
   const initials = (profile?.full_name || profile?.email || '?')
     .split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
 
-  /* ---------- The sliding white notch ----------
-     It sits behind the menu and glides to the item for the page you're on
-     (or to the group header, when the page lives inside a group). */
-  const list = useRef<HTMLDivElement>(null)
-  const [notch, setNotch] = useState<{ top: number; height: number } | null>(null)
-  const measure = useCallback(() => {
-    const box = list.current
-    const target = box?.querySelector<HTMLElement>('[data-notch="on"]')
-    if (!box || !target) { setNotch(null); return }
-    setNotch({ top: target.offsetTop, height: target.offsetHeight })
-  }, [])
-  useLayoutEffect(measure, [measure, pathname, search, opened, folded, menuOpen, groups])
-  useEffect(() => {
-    // Groups fold open with an animation, so keep following the item while things move.
-    const box = list.current
-    if (!box) return
-    const ro = new ResizeObserver(measure)
-    Array.from(box.children).forEach((c) => ro.observe(c))
-    return () => ro.disconnect()
-  }, [measure, groups])
-  useEffect(() => {
-    list.current?.querySelector('[data-notch="on"]')?.scrollIntoView({ block: 'nearest' })
-  }, [pathname, menuOpen])
-
-  const badge = (n: number, dark = false) =>
-    n > 0 ? (
-      <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums ${dark ? 'bg-sidebar-active-text text-sidebar-active' : 'bg-badge text-badge-ink shadow-[0_2px_8px_-2px_rgba(244,170,76,0.7)]'}`}>
-        {n > 99 ? '99+' : n}
-      </span>
-    ) : null
-
-  const rail = (
-    // The white rail down the right of the panel, with quick actions (like the reference's coloured squares).
-    <div className="relative z-10 flex w-[58px] shrink-0 flex-col items-center gap-2.5 rounded-r-[30px] bg-rail py-4">
-      {folded && (
-        <button type="button" onClick={toggleFold} aria-label="Open the menu" title="Open the menu"
-          className="hidden size-10 cursor-pointer place-items-center rounded-xl bg-rail-btn text-rail-ink hover:brightness-95 md:grid">
-          <Icon name="chevronRight" />
-        </button>
-      )}
-      <RailButton to="/app/tickets" label="Support tickets" icon="ticket" strong />
-      {canDo(profile, 'finance') && <RailButton to="/app/finance" label="Finance" icon="receipt" />}
-      <RailButton to="/app/tasks" label="Tasks" icon="plus" />
-      <RailButton to="/app/reports" label="Reports" icon="download" />
-    </div>
-  )
+  // The count next to a name, or a small dot on the icon while the menu is slim
+  const badge = (n: number) =>
+    n === 0 ? null : wide
+      ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-badge-ink tabular-nums">{n > 99 ? '99+' : n}</span>
+      : <span className="absolute top-2 right-2.5 size-2 rounded-full bg-badge"><span className="sr-only">{n} open</span></span>
+  const row = 'relative flex h-11 w-full shrink-0 cursor-pointer items-center gap-3.5 rounded-xl px-[15px] text-left text-sm no-underline transition-colors md:h-10'
+  const tone = (on: boolean) => (on ? 'bg-white/[0.07] font-semibold text-text [&>svg]:text-accent' : 'text-soft hover:bg-white/[0.05] hover:text-text')
+  const name = `min-w-0 flex-1 truncate transition-opacity duration-150 ${wide ? '' : 'md:opacity-0'}`
 
   return (
-    <div className="relative isolate flex min-h-screen flex-wrap items-start max-md:content-start">
+    <div className="relative isolate flex items-start max-md:min-h-screen max-md:flex-col md:h-dvh md:overflow-hidden">
       <Sparkles />
 
       {/* Phone header */}
@@ -249,80 +211,64 @@ export default function AdminLayout() {
       </header>
       {menuOpen && <button type="button" aria-label="Close navigation backdrop" onClick={closeMenu} className="fixed inset-0 z-40 bg-ink/70 backdrop-blur-sm md:hidden" />}
 
-      {/* The side panel: glossy navy column + warm-white rail. Floats with a gap on desktop and stays put while you scroll. */}
-      <nav id="workhub-menu" aria-label="Main"
-        className={`${menuOpen ? 'flex' : 'hidden'} fixed inset-y-2 left-2 z-50 w-[min(88%,340px)] overflow-hidden rounded-[30px] border border-white/10 md:sticky md:top-3 md:z-10 md:m-3 md:mr-0 md:flex md:h-[calc(100dvh-1.5rem)] ${folded ? 'md:w-[58px]' : 'md:w-[300px]'}`}>
-        <div className={`ks-panel relative flex min-w-0 flex-1 flex-col py-3 pl-3 ${folded ? 'md:hidden' : ''}`}>
-          {/* Brand card */}
-          <div className="mr-3 flex items-center gap-3 rounded-full py-1 pl-1">
-            <span className="ks-pill grid size-12 shrink-0 place-items-center rounded-full">
-              <img src="/logo-mark-light-sm.png" alt="" className="h-6 w-auto" />
-            </span>
-            <NavLink to="/app" end onClick={closeMenu} className="min-w-0 flex-1 no-underline text-text">
-              <span className="block truncate text-[15px] font-bold">Work Hub</span>
-              <span className="block truncate text-xs text-soft/80">Small steps. Real progress.</span>
+      {/* The side menu. The outer box keeps its place in the page; the inner one grows over the page when it opens. */}
+      <div className={`z-50 md:relative md:m-3 md:mr-0 md:shrink-0 ${pinned ? 'md:w-[248px]' : 'md:w-14'}`}>
+        <nav id="workhub-menu" aria-label="Main"
+          onMouseEnter={() => setPeek(true)} onMouseLeave={() => setPeek(false)}
+          onFocus={() => setPeek(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPeek(false) }}
+          className={`${menuOpen ? 'flex' : 'hidden'} side-menu fixed inset-y-2 left-2 w-[min(86%,300px)] flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-panel md:absolute md:inset-auto md:top-0 md:left-0 md:flex md:max-h-[calc(100dvh-1.5rem)] ${wide ? 'md:w-[248px]' : 'md:w-14'} ${peek && !pinned ? 'md:shadow-[0_24px_48px_-20px_rgba(0,0,0,0.8)]' : ''}`}>
+          <div className="flex h-14 shrink-0 items-center gap-3 pl-3.5">
+            <NavLink to="/app" end onClick={closeMenu} aria-label="Work Hub home" className="flex min-w-0 flex-1 items-center gap-3 text-text no-underline">
+              <span className="grid w-7 shrink-0 place-items-center"><img src="/logo-mark-light-sm.png" alt="" className="h-5 w-auto" /></span>
+              <span className={`${name} text-[15px] font-bold`}>Work Hub</span>
             </NavLink>
-            <button type="button" onClick={() => (menuOpen ? closeMenu() : toggleFold())} aria-label="Fold the menu away" title="Fold the menu away"
-              className="ks-pill grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-soft hover:text-text">
-              <Icon name="chevronLeft" size={14} />
-            </button>
+            {wide && (
+              <button type="button" onClick={menuOpen ? closeMenu : togglePin} aria-pressed={menuOpen ? undefined : pinned}
+                aria-label={menuOpen ? 'Close the menu' : pinned ? 'Make the menu slim' : 'Keep the menu open'} title={menuOpen ? 'Close' : pinned ? 'Make the menu slim' : 'Keep open'}
+                className="mr-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-muted hover:bg-white/[0.05] hover:text-text">
+                <Icon name={menuOpen ? 'chevronLeft' : pinned ? 'unpin' : 'pin'} size={16} />
+              </button>
+            )}
           </div>
 
-          {/* Search everything */}
-          <button type="button" onClick={() => setPaletteOpen(true)}
-            className="ks-pill mt-3 mr-3 flex h-11 cursor-pointer items-center gap-3 rounded-full px-4 text-left text-sm text-muted">
-            <Icon name="search" size={16} />
-            <span className="flex-1 truncate">Search everything</span>
-            <kbd className="rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-soft">⌘K</kbd>
-          </button>
+          <div className="side-scroll flex min-h-0 flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-1 pb-1">
+            <button type="button" onClick={() => setPaletteOpen(true)} title={wide ? undefined : 'Search'} className={`${row} ${tone(false)}`}>
+              <Icon name="search" /><span className={name}>Search</span>
+              {wide && <kbd className="font-sans text-[11px] text-muted">⌘K</kbd>}
+            </button>
 
-          {/* Links. The notch lives in here and slides behind them. */}
-          <div ref={list} className="nav-scroll relative mt-3 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden py-6 pr-0">
-            {notch && <span aria-hidden="true" className="ks-notch left-0" style={{ top: notch.top, height: notch.height }} />}
+            {top.map((i) => (
+              <NavLink key={i.to} to={i.to} end={i.to === '/app'} onClick={closeMenu} className={`${row} ${tone(matches(i.to, pathname, search))}`}>
+                <Icon name={i.icon} /><span className={name}>{labelOf(i)}</span>
+                {i.badge && badge(badges[i.badge])}
+              </NavLink>
+            ))}
 
-            {top.map((i) => {
-              const active = matches(i.to, pathname, search)
-              return (
-                <NavLink key={i.to} to={i.to} end={i.to === '/app'} onClick={closeMenu} data-notch={active ? 'on' : undefined}
-                  className={`ks-pill relative z-10 mr-3 flex min-h-12 items-center gap-3.5 rounded-full px-4 text-[15px] font-semibold no-underline ${active ? 'mr-0 rounded-r-none' : 'text-text'}`}>
-                  <Icon name={i.icon} />
-                  <span className="flex-1 truncate">{labelOf(i)}</span>
-                  {i.badge && badge(badges[i.badge], active)}
-                </NavLink>
-              )
-            })}
+            <span aria-hidden="true" className="mx-3 my-2 h-px shrink-0 bg-white/[0.07]" />
 
             {groups.map((g) => {
-              const holdsPage = g.key === activeGroup
-              const open = isOpen(g.key)
+              const open = wide && openGroup === g.key
               const sum = g.items.reduce((n, i) => n + (i.badge ? badges[i.badge] : 0), 0)
               return (
-                <div key={g.key} className="flex flex-col">
-                  <button type="button" onClick={() => setOpened((o) => ({ ...o, [g.key]: !open }))} aria-expanded={open}
-                    data-notch={holdsPage ? 'on' : undefined}
-                    className={`ks-pill relative z-10 flex min-h-12 cursor-pointer items-center gap-3.5 rounded-full px-4 text-left text-[15px] font-semibold ${holdsPage ? 'mr-0 rounded-r-none' : 'mr-3 text-text'}`}>
-                    <Icon name={g.icon} />
-                    <span className="flex-1 truncate">{g.label}</span>
-                    {badge(sum, holdsPage)}
-                    <span className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`}><Icon name="chevronDown" size={14} /></span>
+                <div key={g.key} className="shrink-0">
+                  <button type="button" aria-expanded={open} className={`${row} ${tone(g.key === activeGroup && !open)}`}
+                    onClick={() => { setPeek(true); setPicked({ on: activeGroup, key: open ? null : g.key }) }}>
+                    <Icon name={g.icon} /><span className={name}>{g.label}</span>
+                    {!open && badge(sum)}
+                    {wide && <span className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}><Icon name="chevronDown" size={14} /></span>}
                   </button>
-                  {/* Sub-pages hang off a thin line with a dot each; the current one glows pink. */}
-                  <div className="ks-fold" data-open={open}>
+                  <div className="ks-fold" data-open={open} inert={!open}>
                     <div>
-                      <div className="relative mt-1.5 mr-3 ml-5 flex flex-col gap-0.5 pb-1 pl-4">
-                        <span aria-hidden="true" className="absolute top-2 bottom-3 left-[3px] w-px bg-white/15" />
-                        {g.items.map((i) => {
-                          const here = matches(i.to, pathname, search)
-                          return (
-                            <NavLink key={i.to} to={i.to} end={i.to === '/app/study'} onClick={closeMenu} tabIndex={open ? 0 : -1}
-                              className={`relative flex min-h-10 items-center rounded-full px-3 text-sm no-underline transition-colors ${here ? 'bg-white/[0.07] font-semibold text-text' : 'text-muted hover:text-text'}`}>
-                              <span aria-hidden="true" className={`absolute -left-[16px] size-[7px] rounded-full ${here ? 'bg-accent shadow-[0_0_6px_1px_var(--color-accent)]' : 'bg-white/25'}`} />
-                              <span className="flex-1 truncate">{labelOf(i)}</span>
-                              {i.badge && badge(badges[i.badge])}
-                            </NavLink>
-                          )
-                        })}
-                      </div>
+                      {g.items.map((i) => {
+                        const here = matches(i.to, pathname, search)
+                        return (
+                          <NavLink key={i.to} to={i.to} end={i.to === '/app/study'} onClick={closeMenu}
+                            className={`flex h-10 items-center gap-3 rounded-xl pr-[15px] pl-12 text-sm whitespace-nowrap no-underline transition-colors md:h-9 ${here ? 'font-semibold text-accent-text' : 'text-muted hover:text-text'}`}>
+                            <span className="flex-1 truncate">{labelOf(i)}</span>
+                            {i.badge && wide && badge(badges[i.badge])}
+                          </NavLink>
+                        )
+                      })}
                     </div>
                   </div>
                 </div>
@@ -330,26 +276,26 @@ export default function AdminLayout() {
             })}
           </div>
 
-          {/* You: a ring with your initials, your role, and a gold sign-out pill. */}
-          <div className="ks-pill mt-2 mr-3 flex shrink-0 items-center gap-3 rounded-full py-1.5 pr-1.5 pl-1.5">
-            <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center rounded-full" style={{ background: 'conic-gradient(var(--color-gold) 0 70%, rgba(255,255,255,0.12) 70% 100%)' }}>
-              <span className="grid size-9 place-items-center rounded-full bg-sidebar text-xs font-bold text-gold">{initials}</span>
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">{profile?.full_name || profile?.email}</p>
-              <p className="truncate text-[11px] text-soft/75 capitalize">{role}{role === 'staff' && profile?.custom_role ? ` · ${profile.custom_role.name}` : ''}</p>
-            </div>
-            <button type="button" onClick={signOut} className="h-8 shrink-0 cursor-pointer rounded-full bg-gradient-to-b from-[#F1DA9E] to-gold px-3 text-xs font-bold text-badge-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] hover:brightness-105">
-              Sign out
-            </button>
+          {/* You, and sign out */}
+          <div className="flex h-14 shrink-0 items-center gap-3 border-t border-white/[0.07] pl-3">
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-[11px] font-bold text-accent-text">{initials}</span>
+            {wide && (
+              <>
+                <div className="min-w-0 flex-1 whitespace-nowrap">
+                  <p className="truncate text-sm font-semibold">{profile?.full_name || profile?.email}</p>
+                  <p className="truncate text-[11px] text-muted capitalize">{role}{role === 'staff' && profile?.custom_role ? `, ${profile.custom_role.name}` : ''}</p>
+                </div>
+                <button type="button" onClick={signOut} aria-label="Sign out" title="Sign out" className="mr-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-muted hover:bg-white/[0.05] hover:text-text"><Icon name="signOut" size={16} /></button>
+              </>
+            )}
           </div>
-        </div>
-        {rail}
-      </nav>
+        </nav>
+      </div>
 
-      <main data-shell className="relative z-10 min-w-0 w-full flex-[999_1_560px] p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:w-auto md:px-8 md:pt-4 md:pb-10">
+      {/* Desktop: the menu and the top bar stay where they are; only the page underneath the top bar scrolls. */}
+      <main data-shell className="relative z-10 flex w-full min-w-0 flex-col max-md:p-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:h-full md:flex-1">
         {/* Desktop top bar: where you are, search, date and time, shortcuts, notifications, you. */}
-        <div className="mb-7 hidden items-center gap-4 md:flex">
+        <div className="relative z-20 hidden shrink-0 items-center gap-4 border-b border-white/[0.06] px-8 py-3 md:flex">
           <p className="flex min-w-0 shrink-0 items-center gap-2 text-xs text-muted">
             <span>Work Hub</span>
             {currentGroup && <><Icon name="chevronRight" size={11} /><span>{currentGroup.label}</span></>}
@@ -359,7 +305,7 @@ export default function AdminLayout() {
           <button type="button" onClick={() => setPaletteOpen(true)}
             className="mx-auto flex h-11 w-full max-w-[520px] cursor-pointer items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-4 text-left text-sm text-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md hover:bg-white/[0.07]">
             <Icon name="search" size={16} />
-            <span className="flex-1 truncate">Search pages, tickets, clients…</span>
+            <span className="flex-1 truncate">Find a client, project or page</span>
             <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-soft">⌘K</kbd>
           </button>
           <div className="flex shrink-0 items-center gap-2">
@@ -373,8 +319,8 @@ export default function AdminLayout() {
           </div>
         </div>
         {/* key = page address, so each page plays the fade-in when you arrive. */}
-        <div key={pathname} className="page-in">
-          <Outlet />
+        <div key={pathname} className="min-h-0 md:flex-1 md:overflow-y-auto md:px-8 md:pt-5 md:pb-10">
+          <div className="page-in"><Outlet /></div>
         </div>
       </main>
 
@@ -398,18 +344,6 @@ export default function AdminLayout() {
 /* ------------------------------------------------------------------
    Small pieces
    ------------------------------------------------------------------ */
-
-/** A square button on the white rail. The first one is the glossy magenta one. */
-function RailButton({ to, label, icon, strong }: { to: string; label: string; icon: IconName; strong?: boolean }) {
-  return (
-    <NavLink to={to} aria-label={label} title={label}
-      className={`grid size-10 place-items-center rounded-xl no-underline transition-transform hover:-translate-y-0.5 ${strong
-        ? 'bg-gradient-to-b from-[#D6B26E] to-accent-2 text-accent-ink shadow-[0_6px_14px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.3)]'
-        : 'bg-rail-btn text-rail-ink'}`}>
-      <Icon name={icon} size={17} />
-    </NavLink>
-  )
-}
 
 /** Today's date and time in a glass pill, with a green "live" dot. Updates every 30 seconds. */
 function Clock() {
@@ -442,17 +376,33 @@ function Sparkles() {
   )
 }
 
-/** Search box (⌘K): type part of a page name, use the arrow keys, press Enter to go there. */
+/** Search box (⌘K): type part of a client, project or page name, use the arrow keys, press Enter to go there. */
 function Palette({ items, labelOf, onClose, onGo }: { items: Item[]; labelOf: (i: Item) => string; onClose: () => void; onGo: (to: string) => void }) {
   const [q, setQ] = useState('')
   const [pick, setPick] = useState(0)
-  const found = items.filter((i) => labelOf(i).toLowerCase().includes(q.trim().toLowerCase()))
+  const [records, setRecords] = useState<{ to: string; label: string; hint: string; icon: IconName }[]>([])
+  useEffect(() => {
+    // The database only returns the clients and projects this person may see
+    Promise.all([
+      supabase.from('clients').select('id, name').order('name'),
+      supabase.from('projects').select('id, name, client:clients(name)').order('name'),
+    ]).then(([c, p]) => setRecords([
+      ...((c.data ?? []) as { id: string; name: string }[]).map((x) => ({ to: `/app/clients/${x.id}`, label: x.name, hint: 'Client', icon: 'people' as const })),
+      ...((p.data ?? []) as unknown as { id: string; name: string; client: { name: string } | null }[])
+        .map((x) => ({ to: `/app/projects/${x.id}`, label: x.name, hint: x.client ? `Project, ${x.client.name}` : 'Project', icon: 'folder' as const })),
+    ]))
+  }, [])
+
+  const needle = q.trim().toLowerCase()
+  const pages = items.map((i) => ({ to: i.to, label: labelOf(i), hint: '', icon: i.icon }))
+  // Before you type: just the pages. After: clients and projects first.
+  const found = needle ? [...records, ...pages].filter((r) => `${r.label} ${r.hint}`.toLowerCase().includes(needle)) : pages
   return (
     <div role="dialog" aria-modal="true" aria-label="Search" className="fixed inset-0 z-[60] grid place-items-start justify-center bg-ink/60 px-4 pt-[12vh] backdrop-blur-sm" onClick={onClose}>
-      <div className="card w-full max-w-lg overflow-hidden p-0" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-white/10 px-4">
           <Icon name="search" size={16} />
-          <input autoFocus value={q} placeholder="Search pages…" aria-label="Search pages"
+          <input autoFocus value={q} placeholder="Find a client, project or page" aria-label="Find a client, project or page"
             onChange={(e) => { setQ(e.target.value); setPick(0) }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') { e.preventDefault(); setPick((p) => Math.min(p + 1, found.length - 1)) }
@@ -460,17 +410,18 @@ function Palette({ items, labelOf, onClose, onGo }: { items: Item[]; labelOf: (i
               if (e.key === 'Enter' && found[pick]) onGo(found[pick].to)
               if (e.key === 'Escape') onClose()
             }}
-            className="h-14 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted" />
+            className="h-14 min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted" />
           <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-muted">Esc</kbd>
         </div>
         <ul className="max-h-[50vh] overflow-y-auto p-2">
-          {found.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">No page called “{q}”.</li>}
-          {found.map((i, n) => (
-            <li key={i.to}>
-              <button type="button" onMouseEnter={() => setPick(n)} onClick={() => onGo(i.to)}
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-full px-3 py-2.5 text-left text-sm ${n === pick ? 'bg-white/[0.08] text-text' : 'text-soft'}`}>
-                <Icon name={i.icon} size={16} />
-                {labelOf(i)}
+          {found.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">Nothing called “{q}”.</li>}
+          {found.map((r, n) => (
+            <li key={r.to}>
+              <button type="button" onMouseEnter={() => setPick(n)} onClick={() => onGo(r.to)}
+                className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm ${n === pick ? 'bg-white/[0.08] text-text' : 'text-soft'}`}>
+                <Icon name={r.icon} size={16} />
+                <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                {r.hint && <span className="shrink-0 text-xs text-muted">{r.hint}</span>}
               </button>
             </li>
           ))}
@@ -512,9 +463,9 @@ const ICONS = {
   scale: Scale,
   grievance: MessageSquareWarning,
   search: Search,
-  plus: Plus,
-  download: Download,
-  sparkle: SparklesIcon,
+  pin: Pin,
+  unpin: PinOff,
+  signOut: LogOut,
   menu: Menu,
   chevronLeft: ChevronLeft,
   chevronRight: ChevronRight,

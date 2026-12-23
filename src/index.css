@@ -168,36 +168,9 @@ main[data-shell] h1 {
 
 /* ---------- Keystone shell: side panel, glass pills, sparkles, page fade-in ---------- */
 
-/* The glossy navy side panel (lighter at the top, like light falling on it). */
-.ks-panel {
-  background: linear-gradient(180deg, #2A4A7A 0%, #1F3860 32%, #16284A 70%, #111F3A 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
-}
-
-/* A glass pill: menu items, the search box, the brand card. */
-.ks-pill {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 6px 14px -8px rgba(0, 0, 0, 0.6);
-  transition: background-color .25s ease, color .25s ease, box-shadow .25s ease, opacity .25s ease;
-}
-.ks-pill:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)); }
-/* The item under the white notch: no glass of its own, dark text on white. */
-.ks-pill[data-notch="on"] { background: transparent; box-shadow: none; color: var(--color-sidebar-active-text); }
-
-/* The white notch that slides to the page you're on and joins the rail.
-   The two little squares above and below draw the curved "scoops" where the dark panel meets it. */
-.ks-notch {
-  position: absolute; right: 0; z-index: 0;
-  background: var(--color-rail);
-  border-radius: 999px 0 0 999px;
-  transition: top .45s cubic-bezier(.2, .8, .2, 1), height .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease;
-  pointer-events: none;
-}
-.ks-notch::before, .ks-notch::after {
-  content: ""; position: absolute; right: 0; width: 22px; height: 22px;
-}
-.ks-notch::before { top: -22px; background: radial-gradient(circle at 0 0, transparent 21.5px, var(--color-rail) 22px); }
-.ks-notch::after { bottom: -22px; background: radial-gradient(circle at 0 100%, transparent 21.5px, var(--color-rail) 22px); }
+/* The slim side menu widens when you point at it. No visible scrollbar in the slim strip. */
+.side-menu { transition: width .2s cubic-bezier(.2, .8, .2, 1); }
+.side-scroll { scrollbar-width: none; }
 
 /* Groups (Money, Clients…) fold open smoothly. */
 .ks-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.2, .8, .2, 1); }
@@ -225,7 +198,7 @@ main[data-shell] h1 {
 .ks-fade { animation: fade-up 1.2s ease both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ks-notch, .ks-fold, .ks-pill { transition: none; }
+  .side-menu, .ks-fold { transition: none; }
   .ks-spark, .page-in, .page-in .card, .ks-draw, .ks-fade { animation: none; }
 }
 
