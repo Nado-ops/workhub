@@ -197,6 +197,8 @@ export default function AdminLayout() {
       : <span className="absolute top-2 right-2.5 size-2 rounded-full bg-badge"><span className="sr-only">{n} open</span></span>
   const row = 'relative flex h-11 w-full shrink-0 cursor-pointer items-center gap-3.5 rounded-xl px-[15px] text-left text-sm no-underline transition-colors md:h-10'
   const tone = (on: boolean) => (on ? 'bg-white/[0.07] font-semibold text-text [&>svg]:text-accent' : 'text-soft hover:bg-white/[0.05] hover:text-text')
+  // Height of the slim menu: search, links and groups are 42px each; the logo, your initials and the line take the rest
+  const slimHeight = (1 + top.length + groups.length) * 42 + 135
   const name = `min-w-0 flex-1 truncate transition-opacity duration-150 ${wide ? '' : 'md:opacity-0'}`
 
   return (
@@ -212,11 +214,14 @@ export default function AdminLayout() {
       {menuOpen && <button type="button" aria-label="Close navigation backdrop" onClick={closeMenu} className="fixed inset-0 z-40 bg-ink/70 backdrop-blur-sm md:hidden" />}
 
       {/* The side menu. The outer box keeps its place in the page; the inner one grows over the page when it opens. */}
-      <div className={`z-50 md:relative md:m-3 md:mr-0 md:shrink-0 ${pinned ? 'md:w-[248px]' : 'md:w-14'}`}>
+      <div className={`z-50 md:relative md:m-3 md:mr-0 md:flex md:h-[calc(100dvh-1.5rem)] md:shrink-0 md:flex-col md:items-start ${pinned ? 'md:w-[248px]' : 'md:w-14'}`}>
+        {/* Holds the slim menu in the middle of the screen. Opening a group makes the menu grow downwards, so what you
+            clicked stays under the mouse; this space only gives way when the menu runs out of room. */}
+        <span aria-hidden="true" className="hidden min-h-0 shrink md:block" style={{ flexBasis: `max(0px, calc((100% - ${slimHeight}px) / 2))` }} />
         <nav id="workhub-menu" aria-label="Main"
           onMouseEnter={() => setPeek(true)} onMouseLeave={() => setPeek(false)}
           onFocus={() => setPeek(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPeek(false) }}
-          className={`${menuOpen ? 'flex' : 'hidden'} side-menu fixed inset-y-2 left-2 w-[min(86%,300px)] flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-panel md:absolute md:inset-auto md:top-0 md:left-0 md:flex md:max-h-[calc(100dvh-1.5rem)] ${wide ? 'md:w-[248px]' : 'md:w-14'} ${peek && !pinned ? 'md:shadow-[0_24px_48px_-20px_rgba(0,0,0,0.8)]' : ''}`}>
+          className={`${menuOpen ? 'flex' : 'hidden'} side-menu fixed inset-y-2 left-2 w-[min(86%,300px)] flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-panel md:relative md:inset-auto md:flex md:max-h-full md:shrink-0 ${wide ? 'md:w-[248px]' : 'md:w-14'} ${peek && !pinned ? 'md:shadow-[0_24px_48px_-20px_rgba(0,0,0,0.8)]' : ''}`}>
           <div className="flex h-14 shrink-0 items-center gap-3 pl-3.5">
             <NavLink to="/app" end onClick={closeMenu} aria-label="Work Hub home" className="flex min-w-0 flex-1 items-center gap-3 text-text no-underline">
               <span className="grid w-7 shrink-0 place-items-center"><img src="/logo-mark-light-sm.png" alt="" className="h-5 w-auto" /></span>

@@ -26,7 +26,7 @@ keep code readable, and add short comments where something isn't obvious.
   Font: Plus Jakarta Sans everywhere. Page titles (every `h1` inside `<main data-shell>`, automatic) and big numbers
   (`font-display`) are bold and tight — no serif (Nadeem, Dec 2026: the tall serif looked stretched). Admin menu (`AdminLayout.tsx`): slim and QUIET
   (Nadeem, 23 Dec 2026: the big glossy panel with pills and the white rail was too loud and left an empty dark block; don't bring it back).
-  A small strip of icons, only as tall as its links, that opens over the page on hover/focus; a pin keeps it open (`wh-menu-pinned`).
+  A small strip of icons, only as tall as its links, in the middle of the left edge (not at the top: it looked like it was hanging), that opens over the page on hover/focus; a pin keeps it open (`wh-menu-pinned`).
   On desktop the menu and top bar never move: only the page under the top bar scrolls, and the tabs on client/project pages stay in view (`<Tabs sticky>`).
   Flat rows, gold icon for the current page. Top links (Overview, My work, Calendar, Clients, Projects) then groups (Support, Business,
   Resources, Team, Study, Settings; add new pages to `GROUPS`, with an icon from `ICONS`), one open at a time. Amber badges =
