@@ -145,8 +145,8 @@ export default function ClientPage() {
 
       {error && <p className="text-sm text-danger">{error}</p>}
 
-      <div className="card overflow-hidden">
-        <Tabs value={tab} onChange={go} tabs={[
+      <div className="card overflow-clip">
+        <Tabs sticky value={tab} onChange={go} tabs={[
           { key: 'overview', label: 'Overview' },
           { key: 'projects', label: 'Projects', count: hub.projects.length },
           { key: 'support', label: 'Support and tasks', count: hub.tickets.length + hub.tasks.length },
