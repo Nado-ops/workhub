@@ -136,6 +136,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=â€
   Tables: `project_items` (status todo/doing/waiting/done, `waiting_on`, done_on, client_visible; a trigger sets
   `projects.progress` = done / all), `project_resources` (links only, never passwords), `project_updates` (notes/decisions),
   `projects.summary` (client can read it). Clients read only client_visible items; the portal shows the done ones as "Work done so far".
+  "Add work" button (`LogWork.tsx`): one thing per line, status, date, area, and tick off open items, in one save. New done work is
+  shown to the client unless unticked; open work never is.
   Data helpers in `src/lib/projects.ts`. One-off starter lists live in `supabase/seeds/`.
   Nadeem's rule: ALL TO ELEVATE work, checks and blockers go into its project here, with the date it was done.
 - Work-done report (migration 016): `client_work_report(client, from, to)` â†’ `src/pages/WorkReport.tsx` at
