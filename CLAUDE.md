@@ -138,6 +138,7 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=â€
   `projects.summary` (client can read it). Clients read only client_visible items; the portal shows the done ones as "Work done so far".
   "Add work" button (`LogWork.tsx`): one thing per line, status, date, area, and tick off open items, in one save. New done work is
   shown to the client unless unticked; open work never is.
+  Files: private bucket `project-files`, path `<project id>/<file>` (migration 036, `ProjectFiles.tsx`, team only, 25 MB).
   Data helpers in `src/lib/projects.ts`. One-off starter lists live in `supabase/seeds/`.
   Nadeem's rule: ALL TO ELEVATE work, checks and blockers go into its project here, with the date it was done.
 - Work-done report (migration 016): `client_work_report(client, from, to)` â†’ `src/pages/WorkReport.tsx` at
