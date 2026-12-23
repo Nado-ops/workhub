@@ -1,13 +1,14 @@
 // A row of tabs with optional counts, used on several pages.
 export default function Tabs<T extends string>({
-  tabs, value, onChange,
+  tabs, value, onChange, sticky,
 }: {
   tabs: { key: T; label: string; count?: number | string }[]
   value: T
   onChange: (key: T) => void
+  sticky?: boolean // stay in view while the page scrolls (the card around it needs overflow-clip, not overflow-hidden)
 }) {
   return (
-    <div role="tablist" className="flex flex-wrap gap-1.5 border-b border-white/[0.06] px-4 py-3">
+    <div role="tablist" className={`flex flex-wrap gap-1.5 border-b border-white/[0.06] px-4 py-3 ${sticky ? 'z-10 rounded-t-[1.25rem] bg-panel md:sticky md:-top-5' : ''}`}>
       {tabs.map((t) => (
         <button
           key={t.key}

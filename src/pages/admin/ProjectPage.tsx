@@ -95,8 +95,8 @@ export default function ProjectPage() {
         <PhaseSteps phase={project.phase} done={project.status === 'done'} />
       </section>
 
-      <div className="card overflow-hidden">
-        <Tabs value={tab} onChange={go} tabs={[
+      <div className="card overflow-clip">
+        <Tabs sticky value={tab} onChange={go} tabs={[
           { key: 'overview', label: 'Overview' },
           { key: 'checklist', label: 'Checklist', count: items.filter((i) => i.status !== 'done').length },
           { key: 'done', label: 'Work done', count: items.filter((i) => i.status === 'done').length },

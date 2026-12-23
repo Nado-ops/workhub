@@ -24,11 +24,13 @@ keep code readable, and add short comments where something isn't obvious.
   Icons: Lucide only (`lucide-react`), thin strokes (1.75), never emojis or symbol characters (▶ ✓ ↗ ‹ ✕ etc.).
   Fonts are bundled (`@fontsource`, imported in `main.tsx`) — don't load them from Google.
   Font: Plus Jakarta Sans everywhere. Page titles (every `h1` inside `<main data-shell>`, automatic) and big numbers
-  (`font-display`) are bold and tight — no serif (Nadeem, Dec 2026: the tall serif looked stretched). Admin menu (`AdminLayout.tsx`): glossy navy panel (`ks-panel`) + warm-white
-  rail with quick buttons; items are glass pills (`ks-pill`); top links (Overview, My work, Calendar, Clients, Projects: always visible) then folding groups (Support, Business,
-  Resources, Team, Study, Settings — add new pages to `GROUPS`, with an icon from `ICONS`); sub-pages hang off a line with dots, the current
-  one glows gold. The white notch (`ks-notch`) slides to the current page (or its group) and joins the rail. Amber badges =
-  live counts (open tickets, my open tasks, events today). ⌘K / Ctrl+K opens page search. The menu folds to the rail on desktop.
+  (`font-display`) are bold and tight — no serif (Nadeem, Dec 2026: the tall serif looked stretched). Admin menu (`AdminLayout.tsx`): slim and QUIET
+  (Nadeem, 23 Dec 2026: the big glossy panel with pills and the white rail was too loud and left an empty dark block; don't bring it back).
+  A small strip of icons, only as tall as its links, that opens over the page on hover/focus; a pin keeps it open (`wh-menu-pinned`).
+  On desktop the menu and top bar never move: only the page under the top bar scrolls, and the tabs on client/project pages stay in view (`<Tabs sticky>`).
+  Flat rows, gold icon for the current page. Top links (Overview, My work, Calendar, Clients, Projects) then groups (Support, Business,
+  Resources, Team, Study, Settings; add new pages to `GROUPS`, with an icon from `ICONS`), one open at a time. Amber badges =
+  live counts (open tickets, my open tasks, events today), a dot while slim. ⌘K / Ctrl+K finds clients, projects and pages. Phone: a drawer.
   Top bar: breadcrumb, search, date/time, calendar, gold tasks button, bell, initials. Pages fade in (`page-in`); respect
   reduced motion. Charts: `AreaChart` (smooth gold line + soft fill), `ColumnChart` (one series = quiet navy
   bars with the latest in gold). Tabs (`Tabs.tsx`) are gold pills. Overview (admins): Today's champions + Team today (`TeamPulse.tsx`: per person open/late
