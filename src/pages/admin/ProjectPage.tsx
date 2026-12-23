@@ -12,6 +12,7 @@ import ProgressTrack from '../../components/ProgressTrack'
 import ProjectChecklist, { type ProjectItem } from '../../components/ProjectChecklist'
 import ProjectResources from '../../components/ProjectResources'
 import ProjectUpdates, { UpdateList } from '../../components/ProjectUpdates'
+import LogWork from '../../components/LogWork'
 import WorkDone from '../../components/WorkDone'
 import ProjectWorkflow from '../../components/ProjectWorkflow'
 import { ExtrasEditor, ProjectForm } from './Projects'
@@ -30,6 +31,8 @@ export default function ProjectPage() {
   const [data, setData] = useState<Data | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
   const [tickets, setTickets] = useState<Ticket[]>([])
+  const [logging, setLogging] = useState(false)
+  const [saves, setSaves] = useState(0) // goes up after each "Add work", so an open checklist reloads
 
   const load = useCallback(async () => {
     const [d, t, k] = await Promise.all([
@@ -81,9 +84,22 @@ export default function ProjectPage() {
             <h1 className="text-balance text-2xl font-semibold">{project.name}</h1>
             {project.summary && <p className="mt-2 text-soft">{project.summary}</p>}
           </div>
-          <button className="btn-ghost" onClick={() => go('details')}>Edit details</button>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-ghost" onClick={() => go('details')}>Edit details</button>
+            {!logging && <button className="btn-primary" onClick={() => setLogging(true)}>Add work</button>}
+          </div>
         </div>
       </header>
+
+      {logging && (
+        <LogWork projectId={project.id} items={items} hasClient={!!project.client_id} onClose={() => setLogging(false)}
+          onSaved={async (status) => {
+            await load()
+            setSaves((n) => n + 1)
+            setLogging(false)
+            go(status === 'done' ? 'done' : 'checklist') // show it where it landed
+          }} />
+      )}
 
       {data.error && <p className="card p-4 text-sm text-warn">{friendlyError(data.error)}</p>}
 
@@ -108,7 +124,7 @@ export default function ProjectPage() {
         ]} />
         <div className="p-4 sm:p-5">
           {tab === 'overview' && <Overview project={project} items={items} resources={resources} updates={updates} go={go} />}
-          {tab === 'checklist' && <ProjectChecklist projectId={project.id} onChange={load} />}
+          {tab === 'checklist' && <ProjectChecklist key={saves} projectId={project.id} onChange={load} />}
           {tab === 'done' && <WorkDone items={items} />}
           {tab === 'steps' && <ProjectWorkflow projectId={project.id} editable />}
           {tab === 'resources' && <ProjectResources projectId={project.id} rows={resources} onChange={load} />}
