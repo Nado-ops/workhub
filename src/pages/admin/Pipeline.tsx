@@ -187,7 +187,7 @@ export default function Pipeline() {
                       )}
                       {d.expected_close_on && <p className="text-xs text-muted">Expected close {shortDate(d.expected_close_on)}</p>}
                       {s.key === 'won' && (d.client_id
-                        ? <Link to="/app/clients" className="inline-flex items-center gap-1 text-xs text-accent-text"><Check size={12} strokeWidth={2} aria-hidden="true" />Client</Link>
+                        ? <Link to={`/app/clients/${d.client_id}`} className="inline-flex items-center gap-1 text-xs text-accent-text"><Check size={12} strokeWidth={2} aria-hidden="true" />Client</Link>
                         : <button className="text-left text-xs text-accent-text hover:underline" onClick={() => setOpenId(d.id)}>Make them a client →</button>)}
                       {si < STAGES.length - 1 && (
                         <div className="flex gap-1.5">
@@ -279,7 +279,7 @@ function ConvertBar({ deal, onDone }: { deal: Deal; onDone: () => void }) {
   }
 
   if (deal.client_id && !result) {
-    return <p className="mx-5 mb-3 rounded-xl bg-accent-soft px-3 py-2 text-sm text-soft"><Check size={14} strokeWidth={2} aria-hidden="true" className="mr-1 inline text-success" />This deal is a client now. <Link to="/app/clients" className="text-accent-text">Open Clients</Link></p>
+    return <p className="mx-5 mb-3 rounded-xl bg-accent-soft px-3 py-2 text-sm text-soft"><Check size={14} strokeWidth={2} aria-hidden="true" className="mr-1 inline text-success" />This deal is a client now. <Link to={`/app/clients/${deal.client_id}`} className="text-accent-text">Open their page</Link></p>
   }
   return (
     <div className="mx-5 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/50 bg-accent-soft px-4 py-3">

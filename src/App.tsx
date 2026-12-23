@@ -10,6 +10,8 @@ import Overview from './pages/admin/Overview'
 import Tickets from './pages/admin/Tickets'
 import TicketDetail from './pages/admin/TicketDetail'
 import Clients from './pages/admin/Clients'
+import ClientPage from './pages/admin/ClientPage'
+import ProjectPage from './pages/admin/ProjectPage'
 import Team from './pages/admin/Team'
 import Projects from './pages/admin/Projects'
 import Finance from './pages/admin/Finance'
@@ -85,7 +87,9 @@ export default function App() {
             <Route path="tickets" element={<Tickets />} />
             <Route path="tickets/:id" element={<TicketDetail />} />
             <Route path="clients" element={<Clients />} />
+            <Route path="clients/:id" element={<ClientPage />} />
             <Route path="projects" element={<Projects />} />
+            <Route path="projects/:id" element={<ProjectPage />} />
             <Route path="pipeline" element={<Pipeline />} />
             <Route path="reports" element={<Reports />} />
             <Route path="hr" element={<HR />} />
