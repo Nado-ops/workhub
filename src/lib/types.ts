@@ -100,6 +100,7 @@ export interface Project {
   waiting_on_client: boolean
   created_at: string
   campus_id?: string | null // which campus, for clients with several (migration 032)
+  summary?: string | null // what the project is for (migration 035)
 }
 
 export interface Extra {

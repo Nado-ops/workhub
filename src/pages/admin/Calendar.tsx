@@ -95,7 +95,7 @@ export default function Calendar() {
       for (const d of (deals.data ?? []) as { id: string; company: string; next_step: string | null; next_step_on: string; owner_id: string | null }[])
         if (!onlyMine || d.owner_id === me) out.push({ key: `d${d.id}`, kind: 'followup', day: d.next_step_on, title: `${d.company}: ${d.next_step || 'follow up'}`, link: '/app/pipeline' })
       for (const p of (projects.data ?? []) as { id: string; name: string; due_date: string }[])
-        out.push({ key: `p${p.id}`, kind: 'project', day: p.due_date, title: `${p.name} due`, link: '/app/projects' })
+        out.push({ key: `p${p.id}`, kind: 'project', day: p.due_date, title: `${p.name} due`, link: `/app/projects/${p.id}` })
       for (const i of (invoices.data ?? []) as unknown as { id: string; number: string; due_date: string; client: { name: string } | null }[])
         out.push({ key: `i${i.id}`, kind: 'invoice', day: i.due_date, title: `${i.number} due · ${i.client?.name ?? ''}`, link: '/app/finance' })
       for (const v of (vendors.data ?? []) as { id: string; name: string; renewal_date: string }[])

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
 import { useTeam } from '../../lib/team'
@@ -8,7 +9,7 @@ import { Lock } from 'lucide-react'
 // Passwords live encrypted in Supabase Vault (migration 016). The browser never reads them
 // from a table: it calls credential_reveal(), which checks access and logs every view.
 
-interface Login {
+export interface Login {
   id: string
   client_id: string | null
   label: string
@@ -35,11 +36,12 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-ZA', { hour:
 /** The logins vault: client logins in one place. Admins see everything; staff only while unlocked. */
 export default function Logins() {
   const { profile } = useAuth()
+  const [params] = useSearchParams()
   const isAdmin = profile?.role === 'admin'
   const [rows, setRows] = useState<Login[]>([])
   const [clients, setClients] = useState<{ id: string; name: string }[]>([])
   const [until, setUntil] = useState<string | null>(null) // when my access ends ('infinity' for admins)
-  const [clientFilter, setClientFilter] = useState('')
+  const [clientFilter, setClientFilter] = useState(params.get('client') ?? '') // a client's page links here with ?client=<id>
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<Login | 'new' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -120,7 +122,7 @@ export default function Logins() {
 }
 
 /** One login. "Show" asks the database for the secret (only works while unlocked). */
-function LoginRow({ login, open, isAdmin, onEdit, onDeleted }: {
+export function LoginRow({ login, open, isAdmin, onEdit, onDeleted }: {
   login: Login; open: boolean; isAdmin: boolean; onEdit: () => void; onDeleted: () => void
 }) {
   const [secret, setSecret] = useState<Secret | null>(null)
