@@ -142,6 +142,10 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=â€
   Files: private bucket `project-files`, path `<project id>/<file>` (migration 036, `ProjectFiles.tsx`, team only, 25 MB).
   Data helpers in `src/lib/projects.ts`. One-off starter lists live in `supabase/seeds/`.
   Nadeem's rule: ALL TO ELEVATE work, checks and blockers go into its project here, with the date it was done.
+- Deleting a project (migration 041, Nadeem Dec 2026: "it gets deleted, but it can be restored, and I make the final call"): `bin_project()` (team) sets
+  `projects.deleted_at`; a restrictive policy hides it everywhere. Admins see `DeletedProjects.tsx` on the Projects page: `restore_project()` or
+  `purge_project()` (type the name). Direct deletes are refused. Records that only point at a project (tickets, tasks, invoices) stay visible via
+  `can_see_project()`: if 034 is ever re-run, run 041 again after it. SECURITY DEFINER code that lists projects must read `live_projects`.
 - Project report (`/app/project-report/:id`, `src/pages/ProjectReport.tsx`, "Export report" on the project page, team only): progress, flow diagram
   (one box per checklist area, in order), work done, checklist, how it's done, decisions, links. Tick parts off to leave them out; "For the client"
   keeps only `client_visible` items and drops decisions and links. Several pages long, so it prints with the named `@page report` margins.

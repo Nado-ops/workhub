@@ -19,7 +19,7 @@ const KEY = 'workhub:preview' // sessionStorage: this tab only
 let state: PreviewState | null = null
 
 // Database functions that only read, so they may run in a preview. Everything else that changes data is blocked.
-const READ_ONLY_RPCS = ['client_month_report', 'client_work_report', 'my_vault_until', 'recent_emails']
+const READ_ONLY_RPCS = ['client_month_report', 'client_work_report', 'my_vault_until', 'recent_emails', 'deleted_projects']
 
 /** Lets reads through and refuses every change, as if the database said no. */
 const readOnlyFetch: typeof fetch = (input, init) => {
