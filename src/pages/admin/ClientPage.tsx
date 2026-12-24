@@ -105,7 +105,8 @@ export default function ClientPage() {
 
   const asked = params.get('tab') as Tab | null
   const tab: Tab = asked && TABS.includes(asked) ? asked : 'overview'
-  const go = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t })
+  // replace: clicking through tabs doesn't pile up in the history, so Back leaves the page in one go
+  const go = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true })
 
   if (!hub) return <p className="pt-4 text-sm text-muted">Loading client…</p>
   const { client } = hub

@@ -300,6 +300,10 @@ export function RemoveClient({ client, startOpen = false, onCancel, onDone }: { 
     )
   }
 
+  // Capitals and extra spaces don't matter, so a pasted name or a phone keyboard's capital still counts
+  const tidy = (name: string) => name.normalize('NFKC').replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
+  const matches = tidy(typed) === tidy(client.name)
+
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-line bg-raised p-4 text-sm">
@@ -327,12 +331,13 @@ export function RemoveClient({ client, startOpen = false, onCancel, onDone }: { 
                   : <>No tickets or projects are linked to them.</>}
                 {' '}Logins at this company stay, but are no longer linked to a company.
               </p>
-              <label className="label w-full max-w-sm">Type the client’s name to confirm
-                <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={client.name} />
+              <label className="label w-full max-w-sm"><span>To confirm, type <b className="text-text">{client.name}</b></span>
+                <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
               </label>
-              <button className="btn h-11 bg-danger px-4 font-semibold text-on-solid disabled:opacity-50" disabled={busy || typed.trim() !== client.name.trim()} onClick={remove}>
+              <button className="btn h-11 bg-danger px-4 font-semibold text-on-solid disabled:opacity-50" disabled={busy || !matches} onClick={remove}>
                 Delete for good
               </button>
+              {typed.trim() && !matches && <p role="status" className="text-warn">That doesn’t match the full name yet: {client.name}</p>}
             </>
           )}
         </div>
