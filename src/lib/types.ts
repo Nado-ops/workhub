@@ -35,6 +35,7 @@ export interface Client {
   support_hours_per_month: number | null
   billing_details?: string | null
   is_private?: boolean // only the admin sees it (migration 034)
+  archived_at?: string | null // hidden from the lists, everything kept (migration 037)
   notes: string | null
   created_at: string
 }

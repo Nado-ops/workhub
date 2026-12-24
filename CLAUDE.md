@@ -141,6 +141,9 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   Files: private bucket `project-files`, path `<project id>/<file>` (migration 036, `ProjectFiles.tsx`, team only, 25 MB).
   Data helpers in `src/lib/projects.ts`. One-off starter lists live in `supabase/seeds/`.
   Nadeem's rule: ALL TO ELEVATE work, checks and blockers go into its project here, with the date it was done.
+- Project report (`/app/project-report/:id`, `src/pages/ProjectReport.tsx`, "Export report" on the project page, team only): progress, flow diagram
+  (one box per checklist area, in order), work done, checklist, how it's done, decisions, links. Tick parts off to leave them out; "For the client"
+  keeps only `client_visible` items and drops decisions and links. Several pages long, so it prints with the named `@page report` margins.
 - Work-done report (migration 016): `client_work_report(client, from, to)` → `src/pages/WorkReport.tsx` at
   `/app/work-report` and `/portal/work-report` (remote sessions, tickets, training, projects; internal tasks team-only).
 - Study library (migration 022, `/app/study/library`, owner only like study reminders): `study_courses` → `study_units`
@@ -211,6 +214,11 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
   "private clients: hide" on clients and on every public table with client_id; "…hide project"/"…hide ticket" on tables with
   project_id/ticket_id (via exists on projects/tickets). A DO loop in 034 adds them from information_schema — re-run 034 after
   adding a table with client_id/project_id/ticket_id. Use: his own clients (MBM) private; group entities (TOGI, TLC…) shared.
+- Import work (project page, `ImportWork.tsx` + `src/lib/projectImport.ts`): fills a project from a `workhub-project` .json file (items, links,
+  updates, steps); skips what is there, can move same-title items over from the client's other projects. Nadeem (Dec 2026) wants things done in
+  the app, not in Supabase: give him a project file, not SQL, for project history. Example: `supabase/seeds/to_elevate_website.json`.
+- Archive client (migration 037, admin only): `clients.archived_at`. Off the Clients list ("Show archived") and their projects off the Projects page;
+  pickers use `listClients()` (`src/lib/clients.ts`), which puts archived clients last, marked. Remove on each row and on Details = `RemoveClient`.
 - Delete client (Clients page, admin only, type the name): cascades tickets, projects, campuses, contacts; blocked by quotes/
   invoices (`documents` on delete restrict) on purpose.
 - Group entities (Dec 2026): Two Oceans Education Foundation (parent) and its entities are internal, unbilled clients

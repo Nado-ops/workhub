@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import type { Client } from '../../lib/types'
 import { amount, shortDate, todayISO } from '../../lib/format'
 import { ArrowUpRight } from 'lucide-react'
@@ -47,7 +48,7 @@ export default function Vendors() {
   }
   useEffect(() => {
     load()
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
   }, [])
 
   const active = rows.filter((v) => v.status === 'active')

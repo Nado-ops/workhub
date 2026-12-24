@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { serverApi } from '../../lib/api'
 import { useAuth } from '../../auth/AuthProvider'
 import { timeAgo } from '../../lib/format'
@@ -43,7 +44,7 @@ export default function Team() {
   }
   useEffect(() => {
     load()
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
     supabase.from('campuses').select('id, client_id, name, sort').order('sort').order('name')
       .then(({ data }) => setCampuses((data as Campus[] | null) ?? []))
   }, [])

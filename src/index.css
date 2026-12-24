@@ -159,6 +159,9 @@ main[data-shell] h1 {
 /* Printing / "Save as PDF": A4 page, white, keep the colours, hide the app around it. */
 @media print {
   @page { size: A4; margin: 0; }
+  /* The project report runs over several pages, so every page needs its own margins */
+  @page report { size: A4; margin: 14mm; }
+  .report-page { page: report; }
   html, body { background: #fff !important; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

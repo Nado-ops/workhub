@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { serverApi } from '../../lib/api'
 import TicketFiles from '../../components/TicketFiles'
 import { useAuth } from '../../auth/AuthProvider'
@@ -57,7 +58,7 @@ export default function TicketDetail() {
       .or(`access_blocked_until.is.null,access_blocked_until.lt.${new Date().toISOString()}`) // leave out removed people
       .order('full_name')
       .then(({ data }) => setTeam(data ?? []))
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
   }, [load])
 
   async function updateTicket(patch: Partial<Ticket>) {

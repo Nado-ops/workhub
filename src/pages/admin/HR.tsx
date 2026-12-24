@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { canDo, useAuth } from '../../auth/AuthProvider'
 import type { Claim, Client, Decision, Profile } from '../../lib/types'
 import { rand, shortDate, todayISO } from '../../lib/format'
@@ -284,7 +285,7 @@ function TimeTab({ admin, myId }: { admin: boolean; myId?: string }) {
     setRows((data as TimeEntry[] | null) ?? [])
   }
   useEffect(() => { load() }, [week])
-  useEffect(() => { supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? [])) }, [])
+  useEffect(() => { listClients().then(setClients) }, [])
 
   async function log(e: FormEvent) {
     e.preventDefault()
@@ -399,7 +400,7 @@ function MyClaims() {
     load()
   }, [profile?.id])
   useEffect(() => {
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
   }, [])
 
   async function submit(e: FormEvent) {

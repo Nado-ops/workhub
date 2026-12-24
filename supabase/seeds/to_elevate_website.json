@@ -1,0 +1,248 @@
+{
+  "format": "workhub-project",
+  "for": "TO ELEVATE website",
+  "phase": "launch",
+  "summary": "The TO ELEVATE website, tele.org.za: free webinars, short learning programmes and microlearning for educators and school leaders.",
+  "items": [
+    {
+      "area": "First versions",
+      "title": "Version 1: first full design",
+      "status": "done",
+      "done_on": "2026-11-20",
+      "waiting_on": null,
+      "notes": "One page with 16 free webinars you can search, 4 short programmes, a shortlist and FAQs."
+    },
+    {
+      "area": "First versions",
+      "title": "Version 2: navy and gold with scroll animations",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Rebuilt in the TOGI colours. Ready by 23 November 2026."
+    },
+    {
+      "area": "First versions",
+      "title": "Write a guide for rebuilding the site in Divi 5",
+      "status": "done",
+      "done_on": "2026-11-23",
+      "waiting_on": null,
+      "notes": "In case the site is ever managed in WordPress."
+    },
+    {
+      "area": "First versions",
+      "title": "Put the versions online for Mel to look at",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Uploaded to Cloudflare in November 2026."
+    },
+    {
+      "area": "Content and changes",
+      "title": "Add Mel's content pack",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Webinars, SLP 05, Webinar 017 and the first microlearning course, \"Your Voice, Our Mission\". November 2026."
+    },
+    {
+      "area": "Content and changes",
+      "title": "Version 3: changes Mel asked for",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Took out the 2027 label, the SCROLL label and the crest in the menu. New headline: \"Grow your practice. TO ELEVATE\". By 29 November 2026."
+    },
+    {
+      "area": "Content and changes",
+      "title": "Microlearning section",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Six courses, ML001 to ML006, were added in version 3. The live site now shows Course 001."
+    },
+    {
+      "area": "Content and changes",
+      "title": "Background pictures on the programme cards",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Part of version 3. By 29 November 2026."
+    },
+    {
+      "area": "Forms",
+      "title": "Version 4: Register buttons open the registration form",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "The button in the menu and every course button open the Microsoft Forms registration form. By 29 November 2026."
+    },
+    {
+      "area": "Forms",
+      "title": "Survey buttons open the needs analysis survey",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Part of version 4. By 29 November 2026."
+    },
+    {
+      "area": "Hosting and domain",
+      "title": "Host the site on Cloudflare (first time)",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "November 2026, while the versions were being approved."
+    },
+    {
+      "area": "Hosting and domain",
+      "title": "Move the site to cPanel",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Uploaded to public_html on the hosting, in place of WordPress. By 29 November 2026."
+    },
+    {
+      "area": "Hosting and domain",
+      "title": "Sort out the domain so tele.org.za can run on Cloudflare",
+      "status": "done",
+      "done_on": "2026-12-22",
+      "waiting_on": null,
+      "notes": "This had to be done before the site could move back from cPanel."
+    },
+    {
+      "area": "Hosting and domain",
+      "title": "Move the website tele.org.za to Cloudflare",
+      "status": "done",
+      "done_on": "2026-12-22",
+      "waiting_on": null,
+      "notes": "Moved back from cPanel. Live on Cloudflare."
+    },
+    {
+      "area": "Programme pages",
+      "title": "Build the SLP 03 page",
+      "status": "done",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "From Student Teacher to Confident Educator. December 2026."
+    },
+    {
+      "area": "Programme pages",
+      "title": "SLP 04 details for the website card",
+      "status": "done",
+      "done_on": "2026-12-22",
+      "waiting_on": null,
+      "notes": null
+    },
+    {
+      "area": "Programme pages",
+      "title": "Build the SLP 04 page",
+      "status": "done",
+      "done_on": "2026-12-22",
+      "waiting_on": null,
+      "notes": "Leading Change in Schools."
+    },
+    {
+      "area": "Programme pages",
+      "title": "SLP 03: Grant's photo and bio",
+      "status": "waiting",
+      "done_on": null,
+      "waiting_on": "Mel",
+      "notes": null
+    },
+    {
+      "area": "Finishing touches",
+      "title": "TOGI logo as the website's favicon",
+      "status": "done",
+      "done_on": "2026-12-22",
+      "waiting_on": null,
+      "notes": "The small icon in the browser tab."
+    },
+    {
+      "area": "Finishing touches",
+      "title": "Survey and registration page live on the website",
+      "status": "todo",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "After the testers. Until then the buttons open Microsoft Forms."
+    },
+    {
+      "area": "Finishing touches",
+      "title": "Point the Register buttons at the portal sign-up links",
+      "status": "todo",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": null
+    },
+    {
+      "area": "Finishing touches",
+      "title": "Move the website code into its own repository",
+      "status": "todo",
+      "done_on": null,
+      "waiting_on": null,
+      "notes": "Once everything is up and running."
+    }
+  ],
+  "links": [
+    {
+      "kind": "Live site",
+      "label": "TO ELEVATE website",
+      "url": "https://tele.org.za",
+      "note": null
+    },
+    {
+      "kind": "Dashboard",
+      "label": "Cloudflare",
+      "url": "https://dash.cloudflare.com",
+      "note": "TO ELEVATE account, worker broken-breeze-59ae"
+    },
+    {
+      "kind": "Document",
+      "label": "Needs analysis survey",
+      "url": "https://forms.cloud.microsoft/r/qKtiBRvHYa",
+      "note": "Microsoft Forms"
+    }
+  ],
+  "updates": [
+    {
+      "happened_on": "2026-11-20",
+      "kind": "note",
+      "body": "Version 1 of the website made."
+    },
+    {
+      "happened_on": "2026-11-23",
+      "kind": "note",
+      "body": "Version 2, navy and gold with scroll animations, went down well with the client."
+    },
+    {
+      "happened_on": "2026-11-29",
+      "kind": "note",
+      "body": "Version 4 is live on Cloudflare and on the cPanel hosting, with the registration form and survey linked."
+    },
+    {
+      "happened_on": "2026-12-22",
+      "kind": "decision",
+      "body": "The website runs on Cloudflare, not cPanel. It moved back once the domain was sorted out."
+    },
+    {
+      "happened_on": "2026-12-22",
+      "kind": "note",
+      "body": "tele.org.za is live on Cloudflare with SLP 03, SLP 04 and the TOGI icon."
+    }
+  ],
+  "steps": [
+    {
+      "title": "Make a new version",
+      "owner": "Nadeem",
+      "details": "1. Collect the changes and content from Mel.\n2. Make the changes in the website code. Keep the design as it is unless she asks for a new look.\n3. Put it online as a test version and send her the link.\n4. Once she approves it, update the live site."
+    },
+    {
+      "title": "Update the live website",
+      "owner": "Nadeem",
+      "details": "1. In Cloudflare, open the TO ELEVATE account and the website's worker, then click Edit code.\n2. Copy the code that is there now and save it, so you can go back to it.\n3. Clear the box, paste the new code and click Deploy.\n4. Open tele.org.za in a private window and check the menu, the programme pages and the buttons."
+    },
+    {
+      "title": "Move the website from cPanel to Cloudflare",
+      "owner": "Nadeem",
+      "details": "1. Save a copy of everything in public_html.\n2. Check that the site works on its Cloudflare address first.\n3. Add the domain to the TO ELEVATE Cloudflare account.\n4. On the website's worker, open Domains and Routes, add a Domain and choose tele.org.za.\n5. Leave the email records alone. Check the site and that email still arrives."
+    }
+  ]
+}

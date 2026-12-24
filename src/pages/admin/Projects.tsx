@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import type { Client, Extra, Project, ProjectPhase, ProjectStatus } from '../../lib/types'
 import { PHASES, PHASE_LABEL, rand, shortDate, todayISO } from '../../lib/format'
 import Tabs from '../../components/Tabs'
@@ -20,8 +21,10 @@ export default function Projects() {
   const [client, setClient] = useState('')
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [archived, setArchived] = useState<Set<string>>(new Set()) // archived clients: their projects stay off this page
 
   useEffect(() => {
+    listClients().then((list) => setArchived(new Set(list.filter((c) => c.archived).map((c) => c.id))))
     supabase.from('projects').select('*, client:clients(name), extras(*)').order('due_date', { nullsFirst: false }).then(({ data, error }) => {
       if (error) setError(error.message)
       setRows((data as ProjectRow[] | null) ?? [])
@@ -31,8 +34,9 @@ export default function Projects() {
     supabase.from('project_items').select('project_id, status').neq('status', 'done').then(({ data }) => setItems(data ?? []))
   }, [])
 
-  const clientNames = [...new Set(rows.map((r) => r.client?.name ?? 'Internal'))].sort()
-  const inClient = rows.filter((r) => !client || (r.client?.name ?? 'Internal') === client)
+  const current = rows.filter((r) => !r.client_id || !archived.has(r.client_id))
+  const clientNames = [...new Set(current.map((r) => r.client?.name ?? 'Internal'))].sort()
+  const inClient = current.filter((r) => !client || (r.client?.name ?? 'Internal') === client)
   const count = (s: ProjectStatus) => inClient.filter((r) => r.status === s).length
   const shown = inClient.filter((r) => r.status === tab)
   const dueSoon = inClient.filter((r) => r.status === 'active' && r.due_date && r.due_date <= todayISO(7)).length
@@ -129,7 +133,7 @@ export function ProjectCard({ p, open }: { p: ProjectRow; open: { status: string
 export function ProjectForm({ project, clientId, onSaved }: { project: Project | null; clientId?: string; onSaved: (id: string) => void }) {
   const [clients, setClients] = useState<Pick<Client, 'id' | 'name'>[]>([])
   useEffect(() => {
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
   }, [])
   const [f, setF] = useState({
     client_id: project?.client_id ?? clientId ?? '',

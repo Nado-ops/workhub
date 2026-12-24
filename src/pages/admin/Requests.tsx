@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { useAuth, useCan } from '../../auth/AuthProvider'
 import Tabs from '../../components/Tabs'
 import { ACCEPT, openFile, uploadFile } from '../../lib/files'
@@ -179,7 +180,7 @@ function RequisitionForm({ onSent }: { onSent: () => void }) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
   }, [])
 
   const num = (s: string) => Number(s.replace(',', '.'))

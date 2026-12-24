@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import type { Claim, ClaimStatus, Client, Doc, DocKind, DocLine, DocTotals } from '../../lib/types'
 import { rand, shortDate, todayISO } from '../../lib/format'
 import { useBusiness } from '../../lib/business'
@@ -41,7 +42,7 @@ export default function Finance() {
   }
   useEffect(() => {
     load()
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
   }, [])
 
   const total = (id: string) => Number(totals[id]?.total ?? 0)

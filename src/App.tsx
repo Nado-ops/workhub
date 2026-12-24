@@ -40,6 +40,7 @@ import ActivityLog from './pages/admin/ActivityLog'
 import PrintDocument from './pages/PrintDocument'
 import MonthlyReport from './pages/MonthlyReport'
 import WorkReport from './pages/WorkReport'
+import ProjectReport from './pages/ProjectReport'
 import Logins from './pages/admin/Logins'
 import ClientDashboard from './pages/client/ClientDashboard'
 import MyTickets from './pages/client/MyTickets'
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/app/report" element={<RequireRole roles={['admin', 'staff']}><MonthlyReport /></RequireRole>} />
           <Route path="/portal/report" element={<RequireRole roles={['client']}><MonthlyReport /></RequireRole>} />
           <Route path="/app/work-report" element={<RequireRole roles={['admin', 'staff']}><WorkReport /></RequireRole>} />
+          <Route path="/app/project-report/:id" element={<RequireRole roles={['admin', 'staff']}><ProjectReport /></RequireRole>} />
           <Route path="/portal/work-report" element={<RequireRole roles={['client']}><WorkReport /></RequireRole>} />
           <Route path="/app" element={<RequireRole roles={['admin', 'staff']}><AdminLayout /></RequireRole>}>
             <Route index element={<Overview />} />
