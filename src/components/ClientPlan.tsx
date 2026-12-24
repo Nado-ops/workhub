@@ -1,19 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import PlanProgress from './PlanProgress'
+import { capital, useSiteWord } from '../lib/siteWord'
 import { rand } from '../lib/format'
-import { AREAS, NOT_LINKED, type Campus, type CampusView, type PlanItem } from '../lib/campuses'
+import { AREAS, NOT_LINKED, planYears, type Campus, type CampusView, type PlanItem } from '../lib/campuses'
 
 const STATUS: Record<PlanItem['status'], { label: string; tone: string }> = {
   planned: { label: 'Planned', tone: 'bg-raised text-soft' },
   doing: { label: 'Busy', tone: 'bg-info-soft text-info' },
   done: { label: 'Done', tone: 'bg-success-soft text-success' },
-}
-
-/** The five years the plan covers. From November the new year counts as year one, because that is what you are planning. */
-export function planYears(): number[] {
-  const now = new Date()
-  const first = now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0)
-  return [0, 1, 2, 3, 4].map((n) => first + n)
 }
 
 /** The 5-year plan of a client or campus, one column per year. */
@@ -34,6 +29,7 @@ export default function ClientPlan({ clientId, items, campuses, view, onChange }
         <PlanForm key={typeof editing === 'number' ? `new-${editing}` : editing.id} item={typeof editing === 'number' ? null : editing} year={typeof editing === 'number' ? editing : editing.year}
           years={years} clientId={clientId} campuses={campuses} view={view} onDone={() => { setEditing(null); onChange() }} />
       )}
+      {items.length > 0 && <div className="mb-6 max-w-2xl"><PlanProgress items={items} /></div>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {years.map((year) => {
           const list = items.filter((i) => i.year === year)
@@ -60,6 +56,7 @@ export default function ClientPlan({ clientId, items, campuses, view, onChange }
 function PlanForm({ item, year, years, clientId, campuses, view, onDone }: {
   item: PlanItem | null; year: number; years: number[]; clientId: string; campuses: Campus[]; view: CampusView; onDone: () => void
 }) {
+  const word = useSiteWord()
   const [f, setF] = useState({
     year: String(year), area: item?.area ?? 'Network', title: item?.title ?? '', status: item?.status ?? 'planned',
     est_cost: item?.est_cost ? String(item.est_cost) : '', notes: item?.notes ?? '',
@@ -100,9 +97,9 @@ function PlanForm({ item, year, years, clientId, campuses, view, onDone }: {
         <select className="input" value={f.area} onChange={(e) => set('area', e.target.value)}>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
       </label>
       {campuses.length > 0 && (
-        <label className="label flex-[1_1_170px]">Campus
+        <label className="label flex-[1_1_170px]">{capital(word.one)}
           <select className="input" value={f.campus_id} onChange={(e) => set('campus_id', e.target.value)}>
-            <option value="">No campus</option>
+            <option value="">No {word.one}</option>
             {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>

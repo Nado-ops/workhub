@@ -26,7 +26,7 @@ export default function MyTickets() {
   const [error, setError] = useState<string | null>(null)
   // Campuses (migration 032/033): a campus login's tickets get their campus by themselves;
   // a whole-company login can pick one.
-  const { campuses } = useCampuses(profile?.client_id)
+  const { campuses, word } = useCampuses(profile?.client_id)
   const myCampus = campuses.find((c) => c.id === profile?.campus_id) ?? null
   const [campusId, setCampusId] = useState('')
   const campusName = (id: string | null | undefined) => campuses.find((c) => c.id === id)?.name
@@ -86,7 +86,7 @@ export default function MyTickets() {
             {myCampus && <p className="text-xs text-muted">For {myCampus.name}</p>}
           </div>
           {!myCampus && campuses.length > 0 && (
-            <label className="label">Which campus?
+            <label className="label">Which {word.one}?
               <select className="input" value={campusId} onChange={(e) => setCampusId(e.target.value)}>
                 <option value="">Whole company / not sure</option>
                 {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
