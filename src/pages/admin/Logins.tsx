@@ -13,6 +13,7 @@ import { Lock } from 'lucide-react'
 export interface Login {
   id: string
   client_id: string | null
+  campus_id?: string | null // migration 038
   label: string
   kind: string
   url: string | null
