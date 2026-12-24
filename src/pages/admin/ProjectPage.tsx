@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ExternalLink } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import { listFiles } from '../../lib/files'
 import { rand, shortDate, STATUS_LABEL, STATUS_STYLE, ticketRef, todayISO } from '../../lib/format'
 import { blockedBy, friendlyError, loadProject, type FullProject, type ProjectResource, type ProjectUpdate } from '../../lib/projects'
 import { personName, useTeam } from '../../lib/team'
@@ -15,6 +14,7 @@ import ProjectFiles from '../../components/ProjectFiles'
 import ProjectResources from '../../components/ProjectResources'
 import ProjectUpdates, { UpdateList } from '../../components/ProjectUpdates'
 import LogWork from '../../components/LogWork'
+import { DeleteProject } from '../../components/DeletedProjects'
 import ImportWork from '../../components/ImportWork'
 import WorkDone from '../../components/WorkDone'
 import ProjectWorkflow from '../../components/ProjectWorkflow'
@@ -29,7 +29,6 @@ interface Data { project: FullProject | null; items: ProjectItem[]; resources: P
 /** One project on its own page: what's open, what's blocked and by whom, the steps, links, decisions and tasks. */
 export default function ProjectPage() {
   const { id = '' } = useParams()
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [data, setData] = useState<Data | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
@@ -66,20 +65,6 @@ export default function ProjectPage() {
         <Link to="/app/projects" className="btn-ghost mt-4 no-underline">See all projects</Link>
       </div>
     )
-  }
-
-  async function remove() {
-    if (!project) return
-    if (window.prompt(`This deletes the project with its checklist, files, links and updates. Type its name to confirm: ${project.name}`)?.trim() !== project.name.trim()) return
-    // Files first: once the project is gone, nobody may open or delete them any more
-    const files = await listFiles('project-files', project.id)
-    if (files.length) {
-      const { error } = await supabase.storage.from('project-files').remove(files.map((f) => f.path))
-      if (error) return window.alert(error.message)
-    }
-    const { error } = await supabase.from('projects').delete().eq('id', project.id)
-    if (error) window.alert(error.message)
-    else navigate('/app/projects')
   }
 
   const openTasks = tasks.filter((t) => t.status !== 'done')
@@ -166,7 +151,7 @@ export default function ProjectPage() {
               <ProjectForm key={project.id} project={project} onSaved={load} />
               {project.client_id && <div className="border-t border-line pt-5"><ExtrasEditor project={project} onChange={load} /></div>}
               <div className="border-t border-line pt-4">
-                <button className="cursor-pointer text-sm text-muted hover:text-danger" onClick={remove}>Delete this project…</button>
+                <DeleteProject id={project.id} />
               </div>
             </div>
           )}
