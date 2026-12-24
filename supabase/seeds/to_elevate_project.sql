@@ -5,6 +5,7 @@
 --   * Adds the checklist (work done, open and blocked), the links, the decisions and the how-to steps.
 --   * Finished work is shown to the client in their portal; everything still open is team-only.
 -- Safe to run again: anything already in the list (same title) is left exactly as it is.
+-- Website work has its own list: to_elevate_website.json (project page, Import).
 -- No passwords or keys in here.
 
 do $$
@@ -28,7 +29,7 @@ begin
 
   if v_project is null then
     insert into public.projects (client_id, name, type, phase, status)
-    values (v_client, 'TO ELEVATE Portal', 'Nova SIS', 'build', 'active')
+    values (v_client, 'TO ELEVATE Portal', 'Portal', 'build', 'active')
     returning id into v_project;
   else
     update public.projects set client_id = v_client where id = v_project and client_id is null;
@@ -50,9 +51,7 @@ begin
     (6, 'Hosting and Cloudflare', 'Create a separate Cloudflare account for TO ELEVATE', 'done', null, null, 'So TO ELEVATE stands on its own.'),
     (7, 'Hosting and Cloudflare', 'Move the portal from the first Cloudflare account to the TO ELEVATE one', 'done', '2026-12-22', null, 'Live in the TO ELEVATE account.'),
     (8, 'Hosting and Cloudflare', 'Add the "administration" subdomain to the portal', 'done', '2026-12-22', null, 'Added as a custom domain on the Cloudflare worker, under Domains and Routes.'),
-    (9, 'Hosting and Cloudflare', 'Move the website tele.org.za to Cloudflare', 'done', '2026-12-22', null, 'It was on cPanel with WordPress. The new site is live on Cloudflare.'),
     (10, 'Hosting and Cloudflare', 'Move the portal''s database to TO ELEVATE', 'waiting', null, 'Finance', 'The $20 for the database, once back at the office. After the portal fixes.'),
-    (11, 'Hosting and Cloudflare', 'Move the website code into its own repository', 'todo', null, null, 'Once everything is up and running.'),
     (12, 'Email and Microsoft 365', 'Add tele.org.za to the Microsoft 365 tenant', 'done', '2026-12-23', null, 'Added to TOGI''s tenant and verified through Cloudflare. The domain shows Healthy.'),
     (13, 'Email and Microsoft 365', 'Set up the email DNS records in Cloudflare', 'done', '2026-12-23', null, 'Added MX, SPF, autodiscover, enterpriseregistration and enterpriseenrollment. Removed the old MX record and two old autodiscover records.'),
     (14, 'Email and Microsoft 365', 'Create the shared mailbox admin@tele.org.za', 'done', '2026-12-23', null, 'For Resend and other admin sign-ups.'),
@@ -83,12 +82,6 @@ begin
     (39, 'Certificates and reporting', 'Fix badges not showing', 'todo', null, null, 'Raised by Mel.'),
     (40, 'Certificates and reporting', 'Pie chart of participants by province', 'todo', null, null, 'Asked for by Mel.'),
     (41, 'Certificates and reporting', 'Plan certificates, reporting and the verification portal', 'todo', null, null, null),
-    (42, 'Website', 'Build the SLP 03 page', 'done', null, null, 'Test version made for Mel to approve.'),
-    (43, 'Website', 'SLP 03: Grant''s photo and bio', 'waiting', null, 'Mel', null),
-    (44, 'Website', 'SLP 04 details for the website card', 'waiting', null, 'Mel', null),
-    (45, 'Website', 'Survey and registration page live on the website', 'todo', null, null, 'After the testers.'),
-    (46, 'Website', 'Point the Register buttons at the portal sign-up links', 'todo', null, null, null),
-    (47, 'Website', 'TOGI logo as the website''s favicon', 'todo', null, null, null),
     (48, 'Set-up and handover', 'Users and roles: deploy the Supabase functions', 'todo', null, null, null),
     (49, 'Set-up and handover', 'Management document: flow, database and what each module does', 'todo', null, null, null),
     (50, 'Set-up and handover', 'Run through the whole portal', 'todo', null, null, null),
@@ -118,8 +111,7 @@ begin
       'Facilitator and manager signatures on certificates',
       'Paystack payment links and webhook',
       'New dashboard: outcomes chart, who owes, latest payments',
-      'Webinar sign-up links that pick the webinar',
-      'Build the SLP 03 page'
+      'Webinar sign-up links that pick the webinar'
     );
   end if;
 

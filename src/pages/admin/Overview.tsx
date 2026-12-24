@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { canDo, useAuth } from '../../auth/AuthProvider'
 import { rand, slaClock, ticketRef } from '../../lib/format'
 import type { Doc, DocTotals, Ticket } from '../../lib/types'
@@ -56,7 +57,7 @@ export default function Overview() {
     let q = supabase.from('tickets').select('*, client:clients(name), assignee:profiles!tickets_assignee_id_fkey(full_name)').not('status', 'in', '(resolved,closed)').order('due_at')
     if (!isAdmin && profile) q = q.eq('assignee_id', profile.id)
     q.then(({ data }) => setTickets((data as Row[] | null) ?? []))
-    supabase.from('clients').select('id', { count: 'exact', head: true }).then(({ count }) => setClientCount(count ?? 0))
+    listClients().then((list) => setClientCount(list.filter((c) => !c.archived).length))
     supabase.from('projects').select('id', { count: 'exact', head: true }).eq('status', 'active').then(({ count }) => setProjectCount(count ?? 0))
 
     // Chart data. Staff see their own tickets; admins see everyone's.

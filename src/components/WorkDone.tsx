@@ -3,7 +3,7 @@ import { shortDate } from '../lib/format'
 import type { ProjectItem } from './ProjectChecklist'
 
 /** Everything finished on a project, newest day first: the full record of the work that went into it. */
-export default function WorkDone({ items }: { items: Pick<ProjectItem, 'id' | 'title' | 'notes' | 'area' | 'status' | 'done_on'>[] }) {
+export default function WorkDone({ items, undated = 'Earlier' }: { undated?: string; items: Pick<ProjectItem, 'id' | 'title' | 'notes' | 'area' | 'status' | 'done_on'>[] }) {
   const done = items.filter((i) => i.status === 'done')
   if (done.length === 0) return <p className="text-sm text-muted">Finished work shows here as checklist items are ticked off.</p>
 
@@ -16,7 +16,7 @@ export default function WorkDone({ items }: { items: Pick<ProjectItem, 'id' | 't
     <ol className="flex flex-col gap-6">
       {sorted.map(([day, list]) => (
         <li key={day || 'earlier'} className="grid gap-x-6 gap-y-2 sm:grid-cols-[110px_minmax(0,1fr)]">
-          <p className="text-sm font-semibold text-accent-text">{day ? shortDate(day) : 'Earlier'}</p>
+          <p className="text-sm font-semibold text-accent-text">{day ? shortDate(day) : undated}</p>
           <ul className="flex flex-col gap-3">
             {list.map((i) => (
               <li key={i.id} className="flex gap-3">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { canDo, useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
+import { listClients } from '../lib/clients'
 import type { Permission, Profile, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
 import {
@@ -389,10 +390,10 @@ function Palette({ items, labelOf, onClose, onGo }: { items: Item[]; labelOf: (i
   useEffect(() => {
     // The database only returns the clients and projects this person may see
     Promise.all([
-      supabase.from('clients').select('id, name').order('name'),
+      listClients(),
       supabase.from('projects').select('id, name, client:clients(name)').order('name'),
     ]).then(([c, p]) => setRecords([
-      ...((c.data ?? []) as { id: string; name: string }[]).map((x) => ({ to: `/app/clients/${x.id}`, label: x.name, hint: 'Client', icon: 'people' as const })),
+      ...c.map((x) => ({ to: `/app/clients/${x.id}`, label: x.name, hint: 'Client', icon: 'people' as const })),
       ...((p.data ?? []) as unknown as { id: string; name: string; client: { name: string } | null }[])
         .map((x) => ({ to: `/app/projects/${x.id}`, label: x.name, hint: x.client ? `Project, ${x.client.name}` : 'Project', icon: 'folder' as const })),
     ]))

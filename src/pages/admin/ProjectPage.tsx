@@ -15,6 +15,7 @@ import ProjectFiles from '../../components/ProjectFiles'
 import ProjectResources from '../../components/ProjectResources'
 import ProjectUpdates, { UpdateList } from '../../components/ProjectUpdates'
 import LogWork from '../../components/LogWork'
+import ImportWork from '../../components/ImportWork'
 import WorkDone from '../../components/WorkDone'
 import ProjectWorkflow from '../../components/ProjectWorkflow'
 import { ExtrasEditor, ProjectForm } from './Projects'
@@ -34,6 +35,7 @@ export default function ProjectPage() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [logging, setLogging] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [saves, setSaves] = useState(0) // goes up after each "Add work", so an open checklist reloads
 
   const load = useCallback(async () => {
@@ -93,11 +95,23 @@ export default function ProjectPage() {
             {project.summary && <p className="mt-2 text-soft">{project.summary}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link to={`/app/project-report/${project.id}`} className="btn-ghost no-underline">Export report</Link>
             <button className="btn-ghost" onClick={() => go('details')}>Edit details</button>
-            {!logging && <button className="btn-primary" onClick={() => setLogging(true)}>Add work</button>}
+            <button className="btn-ghost" onClick={() => { setImporting(true); setLogging(false) }}>Import</button>
+            {!logging && <button className="btn-primary" onClick={() => { setLogging(true); setImporting(false) }}>Add work</button>}
           </div>
         </div>
       </header>
+
+      {importing && (
+        <ImportWork project={project} onClose={() => setImporting(false)}
+          onSaved={async () => {
+            await load()
+            setSaves((n) => n + 1)
+            setImporting(false)
+            go('done')
+          }} />
+      )}
 
       {logging && (
         <LogWork projectId={project.id} items={items} hasClient={!!project.client_id} onClose={() => setLogging(false)}

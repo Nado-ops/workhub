@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { canDo, useAuth } from '../../auth/AuthProvider'
 import { timeAgo } from '../../lib/format'
 import { CHANGE_STATUS, cmsApi, isEditable, pageName, uploadPreview, type Site, type SiteChange, type SiteField } from '../../lib/cms'
@@ -344,7 +345,7 @@ function SiteForm({ site, onDone }: { site: Site | null; onDone: (id: string) =>
   })
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  useEffect(() => { supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? [])) }, [])
+  useEffect(() => { listClients().then(setClients) }, [])
   const set = (k: keyof typeof f, v: string | boolean) => { setF((x) => ({ ...x, [k]: v })); setSaved(false) }
 
   async function submit(e: FormEvent) {
