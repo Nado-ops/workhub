@@ -8,10 +8,13 @@ import type { Site } from '../../lib/cms'
 import { docStatus, STATUS_TEXT, STATUS_TONE } from '../../lib/finance'
 import { rand, shortDate } from '../../lib/format'
 import { blockedBy, UPDATE_SELECT, type ProjectUpdate } from '../../lib/projects'
-import { inView, NOT_LINKED, useCampuses, type Asset, type Campus, type CampusView, type PlanItem } from '../../lib/campuses'
+import { inView, NOT_LINKED, planYears, useCampuses, type Asset, type Campus, type CampusView, type PlanItem } from '../../lib/campuses'
 import CampusTag from '../../components/CampusTag'
 import ClientAssets, { byArea } from '../../components/ClientAssets'
-import ClientPlan, { planYears } from '../../components/ClientPlan'
+import ClientPlan from '../../components/ClientPlan'
+import ClientPulse from '../../components/ClientPulse'
+import AddPlace from '../../components/AddPlace'
+import { capital, siteWord, SiteWordContext, useSiteWord } from '../../lib/siteWord'
 import Tabs from '../../components/Tabs'
 import ClientCampuses from '../../components/ClientCampuses'
 import ClientSupport from '../../components/ClientSupport'
@@ -69,6 +72,7 @@ export default function ClientPage() {
   const [hub, setHub] = useState<Hub | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { campuses, reload: reloadCampuses } = useCampuses(id)
+  const [adding, setAdding] = useState(false)
 
   const load = useCallback(async () => {
     const [client, projects, tickets, tasks, sites, logins, access, deals, docs, vendors, people, assets, plan] = await Promise.all([
@@ -157,7 +161,10 @@ export default function ClientPage() {
     )
   }
 
+  const word = siteWord(client.site_word)
+
   return (
+    <SiteWordContext value={word}>
     <div className="flex flex-col gap-4">
       <header className="pt-2">
         <Link to="/app/clients" className="inline-flex min-h-8 items-center gap-1 text-sm text-soft no-underline hover:text-accent-text">
@@ -167,7 +174,7 @@ export default function ClientPage() {
           <div className="min-w-0">
             <h1 className="text-balance text-2xl font-semibold">{campus ? campus.name : client.name}</h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft">
-              {campus && <span>Campus of {client.name}</span>}
+              {campus && <span>{capital(word.one)} of {client.name}</span>}
               {client.plan && <span>{client.plan}</span>}
               {Number(client.monthly_fee) > 0 && <span>{rand(Number(client.monthly_fee))} a month</span>}
               {client.archived_at && <span className="text-warn">Archived {shortDate(client.archived_at)}</span>}
@@ -175,7 +182,7 @@ export default function ClientPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {isAdmin && campuses.length === 0 && <button className="btn-ghost" onClick={() => go('details')}>Add a campus</button>}
+            {isAdmin && campuses.length === 0 && <button className="btn-ghost" onClick={() => setAdding(true)}>Add a campus, shop or branch</button>}
             <Link to={`/app/report?client=${client.id}`} className="btn-ghost no-underline">Monthly report</Link>
             <Link to={`/app/work-report?client=${client.id}`} className="btn-ghost no-underline">Work done</Link>
           </div>
@@ -184,13 +191,14 @@ export default function ClientPage() {
 
       {/* Only clients with campuses get this bar, so a client with one site stays simple */}
       {campuses.length > 0 && (
-        <nav aria-label="Campuses" className="flex flex-wrap items-center gap-2">
-          <CampusButton on={view === null} onClick={() => show(tab, null)}>All campuses</CampusButton>
+        <nav aria-label={capital(word.many)} className="flex flex-wrap items-center gap-2">
+          <CampusButton on={view === null} onClick={() => show(tab, null)}>All {word.many}</CampusButton>
           {campuses.map((c) => <CampusButton key={c.id} on={view === c.id} onClick={() => show(tab, c.id)}>{c.name}</CampusButton>)}
           {notLinked > 0 && <CampusButton on={view === NOT_LINKED} onClick={() => show('overview', NOT_LINKED)}>Not linked yet <span className="tabular-nums">({notLinked})</span></CampusButton>}
-          {isAdmin && <button className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-2 text-sm text-accent-text hover:underline" onClick={() => show('details', view)}><Plus size={15} strokeWidth={1.75} aria-hidden="true" />Add a campus</button>}
+          {isAdmin && <button className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-2 text-sm text-accent-text hover:underline" onClick={() => setAdding(true)}><Plus size={15} strokeWidth={1.75} aria-hidden="true" />Add {word.add}</button>}
         </nav>
       )}
+      {adding && <AddPlace client={client} count={campuses.length} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reloadCampuses(); load() }} />}
 
       {error && <p className="text-sm text-danger">{error}</p>}
       {!hub.profileReady && isAdmin && <p className="text-sm text-warn">Infrastructure and the 5-year plan can’t be opened. Run migrations 038 and 039 in the Supabase SQL Editor, then refresh. The database says: {hub.profileError}</p>}
@@ -208,7 +216,7 @@ export default function ClientPage() {
         ]} />
         <div className="p-4 sm:p-5">
           {tab === 'overview' && view === NOT_LINKED && <NotLinked hub={seen} campuses={campuses} onChange={load} />}
-          {tab === 'overview' && view !== NOT_LINKED && <Overview whole={hub} hub={seen} campuses={campuses} view={view} go={go} openCampus={(c) => show('overview', c)} />}
+          {tab === 'overview' && view !== NOT_LINKED && <Overview clientId={client.id} whole={hub} hub={seen} campuses={campuses} view={view} go={go} openCampus={(c) => show('overview', c)} />}
           {tab === 'projects' && <ProjectsTab hub={seen} clientId={client.id} campusId={campus?.id} />}
           {tab === 'support' && <SupportTab hub={seen} clientId={client.id} view={view} campusId={campus?.id} onChange={load} />}
           {tab === 'infrastructure' && <ClientAssets clientId={client.id} assets={seen.assets} campuses={campuses} view={view} onChange={load} />}
@@ -226,6 +234,7 @@ export default function ClientPage() {
         </div>
       </div>
     </div>
+    </SiteWordContext>
   )
 }
 
@@ -278,9 +287,10 @@ function CampusButton({ on, onClick, children }: { on: boolean; onClick: () => v
 }
 
 /** The full picture of the client, or of one campus. */
-function Overview({ whole, hub, campuses, view, go, openCampus }: {
-  whole: Hub; hub: Hub; campuses: Campus[]; view: CampusView; go: (t: Tab) => void; openCampus: (id: string) => void
+function Overview({ clientId, whole, hub, campuses, view, go, openCampus }: {
+  clientId: string; whole: Hub; hub: Hub; campuses: Campus[]; view: CampusView; go: (t: Tab) => void; openCampus: (id: string) => void
 }) {
+  const word = useSiteWord()
   const blocked = blockedBy(hub.items)
   const projectName = (id: string) => hub.projects.find((p) => p.id === id)?.name
   const active = hub.projects.filter((p) => p.status === 'active')
@@ -291,8 +301,11 @@ function Overview({ whole, hub, campuses, view, go, openCampus }: {
   const coming = hub.plan.filter((i) => i.status !== 'done' && i.year >= horizon[0] - 1)
   return (
     <div className="flex flex-col gap-8">
+      <ClientPulse clientId={clientId} view={view} openTickets={hub.tickets.length} projects={active} problems={kit.filter((a) => a.status === 'problem').length}
+        plan={hub.plan} planReady={hub.profileReady} onPlan={() => go('plan')} />
+
       {view === null && campuses.length > 0 && (
-        <Block title="Campuses">
+        <Block title={capital(word.many)}>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3.5">
             {campuses.map((c) => <CampusCard key={c.id} campus={c} hub={narrow(whole, c.id)} onOpen={() => openCampus(c.id)} />)}
           </div>
@@ -420,6 +433,7 @@ function CampusCard({ campus, hub, onOpen }: { campus: Campus; hub: Hub; onOpen:
 
 /** Everything that doesn't say which campus it is for, with a picker to sort it out in one go. */
 function NotLinked({ hub, campuses, onChange }: { hub: Hub; campuses: Campus[]; onChange: () => void }) {
+  const word = useSiteWord()
   const rows = [
     ...hub.projects.map((p) => ({ kind: 'project' as const, id: p.id, name: p.name, what: 'Project' })),
     ...hub.tickets.map((t) => ({ kind: 'ticket' as const, id: t.id, name: t.title, what: 'Ticket' })),
@@ -434,9 +448,9 @@ function NotLinked({ hub, campuses, onChange }: { hub: Hub; campuses: Campus[]; 
     ] : []),
   ]
   return (
-    <Block title="Not linked to a campus yet">
-      <p className="mb-3 text-sm text-muted">Pick a campus and it moves to that campus’s page. Leave it here if it is for the whole client.</p>
-      {rows.length === 0 && <p className="text-sm text-muted">Everything has a campus.</p>}
+    <Block title="Not linked yet">
+      <p className="mb-3 text-sm text-muted">Choose {word.add} and it moves to that page. Leave it here if it is for the whole client.</p>
+      {rows.length === 0 && <p className="text-sm text-muted">Everything is linked.</p>}
       <ul className="divide-y divide-line">
         {rows.map((r) => (
           <li key={`${r.kind}-${r.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5 text-sm">
@@ -529,9 +543,10 @@ function AccessTab({ hub, clientId, campuses, isAdmin, onChange }: { hub: Hub; c
 }
 
 function BusinessTab({ hub, campuses, oneCampus, finance, isAdmin, onChange }: { hub: Hub; campuses: Campus[]; oneCampus: boolean; finance: boolean; isAdmin: boolean; onChange: () => void }) {
+  const word = useSiteWord()
   return (
     <div className="flex flex-col gap-8">
-      {oneCampus && <p className="text-sm text-muted">Deals, quotes and invoices are kept for the whole client. Choose All campuses to see them.</p>}
+      {oneCampus && <p className="text-sm text-muted">Deals, quotes and invoices are kept for the whole client. Choose All {word.many} to see them.</p>}
       {!oneCampus && <Block title="Deals" action={<Link to="/app/pipeline" className={textLink}>CRM pipeline</Link>}>
         {hub.deals.length === 0 && <p className="text-sm text-muted">No deals for this client.</p>}
         <ul className="divide-y divide-line">

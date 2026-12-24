@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { siteWord } from './siteWord'
 
 /** A campus (or site/branch) inside one client, e.g. The Leadership College's junior campus (migration 032). */
 export interface Campus {
@@ -16,6 +17,7 @@ export interface Campus {
  */
 export function useCampuses(clientId: string | null | undefined) {
   const [campuses, setCampuses] = useState<Campus[]>([])
+  const [wordKey, setWordKey] = useState<string | null>(null) // campus, shop, branch... (migration 040)
   const [version, setVersion] = useState(0) // bump to load again after a change
 
   useEffect(() => {
@@ -23,11 +25,17 @@ export function useCampuses(clientId: string | null | undefined) {
     let cancelled = false
     supabase.from('campuses').select('id, client_id, name, sort').eq('client_id', clientId)
       .order('sort').order('name')
-      .then(({ data }) => { if (!cancelled) setCampuses((data as Campus[] | null) ?? []) })
+      .then(async ({ data }) => {
+        if (cancelled) return
+        setCampuses((data as Campus[] | null) ?? [])
+        if (!data?.length) return
+        const { data: client } = await supabase.from('clients').select('*').eq('id', clientId).maybeSingle()
+        if (!cancelled) setWordKey((client as { site_word?: string } | null)?.site_word ?? null)
+      })
     return () => { cancelled = true }
   }, [clientId, version])
 
-  return { campuses: clientId ? campuses : [], reload: () => setVersion((v) => v + 1) }
+  return { campuses: clientId ? campuses : [], word: siteWord(wordKey), reload: () => setVersion((v) => v + 1) }
 }
 
 /**
@@ -101,4 +109,11 @@ export async function linkToCampus(kind: Taggable, id: string | number, campusId
   if (error) return error.message
   // The database says "0 rows" when your role may look at something but not change it
   return data.length ? null : 'You don’t have access to change this one.'
+}
+
+/** The five years the plan covers. From November the new year counts as year one, because that is what you are planning. */
+export function planYears(): number[] {
+  const now = new Date()
+  const first = now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0)
+  return [0, 1, 2, 3, 4].map((n) => first + n)
 }

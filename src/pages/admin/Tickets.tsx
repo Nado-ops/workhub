@@ -8,6 +8,7 @@ import type { Client, Priority, Ticket } from '../../lib/types'
 import { PRIORITY_LABEL, PRIORITY_STYLE, STATUS_LABEL, STATUS_STYLE, slaClock, ticketRef, timeAgo } from '../../lib/format'
 import { Clock, Search } from 'lucide-react'
 import { useCampuses, withCampus } from '../../lib/campuses'
+import { capital } from '../../lib/siteWord'
 
 type Row = Ticket & { client: { name: string } | null; campus?: { name: string } | null; assignee: { full_name: string } | null; closer?: { full_name: string } | null }
 type Tab = 'all' | 'action' | 'waiting' | 'escalated' | 'closed'
@@ -198,7 +199,7 @@ export default function Tickets() {
 function NewTicketForm({ clients, onCreated }: { clients: Pick<Client, 'id' | 'name'>[]; onCreated: () => void }) {
   const [clientId, setClientId] = useState('')
   const [campusId, setCampusId] = useState('')
-  const { campuses } = useCampuses(clientId)
+  const { campuses, word } = useCampuses(clientId)
   const [title, setTitle] = useState('')
   const [priority, setPriority] = useState<Priority>('normal')
   const [description, setDescription] = useState('')
@@ -233,7 +234,7 @@ function NewTicketForm({ clients, onCreated }: { clients: Pick<Client, 'id' | 'n
         </select>
       </label>
       {campuses.length > 0 && (
-        <label className="label flex-[1_1_180px]">Campus
+        <label className="label flex-[1_1_180px]">{capital(word.one)}
           <select className="input" value={campusId} onChange={(e) => setCampusId(e.target.value)}>
             <option value="">Whole client / not sure</option>
             {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

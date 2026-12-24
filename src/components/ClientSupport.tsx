@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useSiteWord } from '../lib/siteWord'
 import { inView, withCampus, type CampusView } from '../lib/campuses'
 import type { Ticket } from '../lib/types'
 import { STATUS_LABEL, STATUS_STYLE, ticketRef, timeAgo } from '../lib/format'
@@ -43,6 +44,7 @@ function countBy(rows: Row[], name: (r: Row) => string) {
  * Fair reporting: a closed ticket counts for who CLOSED it (resolved_by), else the assignee.
  */
 export default function ClientSupport({ clientId, view: campusView = null }: { clientId: string; view?: CampusView }) {
+  const word = useSiteWord()
   const [allRows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -101,8 +103,8 @@ export default function ClientSupport({ clientId, view: campusView = null }: { c
       </dl>
 
       {view.byCampus.length > 0 && (
-        <section aria-label="Open tickets by campus">
-          <p className="mb-2 text-sm font-semibold">Open by campus</p>
+        <section aria-label={`Open tickets by ${word.one}`}>
+          <p className="mb-2 text-sm font-semibold">Open by {word.one}</p>
           <ul className="flex flex-col gap-1 text-sm">
             {view.byCampus.map(([campus, list]) => (
               <li key={campus} className="flex justify-between gap-2"><span>{campus}</span><span className="font-medium">{list.length}</span></li>

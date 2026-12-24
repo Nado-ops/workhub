@@ -8,6 +8,7 @@ import Tabs from '../../components/Tabs'
 import PhaseSteps from '../../components/PhaseSteps'
 import { Clock } from 'lucide-react'
 import { useCampuses } from '../../lib/campuses'
+import { capital } from '../../lib/siteWord'
 
 export type ProjectRow = Project & { client: { name: string } | null; extras: Extra[] }
 
@@ -152,7 +153,7 @@ export function ProjectForm({ project, clientId, campusId, onSaved }: { project:
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const set = (k: keyof typeof f, v: string | boolean) => setF((cur) => ({ ...cur, [k]: v }))
-  const { campuses } = useCampuses(f.client_id || null)
+  const { campuses, word } = useCampuses(f.client_id || null)
 
   // Ticking checklist items changes the progress in the database; show the new % here
   // so "Save changes" doesn't put the old number back.
@@ -197,7 +198,7 @@ export function ProjectForm({ project, clientId, campusId, onSaved }: { project:
           </select>
         </label>
         {campuses.length > 0 && (
-          <label className="label flex-[1_1_180px]">Campus
+          <label className="label flex-[1_1_180px]">{capital(word.one)}
             <select className="input" value={f.campus_id} onChange={(e) => set('campus_id', e.target.value)}>
               <option value="">Whole client</option>
               {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

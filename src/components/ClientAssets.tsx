@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { capital, useSiteWord } from '../lib/siteWord'
 import { shortDate, todayISO } from '../lib/format'
 import { AREAS, NOT_LINKED, type Asset, type Campus, type CampusView } from '../lib/campuses'
 
@@ -68,6 +69,7 @@ export default function ClientAssets({ clientId, assets, campuses, view, onChang
 }
 
 function AssetForm({ asset, clientId, campuses, view, onDone }: { asset: Asset | null; clientId: string; campuses: Campus[]; view: CampusView; onDone: () => void }) {
+  const word = useSiteWord()
   const [f, setF] = useState({
     category: asset?.category ?? 'Internet', name: asset?.name ?? '', quantity: String(asset?.quantity ?? 1), model: asset?.model ?? '',
     location: asset?.location ?? '', provider: asset?.provider ?? '', provider_contact: asset?.provider_contact ?? '', account_ref: asset?.account_ref ?? '',
@@ -112,9 +114,9 @@ function AssetForm({ asset, clientId, campuses, view, onDone }: { asset: Asset |
         <input className="input" type="number" min="1" value={f.quantity} onChange={(e) => set('quantity', e.target.value)} />
       </label>
       {campuses.length > 0 && (
-        <label className="label flex-[1_1_170px]">Campus
+        <label className="label flex-[1_1_170px]">{capital(word.one)}
           <select className="input" value={f.campus_id} onChange={(e) => set('campus_id', e.target.value)}>
-            <option value="">No campus</option>
+            <option value="">No {word.one}</option>
             {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
