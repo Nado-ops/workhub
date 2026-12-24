@@ -188,6 +188,13 @@ export default function AdminLayout() {
   const currentItem = flat.filter((i) => matches(i.to, pathname, search)).sort((a, b) => b.to.length - a.to.length)[0]
   const currentGroup = groups.find((g) => currentItem && g.items.includes(currentItem))
 
+  // Back = the page you came from. Opened from a link or a new tab? Then the list this page belongs to, else Overview.
+  const goBack = () => {
+    const cameFromHere = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
+    if (cameFromHere) navigate(-1)
+    else navigate(currentItem && currentItem.to !== pathname ? currentItem.to : '/app')
+  }
+
   const initials = (profile?.full_name || profile?.email || '?')
     .split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
 
@@ -208,9 +215,12 @@ export default function AdminLayout() {
 
       {/* Phone header */}
       <header className="sticky top-0 z-30 flex w-full items-center justify-between gap-2 border-b border-white/10 bg-ink/70 px-4 py-2 backdrop-blur-xl md:hidden">
+        <div className="flex w-[88px] items-center">
         <button type="button" aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="workhub-menu" onClick={() => setMenuPath(pathname)} className="grid size-11 place-items-center rounded-full text-soft hover:bg-hover"><Icon name="menu" size={22} /></button>
+        {pathname !== '/app' && <button type="button" aria-label="Back" onClick={goBack} className="grid size-11 place-items-center rounded-full text-soft hover:bg-hover"><Icon name="chevronLeft" size={22} /></button>}
+        </div>
         <NavLink to="/app" end className="font-display text-2xl text-text no-underline">Work Hub</NavLink>
-        <NotificationBell />
+        <div className="flex w-[88px] justify-end"><NotificationBell /></div>
       </header>
       {menuOpen && <button type="button" aria-label="Close navigation backdrop" onClick={closeMenu} className="fixed inset-0 z-40 bg-ink/70 backdrop-blur-sm md:hidden" />}
 
@@ -302,6 +312,11 @@ export default function AdminLayout() {
       <main data-shell className="relative z-10 flex w-full min-w-0 flex-col max-md:p-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:h-full md:flex-1">
         {/* Desktop top bar: where you are, search, date and time, shortcuts, notifications, you. */}
         <div className="relative z-20 hidden shrink-0 items-center gap-4 border-b border-white/[0.06] px-8 py-3 md:flex">
+          {pathname !== '/app' && (
+            <button type="button" onClick={goBack} className="-mr-1 flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] pr-4 pl-2.5 text-sm text-soft hover:bg-white/[0.07] hover:text-text">
+              <Icon name="chevronLeft" size={16} />Back
+            </button>
+          )}
           <p className="flex min-w-0 shrink-0 items-center gap-2 text-xs text-muted">
             <span>Work Hub</span>
             {currentGroup && <><Icon name="chevronRight" size={11} /><span>{currentGroup.label}</span></>}
