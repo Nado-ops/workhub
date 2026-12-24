@@ -5,6 +5,7 @@ import { listClients } from '../../lib/clients'
 import type { Client, Extra, Project, ProjectPhase, ProjectStatus } from '../../lib/types'
 import { PHASES, PHASE_LABEL, rand, shortDate, todayISO } from '../../lib/format'
 import Tabs from '../../components/Tabs'
+import DeletedProjects from '../../components/DeletedProjects'
 import PhaseSteps from '../../components/PhaseSteps'
 import { Clock } from 'lucide-react'
 import { useCampuses } from '../../lib/campuses'
@@ -86,6 +87,7 @@ export default function Projects() {
           {shown.map((p) => <ProjectCard key={p.id} p={p} open={items.filter((i) => i.project_id === p.id)} />)}
         </div>
       </div>
+      <DeletedProjects />
     </div>
   )
 }
