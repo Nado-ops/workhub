@@ -31,7 +31,7 @@ keep code readable, and add short comments where something isn't obvious.
   Flat rows, gold icon for the current page. Top links (Overview, My work, Calendar, Clients, Projects) then groups (Support, Business,
   Resources, Team, Study, Settings; add new pages to `GROUPS`, with an icon from `ICONS`), one open at a time. Amber badges =
   live counts (open tickets, my open tasks, events today), a dot while slim. ⌘K / Ctrl+K finds clients, projects and pages. Phone: a drawer.
-  Top bar: breadcrumb, search, date/time, calendar, gold tasks button, bell, initials. Pages fade in (`page-in`); respect
+  Top bar: Back button (Nadeem, Dec 2026: previous page, always in view; also in the phone header; client/project tabs use `replace` so Back leaves the page), breadcrumb, search, date/time, calendar, gold tasks button, bell, initials. Pages fade in (`page-in`); respect
   reduced motion. Charts: `AreaChart` (smooth gold line + soft fill), `ColumnChart` (one series = quiet navy
   bars with the latest in gold). Tabs (`Tabs.tsx`) are gold pills. Overview (admins): Today's champions + Team today (`TeamPulse.tsx`: per person open/late
   tickets, closed today / last 7 days, open tasks, projects via tasks.project_id with progress; flags "Carrying a lot" / "Free to help" / "On leave").
