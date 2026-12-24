@@ -13,7 +13,7 @@ import ClientCampuses from '../../components/ClientCampuses'
 import ClientSupport from '../../components/ClientSupport'
 import type { ProjectItem } from '../../components/ProjectChecklist'
 import { UpdateList } from '../../components/ProjectUpdates'
-import { ClientForm, ClientPeople, DeleteClient } from './Clients'
+import { ClientForm, ClientPeople, RemoveClient } from './Clients'
 import { LoginRow, type Login } from './Logins'
 import { ProjectCard, ProjectForm, type ProjectRow } from './Projects'
 import { TicketList } from './ProjectPage'
@@ -133,6 +133,7 @@ export default function ClientPage() {
             <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft">
               {client.plan && <span>{client.plan}</span>}
               {Number(client.monthly_fee) > 0 && <span>{rand(Number(client.monthly_fee))} a month</span>}
+              {client.archived_at && <span className="text-warn">Archived {shortDate(client.archived_at)}</span>}
               {client.is_private && <span className="inline-flex items-center gap-1 text-muted"><Lock size={13} strokeWidth={1.75} aria-hidden="true" />Private: only you can see this client</span>}
             </p>
           </div>
@@ -170,7 +171,7 @@ export default function ClientPage() {
           {tab === 'details' && (
             <div className="flex flex-col gap-5">
               <ClientForm key={client.id} client={client} onSaved={load} />
-              <DeleteClient client={client} onDeleted={() => navigate('/app/clients')} />
+              <RemoveClient client={client} onDone={() => navigate('/app/clients')} />
             </div>
           )}
         </div>

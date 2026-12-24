@@ -1,8 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Client } from '../../lib/types'
-import { rand } from '../../lib/format'
+import { rand, shortDate } from '../../lib/format'
 import { useAuth } from '../../auth/AuthProvider'
 import { Lock } from 'lucide-react'
 
@@ -16,6 +16,10 @@ export default function Clients() {
   const [error, setError] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
   const [q, setQ] = useState('')
+  const [showArchived, setShowArchived] = useState(false)
+  const [removing, setRemoving] = useState<string | null>(null) // the client whose Remove box is open
+  const { profile } = useAuth()
+  const isAdmin = profile?.role === 'admin'
 
   async function load() {
     // tickets(count) / projects(count): Supabase counts them for us; the filters below keep only open tickets and active projects
@@ -27,7 +31,8 @@ export default function Clients() {
   }
   useEffect(() => { load() }, [])
 
-  const shown = rows.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const archivedCount = rows.filter((c) => c.archived_at).length
+  const shown = rows.filter((c) => Boolean(c.archived_at) === showArchived && c.name.toLowerCase().includes(q.trim().toLowerCase()))
 
   return (
     <div className="flex flex-col gap-4">
@@ -43,20 +48,28 @@ export default function Clients() {
       {error && <p className="text-sm text-danger">{error}</p>}
 
       <section aria-label="Client list" className="card overflow-hidden">
-        <div className="border-b border-line p-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line p-4">
           <input className="input max-w-sm" type="search" aria-label="Find a client" placeholder="Find a client" value={q} onChange={(e) => setQ(e.target.value)} />
+          {(archivedCount > 0 || showArchived) && (
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-soft">
+              <input type="checkbox" className="size-4 accent-accent" checked={showArchived} onChange={(e) => { setShowArchived(e.target.checked); setRemoving(null) }} />
+              Show archived ({archivedCount})
+            </label>
+          )}
         </div>
         {loading ? <p className="p-5 text-sm text-muted">Loading clients…</p> : shown.length === 0 ? (
-          <p className="p-5 text-sm text-muted">{rows.length ? 'No client with that name.' : 'No clients yet. Add your first one.'}</p>
+          <p className="p-5 text-sm text-muted">{showArchived && !q ? 'No archived clients.' : rows.length ? 'No client with that name.' : 'No clients yet. Add your first one.'}</p>
         ) : (
           <table className="w-full border-collapse">
             <thead><tr>
               <th className="th">Client</th><th className="th hidden md:table-cell">Plan</th><th className="th hidden md:table-cell">Monthly</th>
               <th className="th">Active projects</th><th className="th">Open tickets</th>
+              {isAdmin && <th className="th"><span className="sr-only">Remove</span></th>}
             </tr></thead>
             <tbody>
               {shown.map((c) => (
-                <tr key={c.id} onClick={() => navigate(`/app/clients/${c.id}`)} className="cursor-pointer hover:bg-hover">
+                <Fragment key={c.id}>
+                <tr onClick={() => navigate(`/app/clients/${c.id}`)} className="cursor-pointer hover:bg-hover">
                   <td className="td font-medium">
                     <Link to={`/app/clients/${c.id}`} className="text-text no-underline hover:text-accent-text" onClick={(e) => e.stopPropagation()}>{c.name}</Link>
                     {c.is_private && (
@@ -69,7 +82,22 @@ export default function Clients() {
                   <td className="td hidden text-soft md:table-cell">{c.monthly_fee ? rand(Number(c.monthly_fee)) : 'None'}</td>
                   <td className="td tabular-nums">{c.projects?.[0]?.count ?? 0}</td>
                   <td className="td tabular-nums">{c.tickets?.[0]?.count ?? 0}</td>
+                  {isAdmin && (
+                    <td className="td text-right">
+                      <button className="min-h-9 cursor-pointer text-sm text-muted hover:text-danger" aria-expanded={removing === c.id}
+                        aria-label={`${c.archived_at ? 'Bring back or delete' : 'Remove'} ${c.name}`}
+                        onClick={(e) => { e.stopPropagation(); setRemoving(removing === c.id ? null : c.id) }}>
+                        {c.archived_at ? 'Bring back or delete' : 'Remove'}
+                      </button>
+                    </td>
+                  )}
                 </tr>
+                {removing === c.id && (
+                  <tr><td colSpan={6} className="border-b border-line p-4">
+                    <RemoveClient client={c} startOpen onCancel={() => setRemoving(null)} onDone={() => { setRemoving(null); load() }} />
+                  </td></tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -216,36 +244,48 @@ export function ClientPeople({ clientId }: { clientId: string }) {
 }
 
 /**
- * Admin only: delete a client for good (e.g. one added by mistake).
- * The database also deletes their tickets, projects, campuses and contacts with them, so we show
- * what will go and ask the admin to type the client's name. Quotes and invoices block it on purpose
- * (money records are kept).
+ * Admin only: remove a client, one of two ways.
+ *   Archive: off the lists, everything kept, can be brought back (migration 037).
+ *   Delete for good: the database also deletes their tickets, projects, campuses and contacts, so we show what
+ *   will go and ask the admin to type the name. Quotes and invoices block it on purpose (money records are kept).
  */
-export function DeleteClient({ client, onDeleted }: { client: Client; onDeleted: () => void }) {
+export function RemoveClient({ client, startOpen = false, onCancel, onDone }: { client: Client; startOpen?: boolean; onCancel?: () => void; onDone: () => void }) {
   const { profile } = useAuth()
-  const [open, setOpen] = useState(false)
+  const isAdmin = profile?.role === 'admin'
+  const [open, setOpen] = useState(startOpen)
   const [counts, setCounts] = useState<{ tickets: number; projects: number; documents: number } | null>(null)
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const canArchive = 'archived_at' in client // the column is only there once migration 037 has been run
 
-  if (profile?.role !== 'admin') return null
-
-  async function start() {
-    setOpen(true); setError(null); setTyped('')
+  useEffect(() => {
+    if (!open || !isAdmin) return
     const count = async (table: string) => {
-      const { count } = await supabase.from(table).select('id', { count: 'exact', head: true }).eq('client_id', client.id)
+      const { count, error } = await supabase.from(table).select('id', { count: 'exact', head: true }).eq('client_id', client.id)
+      if (error) throw new Error(error.message)
       return count ?? 0
     }
-    const [tickets, projects, documents] = await Promise.all([count('tickets'), count('projects'), count('documents')])
-    setCounts({ tickets, projects, documents })
+    Promise.all([count('tickets'), count('projects'), count('documents')])
+      .then(([tickets, projects, documents]) => setCounts({ tickets, projects, documents }))
+      .catch((e: Error) => setError(`Couldn’t check what’s linked to this client: ${e.message}`))
+  }, [open, isAdmin, client.id])
+
+  if (!isAdmin) return null
+
+  async function archive(on: boolean) {
+    setBusy(true); setError(null)
+    const { error } = await supabase.from('clients').update({ archived_at: on ? new Date().toISOString() : null }).eq('id', client.id)
+    setBusy(false)
+    if (error) setError(error.message)
+    else onDone()
   }
 
   async function remove() {
     setBusy(true); setError(null)
     const { error } = await supabase.from('clients').delete().eq('id', client.id)
     setBusy(false)
-    if (!error) return onDeleted()
+    if (!error) return onDone()
     // 23503 = something still points at this client that isn't allowed to be deleted with it (quotes/invoices)
     setError(error.code === '23503'
       ? `${client.name} has quotes or invoices, so it can't be deleted. Those money records are kept on purpose.`
@@ -255,42 +295,50 @@ export function DeleteClient({ client, onDeleted }: { client: Client; onDeleted:
   if (!open) {
     return (
       <div className="border-t border-line pt-4">
-        <button className="text-sm text-muted hover:text-danger" onClick={start}>Delete this client…</button>
+        <button className="cursor-pointer text-sm text-muted hover:text-danger" onClick={() => setOpen(true)}>{client.archived_at ? 'Bring back or delete this client' : 'Remove this client'}</button>
       </div>
     )
   }
 
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-danger/40 bg-danger-soft p-4">
-      <p className="text-sm font-semibold">Delete {client.name}?</p>
-      {!counts ? <p className="text-sm text-muted">Checking what’s linked…</p> : counts.documents > 0 ? (
-        <p className="text-sm">
-          {client.name} has {counts.documents} quote{counts.documents === 1 ? '' : 's'} or invoice{counts.documents === 1 ? '' : 's'}, so it can’t be deleted.
-          Money records are kept on purpose.
-        </p>
-      ) : (
-        <>
-          <p className="text-sm">
-            This can’t be undone.{' '}
-            {counts.tickets + counts.projects > 0
-              ? <>It also deletes <b>{counts.tickets} ticket{counts.tickets === 1 ? '' : 's'}</b> and <b>{counts.projects} project{counts.projects === 1 ? '' : 's'}</b>, plus their campuses and people.</>
-              : <>Nothing else is linked to it yet.</>}
-            {' '}Logins at this company stay, but are no longer linked to a company.
-          </p>
-          <label className="label">Type the client’s name to confirm
-            <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={client.name} />
-          </label>
-        </>
-      )}
-      {error && <p className="text-sm text-danger">{error}</p>}
-      <div className="flex gap-2">
-        {counts && counts.documents === 0 && (
-          <button className="btn h-11 bg-danger px-4 font-semibold text-on-solid disabled:opacity-50" disabled={busy || typed.trim() !== client.name.trim()} onClick={remove}>
-            {busy ? 'Deleting…' : 'Delete client'}
-          </button>
-        )}
-        <button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+    <div className="flex flex-col gap-4 rounded-xl border border-line bg-raised p-4 text-sm">
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="flex flex-col items-start gap-2.5">
+          <p className="font-semibold">{client.archived_at ? 'Bring back' : 'Archive'} {client.name}</p>
+          {client.archived_at
+            ? <p className="text-soft">Archived {shortDate(client.archived_at)}. Bringing them back puts them and their projects on the lists again.</p>
+            : <p className="text-soft">Takes them and their projects off the lists. Everything is kept and you can bring them back. Their logins keep working until you remove access on Team &amp; settings.</p>}
+          {canArchive
+            ? <button className="btn-primary" disabled={busy} onClick={() => archive(!client.archived_at)}>{client.archived_at ? 'Bring back' : 'Archive'}</button>
+            : <p className="text-warn">Archiving switches on once migration 037 has been run in the Supabase SQL Editor.</p>}
+        </div>
+
+        <div className="flex flex-col items-start gap-2.5">
+          <p className="font-semibold">Delete {client.name} for good</p>
+          {!counts ? <p className="text-muted">Checking what’s linked…</p> : counts.documents > 0 ? (
+            <p className="text-soft">They have {counts.documents} {counts.documents === 1 ? 'quote or invoice' : 'quotes or invoices'} on record, so they can’t be deleted. Money records are kept on purpose.</p>
+          ) : (
+            <>
+              <p className="text-soft">
+                This can’t be undone.{' '}
+                {counts.tickets + counts.projects > 0
+                  ? <>It also deletes <b>{plural(counts.tickets, 'ticket')}</b> and <b>{plural(counts.projects, 'project')}</b>, plus their campuses and people.</>
+                  : <>No tickets or projects are linked to them.</>}
+                {' '}Logins at this company stay, but are no longer linked to a company.
+              </p>
+              <label className="label w-full max-w-sm">Type the client’s name to confirm
+                <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={client.name} />
+              </label>
+              <button className="btn h-11 bg-danger px-4 font-semibold text-on-solid disabled:opacity-50" disabled={busy || typed.trim() !== client.name.trim()} onClick={remove}>
+                Delete for good
+              </button>
+            </>
+          )}
+        </div>
       </div>
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      <button className="btn-ghost self-start" onClick={() => { setOpen(false); setTyped(''); onCancel?.() }}>Cancel</button>
     </div>
   )
 }

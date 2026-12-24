@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { listClients } from '../lib/clients'
 import { useAuth } from '../auth/AuthProvider'
 import { useBusiness } from '../lib/business'
 import { CLIENT_STATUS_LABEL, PHASE_LABEL, formatDuration, shortDate, ticketRef, todayISO } from '../lib/format'
@@ -39,7 +40,7 @@ export default function WorkReport() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isClient) supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    if (!isClient) listClients().then(setClients)
   }, [isClient])
 
   useEffect(() => {

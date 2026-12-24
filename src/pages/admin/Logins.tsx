@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { useAuth } from '../../auth/AuthProvider'
 import { useTeam } from '../../lib/team'
 import { timeAgo } from '../../lib/format'
@@ -57,7 +58,7 @@ export default function Logins() {
   }
   useEffect(() => {
     load()
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
   }, [])
 
   // my_vault_until() only returns a time while access is still valid, so "has a value" = unlocked.

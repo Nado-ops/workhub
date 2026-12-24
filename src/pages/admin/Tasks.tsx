@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { useAuth } from '../../auth/AuthProvider'
 import { useTeam, personName } from '../../lib/team'
 import { shortDate, todayISO, timeAgo } from '../../lib/format'
@@ -145,7 +146,7 @@ export function TaskForm({ task, onDone, defaultAssignee, clientId, projectId }:
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
   }, [])
 
   async function submit(e: FormEvent) {

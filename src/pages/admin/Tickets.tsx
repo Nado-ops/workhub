@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { listClients } from '../../lib/clients'
 import { serverApi } from '../../lib/api'
 import { useAuth } from '../../auth/AuthProvider'
 import type { Client, Priority, Ticket } from '../../lib/types'
@@ -43,7 +44,7 @@ export default function Tickets() {
 
   useEffect(() => {
     load()
-    supabase.from('clients').select('id, name').order('name').then(({ data }) => setClients(data ?? []))
+    listClients().then(setClients)
     supabase.from('tickets').select('id', { count: 'exact', head: true }).in('status', ['resolved', 'closed'])
       .then(({ count }) => setClosedCount(count ?? 0))
     const t = setInterval(() => setTick((n) => n + 1), 60_000) // refresh the clocks every minute
