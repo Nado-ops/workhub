@@ -41,3 +41,64 @@ export async function withCampus<R extends { error: { message: string } | null }
   if (first.error && /campus/i.test(first.error.message)) return run('')
   return first
 }
+
+/** What the client page is showing: everything (null), one campus (its id), or only what isn't linked to a campus yet. */
+export type CampusView = string | null
+export const NOT_LINKED = 'none'
+
+/** Does something with this campus belong in the view? */
+export function inView(view: CampusView, campusId: string | null | undefined) {
+  if (view === null) return true
+  return view === NOT_LINKED ? !campusId : campusId === view
+}
+
+/** The areas a campus is run by. Used for equipment and for the 5-year plan. */
+export const AREAS = ['Internet', 'Network', 'Telephony', 'Cameras and access', 'Computers', 'Servers and power', 'Software', 'Website', 'Other'] as const
+
+/** One thing installed at a client or campus (migration 038). */
+export interface Asset {
+  id: string
+  client_id: string
+  campus_id: string | null
+  category: string
+  name: string
+  quantity: number
+  model: string | null
+  location: string | null
+  provider: string | null
+  provider_contact: string | null
+  account_ref: string | null
+  status: 'working' | 'problem' | 'planned' | 'retired'
+  contract_ends: string | null
+  notes: string | null
+}
+
+/** One line of the 5-year plan (migration 038). */
+export interface PlanItem {
+  id: string
+  client_id: string
+  campus_id: string | null
+  year: number
+  area: string
+  title: string
+  status: 'planned' | 'doing' | 'done'
+  est_cost: number | null
+  notes: string | null
+}
+
+const TABLES = {
+  project: 'projects', ticket: 'tickets', task: 'tasks', person: 'contacts', website: 'sites', vendor: 'vendors', equipment: 'client_assets', plan: 'client_plans',
+} as const
+export type Taggable = keyof typeof TABLES | 'login'
+
+/** Link something to a campus (or to the whole client with null). Returns an error message, or null when it worked. */
+export async function linkToCampus(kind: Taggable, id: string | number, campusId: string | null): Promise<string | null> {
+  if (kind === 'login') {
+    const { error } = await supabase.rpc('credential_set_campus', { p_id: id, p_campus: campusId })
+    return error?.message ?? null
+  }
+  const { data, error } = await supabase.from(TABLES[kind]).update({ campus_id: campusId }).eq('id', id).select('id')
+  if (error) return error.message
+  // The database says "0 rows" when your role may look at something but not change it
+  return data.length ? null : 'You don’t have access to change this one.'
+}

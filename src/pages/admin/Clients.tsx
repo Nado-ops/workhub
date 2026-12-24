@@ -3,6 +3,8 @@ import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Client } from '../../lib/types'
 import { rand, shortDate } from '../../lib/format'
+import CampusTag from '../../components/CampusTag'
+import { inView, NOT_LINKED, type Campus, type CampusView } from '../../lib/campuses'
 import { useAuth } from '../../auth/AuthProvider'
 import { Lock } from 'lucide-react'
 
@@ -184,18 +186,21 @@ export function ClientForm({ client, onSaved }: { client?: Client; onSaved: () =
   )
 }
 
-interface Person { id: string; full_name: string; job_title: string | null; email: string | null; phone: string | null; is_primary: boolean }
+export interface Person { id: string; full_name: string; job_title: string | null; email: string | null; phone: string | null; is_primary: boolean; campus_id?: string | null }
 
 /** The people at this client (contacts table, migration 007). Deals that are won bring their people here. */
-export function ClientPeople({ clientId }: { clientId: string }) {
-  const [people, setPeople] = useState<Person[]>([])
+export function ClientPeople({ clientId, campuses, view, onChange }: { clientId: string; campuses: Campus[]; view: CampusView; onChange: () => void }) {
+  const [all, setPeople] = useState<Person[]>([])
+  const people = all.filter((p) => inView(view, p.campus_id))
+  const campusId = campuses.length > 0 && view && view !== NOT_LINKED ? view : null // new people join the campus you're looking at
   const [name, setName] = useState('')
+  const [jobTitle, setJobTitle] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   async function load() {
-    const { data, error } = await supabase.from('contacts').select('id, full_name, job_title, email, phone, is_primary')
+    const { data, error } = await supabase.from('contacts').select('*')
       .eq('client_id', clientId).order('is_primary', { ascending: false }).order('full_name')
     if (error) setError(error.message)
     setPeople((data as Person[] | null) ?? [])
@@ -205,16 +210,16 @@ export function ClientPeople({ clientId }: { clientId: string }) {
   async function add(e: FormEvent) {
     e.preventDefault()
     const { error } = await supabase.from('contacts').insert({
-      client_id: clientId, full_name: name.trim(), email: email.trim() || null, phone: phone.trim() || null, is_primary: people.length === 0,
+      client_id: clientId, full_name: name.trim(), job_title: jobTitle.trim() || null, ...(campusId ? { campus_id: campusId } : {}), email: email.trim() || null, phone: phone.trim() || null, is_primary: all.length === 0,
     })
     if (error) return setError(error.message)
-    setName(''); setEmail(''); setPhone('')
-    load()
+    setName(''); setJobTitle(''); setEmail(''); setPhone('')
+    load(); onChange()
   }
   async function remove(id: string) {
     const { error } = await supabase.from('contacts').delete().eq('id', id)
     if (error) setError(error.message)
-    else load()
+    else { load(); onChange() }
   }
 
   return (
@@ -226,14 +231,18 @@ export function ClientPeople({ clientId }: { clientId: string }) {
           <div>
             <p className="font-medium">{c.full_name} {c.is_primary && <span className="pill ml-1 text-accent-text">Main</span>}</p>
             <p className="text-xs text-muted">
-              {[c.job_title, c.email, c.phone].filter(Boolean).join(' · ') || '—'}
+              {[c.job_title, c.email, c.phone].filter(Boolean).join(', ') || 'No contact details yet'}
             </p>
           </div>
-          <button className="text-xs text-muted hover:text-danger" onClick={() => remove(c.id)} aria-label={`Remove ${c.full_name}`}>Remove</button>
+          <span className="flex shrink-0 items-center gap-3">
+            <CampusTag kind="person" id={c.id} name={c.full_name} value={c.campus_id} campuses={campuses} onDone={() => { load(); onChange() }} />
+            <button className="min-h-9 cursor-pointer text-xs text-muted hover:text-danger" onClick={() => remove(c.id)} aria-label={`Remove ${c.full_name}`}>Remove</button>
+          </span>
         </div>
       ))}
       <form onSubmit={add} className="flex flex-wrap items-end gap-2">
         <input className="input flex-[1_1_140px]" aria-label="Name" placeholder="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input flex-[1_1_140px]" aria-label="Role" placeholder="Role, e.g. Principal" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} />
         <input className="input flex-[1_1_160px]" aria-label="Email" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input className="input flex-[1_1_120px]" aria-label="Phone" placeholder="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <button className="btn-ghost h-11">Add</button>

@@ -18,6 +18,7 @@ export interface Task {
   due_on: string | null
   client_id: string | null
   project_id: string | null
+  campus_id?: string | null // migration 038
   done_at: string | null
   created_at: string
   assignee: { full_name: string; email: string | null } | null
@@ -129,9 +130,9 @@ export function TaskCard({ task: t, showAssignee, onOpen, onChange }: { task: Ta
 const WHOLE_TEAM = 'whole-team'
 
 /** Add or edit a task. */
-export function TaskForm({ task, onDone, defaultAssignee, clientId, projectId }: {
+export function TaskForm({ task, onDone, defaultAssignee, clientId, projectId, campusId }: {
   task: Task | null; onDone: () => void; defaultAssignee?: string
-  clientId?: string | null; projectId?: string // filled in when a task is added from a client's or project's page
+  clientId?: string | null; projectId?: string; campusId?: string // filled in when a task is added from a client's or project's page
 }) {
   const { profile } = useAuth()
   const team = useTeam()
@@ -151,7 +152,7 @@ export function TaskForm({ task, onDone, defaultAssignee, clientId, projectId }:
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const row = { title: title.trim(), description: description.trim() || null, assignee_id: assignee || null, due_on: due || null, priority, status, client_id: client || null, ...(!task && projectId ? { project_id: projectId } : {}) }
+    const row = { title: title.trim(), description: description.trim() || null, assignee_id: assignee || null, due_on: due || null, priority, status, client_id: client || null, ...(!task && projectId ? { project_id: projectId } : {}), ...(!task && campusId && client === clientId ? { campus_id: campusId } : {}) }
     let error
     if (task) {
       ({ error } = await supabase.from('tasks').update(row).eq('id', task.id))

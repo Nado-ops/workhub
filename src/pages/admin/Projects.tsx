@@ -130,14 +130,14 @@ export function ProjectCard({ p, open }: { p: ProjectRow; open: { status: string
 }
 
 /** Add a project, or change its details. `clientId` fills in the client when adding from a client's page. */
-export function ProjectForm({ project, clientId, onSaved }: { project: Project | null; clientId?: string; onSaved: (id: string) => void }) {
+export function ProjectForm({ project, clientId, campusId, onSaved }: { project: Project | null; clientId?: string; campusId?: string; onSaved: (id: string) => void }) {
   const [clients, setClients] = useState<Pick<Client, 'id' | 'name'>[]>([])
   useEffect(() => {
     listClients().then(setClients)
   }, [])
   const [f, setF] = useState({
     client_id: project?.client_id ?? clientId ?? '',
-    campus_id: project?.campus_id ?? '',
+    campus_id: project?.campus_id ?? campusId ?? '',
     name: project?.name ?? '',
     type: project?.type ?? '',
     phase: project?.phase ?? ('plan' as ProjectPhase),

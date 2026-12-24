@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 
 export type FieldType = 'text' | 'richtext' | 'image' | 'link'
 export interface Site {
-  id: string; client_id: string; name: string; url: string | null; kind: 'github' | 'cloudflare' | 'wordpress' | 'other'
+  id: string; client_id: string; campus_id?: string | null; name: string; url: string | null; kind: 'github' | 'cloudflare' | 'wordpress' | 'other'
   repo: string | null; branch: string; folder: string; requires_approval: boolean; last_scanned_at: string | null
   cf_account_id: string | null; cf_project: string | null; cf_deployment_id: string | null; cf_deployed_at: string | null
   client?: { name: string } | null
