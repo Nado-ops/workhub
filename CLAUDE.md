@@ -202,7 +202,8 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=â€
   `campus_id` also on contacts, credentials (via `credential_set_campus()`), sites, vendors, tasks; tasks and checklist items follow their project.
   `client_assets` = infrastructure (area, quantity, model, location, provider + contact, account number, contract end, status; never passwords),
   `client_plans` = 5-year plan (year, area, status, rough cost). Team-only. Components `ClientAssets`, `ClientPlan`, `CampusTag`; helpers in `src/lib/campuses.ts`.
-  Campuses are added on the client's Details tab. New client-level things should get `campus_id` too and be added to `narrow()`.
+  Places have the client's own word (`clients.site_word`, migration 040: campus/school/shop/branch/office/site; `src/lib/siteWord.ts`, never write "campus" in new
+  screen text). Added right on the client page (`AddPlace`), managed on Details. Overview starts with `ClientPulse`: figures, tickets per month, plan progress. New client-level things should get `campus_id` too and be added to `narrow()`.
 - Campus logins (migration 033): `profiles.campus_id` (client logins; admin sets it on Team & settings under the company;
   empty = whole company). `my_campus_id()`; "tickets: client reads own" also requires the login's campus when set (replies
   follow via the tickets rule); trigger `tickets_a_campus_from_login` tags tickets raised by a campus login; only admins change

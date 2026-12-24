@@ -170,7 +170,7 @@ export function ClientForm({ client, onSaved }: { client?: Client; onSaved: () =
           <span>
             <span className="font-medium text-text">Private (only me)</span>
             <span className="block text-xs text-muted">
-              Staff won’t see this client or anything linked to it: tickets, projects, contacts, campuses, tasks. Leave it off for clients the team works on.
+              Staff won’t see this client or anything linked to it: tickets, projects, contacts, places, tasks. Leave it off for clients the team works on.
             </span>
           </span>
         </label>
@@ -336,7 +336,7 @@ export function RemoveClient({ client, startOpen = false, onCancel, onDone }: { 
               <p className="text-soft">
                 This can’t be undone.{' '}
                 {counts.tickets + counts.projects > 0
-                  ? <>It also deletes <b>{plural(counts.tickets, 'ticket')}</b> and <b>{plural(counts.projects, 'project')}</b>, plus their campuses and people.</>
+                  ? <>It also deletes <b>{plural(counts.tickets, 'ticket')}</b> and <b>{plural(counts.projects, 'project')}</b>, plus their places (campuses, shops, branches) and people.</>
                   : <>No tickets or projects are linked to them.</>}
                 {' '}Logins at this company stay, but are no longer linked to a company.
               </p>

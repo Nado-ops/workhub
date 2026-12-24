@@ -11,6 +11,7 @@ import {
 } from '../../lib/format'
 import { ArrowUpRight, ChevronLeft, Clock, Play, ScreenShare, Square } from 'lucide-react'
 import { useCampuses } from '../../lib/campuses'
+import { capital } from '../../lib/siteWord'
 
 type FullTicket = Ticket & { client: { id: string; name: string; support_hours_per_month: number | null } | null }
 type Msg = TicketMessage & { author: { full_name: string; role: string } | null }
@@ -339,10 +340,10 @@ function RemoteSessionCard({
 
 /** Campus picker for clients with several campuses (migration 032). Hidden when the client has none. */
 function CampusPicker({ clientId, value, onChange }: { clientId: string; value: string | null; onChange: (id: string | null) => void }) {
-  const { campuses } = useCampuses(clientId)
+  const { campuses, word } = useCampuses(clientId)
   if (campuses.length === 0) return null
   return (
-    <label className="label">Campus
+    <label className="label">{capital(word.one)}
       <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
         <option value="">Whole client / not sure</option>
         {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
