@@ -46,7 +46,8 @@ interface Hub {
   people: Person[]
   assets: Asset[]
   plan: PlanItem[]
-  profileReady: boolean // false until migration 038 has been run
+  profileReady: boolean // false while the infrastructure and plan tables can't be opened (migrations 038 and 039)
+  profileError: string | null // the database's own words, so the message on the page says what is really wrong
 }
 
 const DEAL_STAGE: Record<string, string> = {
@@ -116,6 +117,7 @@ export default function ClientPage() {
       assets: (assets.data as Asset[] | null) ?? [],
       plan: (plan.data as PlanItem[] | null) ?? [],
       profileReady: !assets.error && !plan.error,
+      profileError: (assets.error ?? plan.error)?.message ?? null,
     })
   }, [id, finance])
   useEffect(() => { load() }, [load])
@@ -191,7 +193,7 @@ export default function ClientPage() {
       )}
 
       {error && <p className="text-sm text-danger">{error}</p>}
-      {!hub.profileReady && isAdmin && <p className="text-sm text-warn">Infrastructure and the 5-year plan switch on once migration 038 has been run in the Supabase SQL Editor.</p>}
+      {!hub.profileReady && isAdmin && <p className="text-sm text-warn">Infrastructure and the 5-year plan can’t be opened. Run migrations 038 and 039 in the Supabase SQL Editor, then refresh. The database says: {hub.profileError}</p>}
 
       <div className="card overflow-clip">
         <Tabs sticky value={tab} onChange={go} tabs={[
