@@ -13,7 +13,8 @@ keep code readable, and add short comments where something isn't obvious.
 - Work on the `dev` branch. `main` is live.
 - Database changes = a NEW numbered file in `supabase/migrations/` (e.g. `003_projects.sql`).
   Never edit a migration that has already been run. Tell Nadeem to run the new file in the Supabase SQL Editor.
-- Every new table gets Row Level Security in the same migration, matching the role table below.
+- Every new table gets Row Level Security in the same migration, matching the role table below, AND an explicit
+  `grant select, insert, update, delete on public.<table> to authenticated;` (this Supabase project doesn't grant it by itself; 038 forgot, 039 fixed it).
 - Never put the service_role key or any secret in the repo.
 - Client-facing actions that change data (approve an extra, accept a quote) go through
   SECURITY DEFINER functions (see `respond_to_extra`, `respond_to_quote`), not open UPDATE policies.
