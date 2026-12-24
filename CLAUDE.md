@@ -196,6 +196,12 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=â€
   RLS: team reads, admins add/edit/remove, clients read own. Managed in `src/components/ClientCampuses.tsx` (Clients page);
   pickers show only when the client has campuses (`useCampuses` in `src/lib/campuses.ts`). Joins use `withCampus()`, which
   retries without `campus:campuses(name)` if the migration isn't run yet.
+- Campus view (migration 038, Nadeem Dec 2026: "it stays one client, but when I go into the campus it must give me everything"): the client page has a campus bar
+  (only when the client has campuses) that narrows EVERY tab to one campus (`?campus=<id>`, `narrow()` in `ClientPage.tsx`; `none` = not linked yet, with pickers).
+  `campus_id` also on contacts, credentials (via `credential_set_campus()`), sites, vendors, tasks; tasks and checklist items follow their project.
+  `client_assets` = infrastructure (area, quantity, model, location, provider + contact, account number, contract end, status; never passwords),
+  `client_plans` = 5-year plan (year, area, status, rough cost). Team-only. Components `ClientAssets`, `ClientPlan`, `CampusTag`; helpers in `src/lib/campuses.ts`.
+  Campuses are added on the client's Details tab. New client-level things should get `campus_id` too and be added to `narrow()`.
 - Campus logins (migration 033): `profiles.campus_id` (client logins; admin sets it on Team & settings under the company;
   empty = whole company). `my_campus_id()`; "tickets: client reads own" also requires the login's campus when set (replies
   follow via the tickets rule); trigger `tickets_a_campus_from_login` tags tickets raised by a campus login; only admins change

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { withCampus } from '../lib/campuses'
+import { inView, withCampus, type CampusView } from '../lib/campuses'
 import type { Ticket } from '../lib/types'
 import { STATUS_LABEL, STATUS_STYLE, ticketRef, timeAgo } from '../lib/format'
 
@@ -42,8 +42,8 @@ function countBy(rows: Row[], name: (r: Row) => string) {
  * because the Freshdesk sync saves them as normal Work Hub tickets.
  * Fair reporting: a closed ticket counts for who CLOSED it (resolved_by), else the assignee.
  */
-export default function ClientSupport({ clientId }: { clientId: string }) {
-  const [rows, setRows] = useState<Row[]>([])
+export default function ClientSupport({ clientId, view: campusView = null }: { clientId: string; view?: CampusView }) {
+  const [allRows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -64,6 +64,7 @@ export default function ClientSupport({ clientId }: { clientId: string }) {
   }, [clientId])
 
   const view = useMemo(() => {
+    const rows = allRows.filter((r) => inView(campusView, r.campus_id))
     const week = startOfWeek().getTime()
     const open = rows.filter((r) => !DONE.includes(r.status))
     const closedMonth = rows.filter((r) => DONE.includes(r.status) && r.resolved_at)
@@ -76,12 +77,12 @@ export default function ClientSupport({ clientId }: { clientId: string }) {
       handling: countBy(open, (r) => r.assignee?.full_name ?? 'Not assigned yet'),
       closersWeek: countBy(closedWeek, closerName),
       closersMonth: countBy(closedMonth, closerName),
-      byCampus: rows.some((r) => r.campus)
+      byCampus: campusView === null && rows.some((r) => r.campus)
         ? countBy(open, (r) => r.campus?.name ?? 'Whole client / not set')
         : [],
       fromFreshdesk: rows.some((r) => r.external_source === 'freshdesk'),
     }
-  }, [rows])
+  }, [allRows, campusView])
 
   if (loading) return <p className="border-t border-line pt-4 text-sm text-muted">Loading support…</p>
 
