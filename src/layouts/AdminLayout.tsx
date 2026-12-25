@@ -7,7 +7,7 @@ import type { Permission, Profile, Role } from '../lib/types'
 import NotificationBell from '../components/NotificationBell'
 import {
   Activity, Archive, BookOpen, CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, FolderKanban, Funnel,
-  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, MessageSquareWarning, LogOut, Pin, PinOff,
+  Globe, GraduationCap, House, Inbox, Library, ListChecks, LockKeyhole, Megaphone, Menu, MessageSquareText, MessageSquareWarning, LogOut, Pin, PinOff, Presentation,
   ReceiptText, Scale, Search, Settings, ShieldCheck, SlidersHorizontal, SquareCheckBig, Store, Ticket, UserRound,
   Users, Wallet, Wrench, type LucideIcon,
 } from 'lucide-react'
@@ -68,6 +68,7 @@ const GROUPS: Group[] = [
       { to: '/app/websites', label: 'Websites', roles: TEAM, icon: 'globe' },
       { to: '/app/logins', label: 'Logins vault', roles: TEAM, icon: 'lock' },
       { to: '/app/knowledge', label: 'Knowledge base', roles: TEAM, icon: 'book' },
+      { to: '/app/course-design', label: 'Course design', roles: TEAM, icon: 'course' },
       { to: '/app/tools', label: 'Tools', roles: TEAM, icon: 'wrench' },
     ],
   },
@@ -454,6 +455,7 @@ function Palette({ items, labelOf, onClose, onGo }: { items: Item[]; labelOf: (i
 
 /* Menu and toolbar icons: Lucide (a professional, consistent line-icon set), thin strokes so it never looks toy-like. */
 const ICONS = {
+  course: Presentation,
   home: House,
   calendar: CalendarDays,
   inbox: Inbox,
