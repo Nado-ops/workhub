@@ -212,7 +212,7 @@ export function ProjectForm({ project, clientId, campusId, onSaved }: { project:
         </label>
         <label className="label flex-[1_1_160px]">Type
           <input className="input" list="project-types" value={f.type} onChange={(e) => set('type', e.target.value)} placeholder="Divi website" />
-          <datalist id="project-types"><option value="Divi website" /><option value="Nova SIS" /><option value="Retainer" /><option value="Own product" /></datalist>
+          <datalist id="project-types"><option value="Divi website" /><option value="Nova SIS" /><option value="Retainer" /><option value="Own product" /><option value="Course design" /></datalist>
         </label>
         <label className="label flex-[1_1_130px]">Phase
           <select className="input" value={f.phase} onChange={(e) => set('phase', e.target.value)}>
