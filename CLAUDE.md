@@ -248,6 +248,14 @@ App: `canDo(profile, perm)` / `useCan()` from AuthProvider, `RequireRole perm=�
     Staff see their own; admins + `can('finance')` see and decide all. `decided_by/at` stamped by trigger. Notifications kind 'requisition'.
   • Internal help requests: `tasks` rows with `kind = 'request'` + `category` + `response`, so they also show in Tasks / My work.
     No assignee → admins are notified (`notify_on_request`); the asker hears when it's answered or done.
+- Course design (`/app/course-design`, team only, menu Resources; Nadeem, Dec 2026: design the course here first, then build it in Moodle, and never
+  show a design Moodle can't do). Tabs: Designs, Moodle playbook, Versions and plugins. No tables of its own.
+  Designs in `src/lib/courseDesigns.ts` (Academic module = university, Weekly rhythm = short courses, Occupational path = QCTO), standard Moodle only
+  (Boost + standard formats, no plugins), each with `checkedOn` versions: the page hides a design on a version it wasn't checked on.
+  "Use this design" makes a project (type "Course design") with the full checklist, a preview link and a decision note (`startCourseProject`).
+  `lookCode()` = SCSS for Boost's Raw SCSS box, limited to one course category so clients sharing a Moodle site keep their own look.
+  Drawing: `src/components/CoursePreview.tsx` (hex colours allowed there too, like DesignPreviews); full size at `/app/course-preview/:key`.
+  Playbook pages and the plugin list: `src/lib/moodlePlaybook.ts` (checked against the Moodle 5.2 source), drawings in `PlaybookSketch.tsx`.
 - Tools (`/app/tools`, team only, `src/pages/admin/Tools.tsx`): a list of small utilities; add a tool = page under
   `src/pages/admin/tools/` + route in App.tsx + one entry in `TOOLS`. First tool: IVR voice prompts
   (`/app/tools/ivr-prompts`, `src/lib/tts.ts`) — Piper text-to-speech in the browser (onnxruntime-web + piper_phonemize from

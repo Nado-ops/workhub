@@ -23,6 +23,7 @@ import Tools from './pages/admin/Tools'
 import IvrPrompts from './pages/admin/tools/IvrPrompts'
 import NetworkConfig from './pages/admin/tools/NetworkConfig'
 import DesignStyles from './pages/admin/tools/DesignStyles'
+import CourseDesign from './pages/admin/CourseDesign'
 import LeaveRules from './pages/admin/LeaveRules'
 import Grievances from './pages/admin/Grievances'
 import Study from './pages/admin/Study'
@@ -41,6 +42,7 @@ import PrintDocument from './pages/PrintDocument'
 import MonthlyReport from './pages/MonthlyReport'
 import WorkReport from './pages/WorkReport'
 import ProjectReport from './pages/ProjectReport'
+import CoursePreviewPage from './pages/CoursePreviewPage'
 import Logins from './pages/admin/Logins'
 import ClientDashboard from './pages/client/ClientDashboard'
 import MyTickets from './pages/client/MyTickets'
@@ -74,6 +76,7 @@ export default function App() {
           <Route path="/portal/report" element={<RequireRole roles={['client']}><MonthlyReport /></RequireRole>} />
           <Route path="/app/work-report" element={<RequireRole roles={['admin', 'staff']}><WorkReport /></RequireRole>} />
           <Route path="/app/project-report/:id" element={<RequireRole roles={['admin', 'staff']}><ProjectReport /></RequireRole>} />
+          <Route path="/app/course-preview/:key" element={<RequireRole roles={['admin', 'staff']}><CoursePreviewPage /></RequireRole>} />
           <Route path="/portal/work-report" element={<RequireRole roles={['client']}><WorkReport /></RequireRole>} />
           <Route path="/app" element={<RequireRole roles={['admin', 'staff']}><AdminLayout /></RequireRole>}>
             <Route index element={<Overview />} />
@@ -96,6 +99,7 @@ export default function App() {
             <Route path="reports" element={<Reports />} />
             <Route path="hr" element={<HR />} />
             <Route path="requests" element={<Requests />} />
+            <Route path="course-design" element={<CourseDesign />} />
             <Route path="tools" element={<Tools />} />
             <Route path="tools/ivr-prompts" element={<IvrPrompts />} />
             <Route path="tools/network-config" element={<NetworkConfig />} />
